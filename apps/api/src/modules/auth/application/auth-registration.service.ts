@@ -58,7 +58,7 @@ export class AuthRegistrationService {
     const now = this.tokens.now();
     const rawVerifyToken = this.tokens.generateToken(32);
     const verifyHash = this.tokens.hashToken(rawVerifyToken);
-    const passwordHash = await hashPassword(dto.password);
+    const passwordHash = await hashPassword(dto.password, this.tokens.argon2Options);
 
     const { user, institution } = await this.uow.runInTransaction(async () => {
       const createdUser = await this.users.insert({
@@ -75,7 +75,9 @@ export class AuthRegistrationService {
         timezone: 'Asia/Kolkata',
         notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
         emailVerificationTokenHash: verifyHash,
-        emailVerificationExpiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+        emailVerificationExpiresAt: new Date(
+          now.getTime() + this.tokens.emailVerifyTtlHours * 60 * 60 * 1000,
+        ),
         lastVerificationSentAt: now,
       });
 
@@ -99,7 +101,7 @@ export class AuthRegistrationService {
           params: {
             fullName: createdUser.fullName,
             verifyUrl: `${this.tokens.baseUrl}/verify-email?token=${rawVerifyToken}`,
-            expiresHours: 24,
+            expiresHours: this.tokens.emailVerifyTtlHours,
           },
         },
         createdInst._id,

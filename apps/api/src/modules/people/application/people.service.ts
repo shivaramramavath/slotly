@@ -83,7 +83,9 @@ export class PeopleService {
   async resendInvitation(principal: AuthPrincipal, institutionId: string, invitationId: string) {
     const inst = await this.institutions.findById(institutionId);
     const rawToken = generateOpaqueToken(32);
-    const expiresAt = new Date(this.clock.now().getTime() + 7 * 24 * 60 * 60 * 1000);
+    const expiresAt = new Date(
+      this.clock.now().getTime() + this.config.auth.invitationTtlDays * 24 * 60 * 60 * 1000,
+    );
 
     const updated = await this.people.rotateInvitationToken(
       institutionId,

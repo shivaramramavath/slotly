@@ -18,8 +18,16 @@ export function safeEqualHex(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB);
 }
 
-export async function hashPassword(password: string): Promise<string> {
-  return argon2.hash(password, { type: argon2.argon2id });
+export async function hashPassword(
+  password: string,
+  opts?: { memoryCost?: number; timeCost?: number; parallelism?: number },
+): Promise<string> {
+  return argon2.hash(password, {
+    type: argon2.argon2id,
+    ...(opts?.memoryCost ? { memoryCost: opts.memoryCost } : {}),
+    ...(opts?.timeCost ? { timeCost: opts.timeCost } : {}),
+    ...(opts?.parallelism ? { parallelism: opts.parallelism } : {}),
+  });
 }
 
 export async function verifyPassword(hash: string, password: string): Promise<boolean> {

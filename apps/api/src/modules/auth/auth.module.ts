@@ -19,6 +19,7 @@ import { AuthSessionService } from './application/auth-session.service.js';
 import { AuthTokenService } from './application/auth-token.service.js';
 import { AuthService } from './application/auth.service.js';
 import { GoogleOAuthService } from './application/google-oauth.service.js';
+import { AppConfigService } from '../../config/config.service.js';
 import { AUTH_TOKENS } from './domain/ports.js';
 import { GoogleIdentityAdapter } from './infrastructure/google-identity.adapter.js';
 import { IdentityRepository } from './infrastructure/identity.repository.js';
@@ -93,8 +94,13 @@ import { RolesGuard } from './presentation/roles.guard.js';
     },
     {
       provide: AUTH_TOKENS.RATE_LIMITER,
-      useFactory: (redis: Redis) => new RedisRateLimiter(redis),
-      inject: [REDIS_CLIENT],
+      useFactory: (redis: Redis, cfg: AppConfigService) =>
+        new RedisRateLimiter(
+          redis,
+          cfg.limits.loginMaxAttempts,
+          cfg.limits.loginLockoutMinutes,
+        ),
+      inject: [REDIS_CLIENT, AppConfigService],
     },
     LiveRevocationService,
     {
@@ -151,8 +157,13 @@ import { RolesGuard } from './presentation/roles.guard.js';
     },
     {
       provide: AUTH_TOKENS.RATE_LIMITER,
-      useFactory: (redis: Redis) => new RedisRateLimiter(redis),
-      inject: [REDIS_CLIENT],
+      useFactory: (redis: Redis, cfg: AppConfigService) =>
+        new RedisRateLimiter(
+          redis,
+          cfg.limits.loginMaxAttempts,
+          cfg.limits.loginLockoutMinutes,
+        ),
+      inject: [REDIS_CLIENT, AppConfigService],
     },
     LiveRevocationService,
     {

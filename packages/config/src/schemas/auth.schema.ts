@@ -18,8 +18,16 @@ export const authSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
-  argon2MemoryCost: z.coerce.number().int().positive().default(65536),
-  argon2TimeCost: z.coerce.number().int().positive().default(3),
+  argon2MemoryCost: z.coerce.number().int().min(8192).max(1_048_576).default(19456),
+  argon2TimeCost: z.coerce.number().int().min(1).max(10).default(2),
+  argon2Parallelism: z.coerce.number().int().min(1).max(16).default(1),
+  invitationTtlDays: z.coerce.number().int().min(1).max(30).default(7),
+  emailVerifyTtlHours: z.coerce.number().int().min(1).max(168).default(24),
+  passwordResetTtlMinutes: z.coerce.number().int().min(5).max(1440).default(60),
+  featureTwoFactor: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   csrfSecret: z.string().min(16).default('dev-csrf-secret-change-in-production-32chars'),
   googleClientId: z.string().optional(),
   googleClientSecret: z.string().optional(),

@@ -28,6 +28,22 @@ export class AuthTokenService {
     return this.clock.now();
   }
 
+  get argon2Options() {
+    return {
+      memoryCost: this.config.auth.argon2MemoryCost,
+      timeCost: this.config.auth.argon2TimeCost,
+      parallelism: this.config.auth.argon2Parallelism,
+    };
+  }
+
+  get emailVerifyTtlHours(): number {
+    return this.config.auth.emailVerifyTtlHours;
+  }
+
+  get passwordResetTtlMinutes(): number {
+    return this.config.auth.passwordResetTtlMinutes;
+  }
+
   get baseUrl(): string {
     return this.config.app.baseUrl;
   }
@@ -55,7 +71,7 @@ export class AuthTokenService {
     const sessionId = this.idGen.nextId();
     const refreshToken = generateOpaqueToken(48);
     const csrfToken = generateOpaqueToken(24);
-    const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const expiresAt = new Date(now.getTime() + this.config.auth.jwtRefreshTtlSeconds * 1000);
 
     const session: SessionEntity = {
       _id: sessionId,
@@ -84,6 +100,7 @@ export class AuthTokenService {
         pv: user.permVersion,
       },
       this.config.auth.jwtAccessSecret,
+      `${this.config.auth.jwtAccessTtlSeconds}s`,
     );
 
     return { accessToken, refreshToken, csrfToken, sessionId };

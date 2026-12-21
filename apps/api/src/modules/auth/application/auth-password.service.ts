@@ -118,7 +118,9 @@ export class AuthPasswordService {
 
     await this.users.updateFields(user._id, {
       passwordResetTokenHash: this.tokens.hashToken(rawToken),
-      passwordResetExpiresAt: new Date(now.getTime() + 60 * 60 * 1000),
+      passwordResetExpiresAt: new Date(
+        now.getTime() + this.tokens.passwordResetTtlMinutes * 60 * 1000,
+      ),
     });
 
     await this.outbox.enqueue('email.send', {
@@ -127,7 +129,7 @@ export class AuthPasswordService {
       params: {
         fullName: user.fullName,
         resetUrl: `${this.tokens.baseUrl}/reset-password?token=${rawToken}`,
-        expiresMinutes: 60,
+        expiresMinutes: this.tokens.passwordResetTtlMinutes,
       },
     });
 
@@ -146,7 +148,7 @@ export class AuthPasswordService {
     }
 
     assertStrongPassword(dto.newPassword);
-    const newHash = await hashPassword(dto.newPassword);
+    const newHash = await hashPassword(dto.newPassword, this.tokens.argon2Options);
     await this.users.updateFields(user._id, {
       passwordHash: newHash,
       passwordResetTokenHash: null,
@@ -177,7 +179,7 @@ export class AuthPasswordService {
       throw new DomainUnauthorizedError('Current password is incorrect', 'INVALID_CREDENTIALS');
     }
     assertStrongPassword(dto.newPassword);
-    const newHash = await hashPassword(dto.newPassword);
+    const newHash = await hashPassword(dto.newPassword, this.tokens.argon2Options);
     await this.users.updateFields(userId, { passwordHash: newHash });
     await this.outbox.enqueue('email.send', {
       templateKey: 'passwordChanged',
