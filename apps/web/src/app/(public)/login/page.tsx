@@ -1,0 +1,156 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { Button } from '@/components/ui/button';
+import { FormField, inputClassName } from '@/components/ui/form-field';
+import { ApiClientError, apiFetch } from '@/lib/api-client';
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [totpCode, setTotpCode] = React.useState('');
+  const [needsTotp, setNeedsTotp] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await apiFetch<{
+        needsInstitutionChoice: boolean;
+        needsVerification: boolean;
+      }>('/auth/login', {
+        method: 'POST',
+        body: {
+          email,
+          password,
+          ...(needsTotp && totpCode ? { totpCode } : {}),
+        },
+      });
+      if (res.needsVerification) {
+        router.push('/verify-email');
+      } else if (res.needsInstitutionChoice) {
+        router.push('/switch-institution');
+      } else {
+        router.push('/dashboard');
+      }
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        if (err.code === 'TOTP_REQUIRED') {
+          setNeedsTotp(true);
+          setError('Enter your 6-digit two-factor authentication code.');
+        } else if (err.code === 'ACCOUNT_SUSPENDED') {
+          router.push('/account-status?state=suspended');
+        } else if (err.code === 'ACCOUNT_DEACTIVATED') {
+          router.push('/account-status?state=deactivated');
+        } else {
+          setError(err.message);
+        }
+      } else {
+        setError('Unable to log in right now.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <AuthShell
+      rightAction={
+        <span>
+          New to Slotly?{' '}
+          <Link href="/signup" className="text-zinc-200 hover:underline">
+            Sign up
+          </Link>
+        </span>
+      }
+    >
+      <div className="grid w-full max-w-4xl items-center gap-12 md:grid-cols-2">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          <div>
+            <p className="mono-label">LOG IN</p>
+            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-zinc-100">
+              Welcome back
+            </h1>
+            <p className="mt-1 text-sm text-zinc-400">Continue to your institution workspace.</p>
+          </div>
+
+          <Button variant="secondary" className="w-full" type="button">
+            Continue with Google
+          </Button>
+
+          <FormField id="login-email" label="EMAIL">
+            <input
+              id="login-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@institute.edu"
+              className={inputClassName}
+            />
+          </FormField>
+
+          <FormField id="login-password" label="PASSWORD">
+            <input
+              id="login-password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Password"
+              className={inputClassName}
+            />
+          </FormField>
+
+          {needsTotp ? (
+            <FormField id="login-totp" label="TWO-FACTOR CODE">
+              <input
+                id="login-totp"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                required
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value)}
+                placeholder="123456"
+                className={inputClassName}
+              />
+            </FormField>
+          ) : null}
+
+          {error ? (
+            <p role="alert" className="text-xs text-red-400">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="flex items-center justify-between pt-2">
+            <Link href="/forgot-password" className="text-xs text-zinc-400 hover:text-zinc-200">
+              Forgot password?
+            </Link>
+            <Button type="submit" variant="primary" disabled={loading}>
+              {loading ? 'Logging in...' : 'Log in'}
+            </Button>
+          </div>
+        </form>
+
+        <div className="hidden space-y-3 md:block">
+          <p className="mono-label">INTERACTIVE TIMETABLE PLATFORM</p>
+          <h2 className="text-4xl font-semibold leading-tight tracking-tight text-zinc-100">
+            Design the blueprint. Generate the timetable.
+          </h2>
+          <p className="text-sm text-zinc-400">
+            Configure resources, validate, and let the solver handle the clashes.
+          </p>
+        </div>
+      </div>
+    </AuthShell>
+  );
+}

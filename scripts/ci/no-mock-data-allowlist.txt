@@ -1,0 +1,6 @@
+# Allowlist for legitimate non-mock matches in scripts/ci/no-mock-data.sh
+# Format: substring matched against grep output lines (file:line:text)
+placeholder=
+placeholder:
+apps/web/src/components/ui/confirm-dialog.tsx
+apps/api/src/shared/domain/ports/cache.port.ts

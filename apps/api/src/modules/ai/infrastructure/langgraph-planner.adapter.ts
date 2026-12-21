@@ -1,0 +1,132 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
+import { applyBlueprintOps, type BlueprintDocumentState } from '@slotly/ops';
+import { evaluateBlueprint, type ValidationSnapshot } from '@slotly/validation';
+import { validateAndCapProposedOps } from '../domain/guardrails.js';
+import {
+  AI_TOKENS,
+  type AiContextSummary,
+  type AiProposal,
+  type IBlueprintPlannerGraph,
+  type ILlmProvider,
+} from '../domain/llm-provider.port.js';
+
+const BlueprintGraphState = Annotation.Root({
+  institutionId: Annotation<string>,
+  projectId: Annotation<string>,
+  blueprintId: Annotation<string>,
+  actorId: Annotation<string>,
+  prompt: Annotation<string>,
+  selectedNodeId: Annotation<string | undefined>,
+  intent: Annotation<'plan' | 'explain'>,
+  context: Annotation<AiContextSummary | null>,
+  baseRev: Annotation<number>,
+  proposal: Annotation<AiProposal | null>,
+  repairCount: Annotation<number>,
+  repairIssues: Annotation<string[]>,
+  dryRunValid: Annotation<boolean>,
+});
+
+@Injectable()
+export class LangGraphBlueprintPlanner implements IBlueprintPlannerGraph {
+  constructor(@Inject(AI_TOKENS.LLM_PROVIDER) private readonly llm: ILlmProvider) {}
+
+  async run(params: {
+    institutionId: string;
+    projectId: string;
+    blueprintId: string;
+    actorId: string;
+    prompt: string;
+    selectedNodeId?: string;
+    bpState: BlueprintDocumentState;
+    snapshotResources: ValidationSnapshot;
+    maxOps: number;
+  }) {
+    const graph = new StateGraph(BlueprintGraphState)
+      .addNode('classifyIntent', async (st) => ({
+        intent: st.prompt.toLowerCase().startsWith('explain') ? ('explain' as const) : ('plan' as const),
+      }))
+      .addNode('loadContext', async (st) => {
+        const context: AiContextSummary = {
+          blueprintId: params.blueprintId,
+          projectId: params.projectId,
+          sectionNames: params.bpState.sections.map((s) => ({
+            id: s.sectionId,
+            name: s.name,
+            strength: s.strength,
+          })),
+          subjectNames: params.bpState.subjects.map((s) => ({
+            id: s.subjectId,
+            code: s.code,
+            name: s.name,
+            periodsPerWeek: s.periodsPerWeek,
+          })),
+          facultyNames: params.snapshotResources.faculty
+            .filter((f) => !f.archived)
+            .map((f) => ({ id: f.id, name: f.name })),
+          roomNames: params.snapshotResources.rooms
+            .filter((r) => !r.archived)
+            .map((r) => ({ id: r.id, name: r.name, type: r.type, capacity: r.capacity })),
+          selectedNodeId: st.selectedNodeId,
+        };
+        return { context, baseRev: params.bpState.rev };
+      })
+      .addNode('planOps', async (st) => {
+        const plan = await this.llm.plan({
+          actorId: st.actorId,
+          prompt: st.prompt,
+          context: st.context!,
+          repairIssues: st.repairIssues,
+        });
+        const validatedOps = validateAndCapProposedOps(plan.ops, st.actorId, params.maxOps);
+        return { proposal: { ...plan, ops: validatedOps } };
+      })
+      .addNode('dryRunValidate', async (st) => {
+        if (!st.proposal || st.proposal.ops.length === 0) {
+          return { dryRunValid: false, repairIssues: ['No valid operations proposed'] };
+        }
+        const dryRes = applyBlueprintOps(params.bpState, st.proposal.ops);
+        const rep = evaluateBlueprint(params.snapshotResources, dryRes.state);
+        const opIssues = rep.issues
+          .filter((i) => i.severity === 'error' && i.ruleId !== 'BP_MISSING_REQUIRED_SUBJECT')
+          .map((i) => i.message);
+        return {
+          dryRunValid: opIssues.length === 0,
+          repairIssues: opIssues,
+          repairCount: st.repairCount + 1,
+        };
+      })
+      .addEdge(START, 'classifyIntent')
+      .addEdge('classifyIntent', 'loadContext')
+      .addEdge('loadContext', 'planOps')
+      .addEdge('planOps', 'dryRunValidate')
+      .addConditionalEdges('dryRunValidate', (st) => {
+        if (!st.dryRunValid && st.repairCount < 2) return 'planOps';
+        return END;
+      })
+      .compile();
+
+    const finalState = await graph.invoke({
+      institutionId: params.institutionId,
+      projectId: params.projectId,
+      blueprintId: params.blueprintId,
+      actorId: params.actorId,
+      prompt: params.prompt,
+      selectedNodeId: params.selectedNodeId,
+      intent: 'plan',
+      context: null,
+      baseRev: params.bpState.rev,
+      proposal: null,
+      repairCount: 0,
+      repairIssues: [],
+      dryRunValid: true,
+    });
+
+    return {
+      proposal: finalState.proposal!,
+      baseRev: finalState.baseRev,
+      dryRunValid: finalState.dryRunValid,
+      dryRunIssues: finalState.repairIssues,
+    };
+  }
+}

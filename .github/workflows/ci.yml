@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  node-ci:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Boundary check
+        run: pnpm lint:boundaries
+
+      - name: Unit tests
+        run: pnpm test:unit
+
+      - name: Integration tests
+        env:
+          MONGO_URI: mongodb://localhost:27017/slotly_ci?directConnection=true
+          REDIS_URL: redis://localhost:6379
+        run: pnpm test:integration
+
+      - name: Build all apps
+        run: pnpm build
+
+      - name: Run CI gates
+        run: pnpm ci:gates && bash scripts/ci/no-mock-data.sh
+
+  python-solver-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install solver dependencies
+        working-directory: services/solver
+        run: pip install -e ".[dev]"
+      - name: Lint solver
+        working-directory: services/solver
+        run: ruff check .
+      - name: Test solver
+        working-directory: services/solver
+        run: pytest
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API Docker image
+        run: docker build -f apps/api/Dockerfile -t slotly-api:ci .

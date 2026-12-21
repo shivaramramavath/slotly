@@ -1,0 +1,244 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  Header,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
+import {
+  AvailabilityBulkActionSchema,
+  CreateFacultySchema,
+  CreateRoomSchema,
+  CreateSubjectSchema,
+  ExecuteImportSchema,
+  ExportResourcesSchema,
+  ResourceKindSchema,
+  StageCsvImportSchema,
+  UpdateAvailabilitySchema,
+  type AvailabilityBulkAction,
+  type CreateFacultyInput,
+  type CreateRoomInput,
+  type CreateSubjectInput,
+  type ExecuteImportInput,
+  type ExportResourcesInput,
+  type ResourceKind,
+  type StageCsvImportInput,
+  type UpdateAvailabilityInput,
+} from '@slotly/contracts';
+import { ZodValidationPipe } from '../../../shared/presentation/zod-validation.pipe.js';
+import type { AuthPrincipal } from '../../auth/domain/entities.js';
+import { CurrentPrincipal, RequireRole } from '../../auth/presentation/decorators.js';
+import { ImportExportService } from '../application/import-export.service.js';
+import { ResourceService } from '../application/resource.service.js';
+
+@Controller('resources')
+export class ResourceController {
+  constructor(
+    @Inject(ResourceService) private readonly resources: ResourceService,
+    @Inject(ImportExportService) private readonly importExport: ImportExportService,
+  ) {}
+
+  private requireInst(principal: AuthPrincipal): string {
+    if (!principal.institutionId) {
+      throw new ForbiddenException({ code: 'TENANT_FORBIDDEN', message: 'No active institution' });
+    }
+    return principal.institutionId;
+  }
+
+  private parseKind(raw: string): ResourceKind {
+    return ResourceKindSchema.parse(raw);
+  }
+
+  @RequireRole('DESIGNER')
+  @Get('counts')
+  counts(@CurrentPrincipal() principal: AuthPrincipal) {
+    return this.resources.counts(this.requireInst(principal));
+  }
+
+  @RequireRole('DESIGNER')
+  @Post('import/stage')
+  stageImport(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Body(new ZodValidationPipe(StageCsvImportSchema)) body: StageCsvImportInput,
+  ) {
+    return this.importExport.stageCsv(principal, this.requireInst(principal), body);
+  }
+
+  @RequireRole('DESIGNER')
+  @Get('import/:importId')
+  getImportPreview(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('importId') importId: string,
+  ) {
+    return this.importExport.getPreview(this.requireInst(principal), importId);
+  }
+
+  @RequireRole('DESIGNER')
+  @Post('import/execute')
+  @HttpCode(200)
+  executeImport(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Body(new ZodValidationPipe(ExecuteImportSchema)) body: ExecuteImportInput,
+  ) {
+    return this.importExport.executeImport(principal, this.requireInst(principal), body);
+  }
+
+  @RequireRole('DESIGNER')
+  @Post('export')
+  @HttpCode(200)
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  exportResources(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Body(new ZodValidationPipe(ExportResourcesSchema)) body: ExportResourcesInput,
+  ) {
+    return this.importExport.exportCsv(this.requireInst(principal), body);
+  }
+
+  @RequireRole('DESIGNER')
+  @Post('faculty')
+  createFaculty(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Body(new ZodValidationPipe(CreateFacultySchema)) body: CreateFacultyInput,
+  ) {
+    return this.resources.createFaculty(principal, this.requireInst(principal), body);
+  }
+
+  @RequireRole('DESIGNER')
+  @Post('subject')
+  createSubject(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Body(new ZodValidationPipe(CreateSubjectSchema)) body: CreateSubjectInput,
+  ) {
+    return this.resources.createSubject(principal, this.requireInst(principal), body);
+  }
+
+  @RequireRole('DESIGNER')
+  @Post('room')
+  createRoom(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Body(new ZodValidationPipe(CreateRoomSchema)) body: CreateRoomInput,
+  ) {
+    return this.resources.createRoom(principal, this.requireInst(principal), body);
+  }
+
+  @RequireRole('DESIGNER')
+  @Get(':kind')
+  list(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('kind') kind: string,
+    @Query('search') search?: string,
+    @Query('department') department?: string,
+    @Query('type') type?: string,
+    @Query('building') building?: string,
+    @Query('includeArchived') includeArchived?: string,
+  ) {
+    return this.resources.list(this.requireInst(principal), this.parseKind(kind), {
+      search,
+      department,
+      type,
+      building,
+      includeArchived: includeArchived === 'true',
+    });
+  }
+
+  @RequireRole('DESIGNER')
+  @Get(':kind/:id')
+  getOne(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('kind') kind: string,
+    @Param('id') id: string,
+  ) {
+    return this.resources.getById(this.requireInst(principal), this.parseKind(kind), id);
+  }
+
+  @RequireRole('DESIGNER')
+  @Get(':kind/:id/usage')
+  getUsage(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('kind') kind: string,
+    @Param('id') id: string,
+  ) {
+    return this.resources.getUsage(this.requireInst(principal), this.parseKind(kind), id);
+  }
+
+  @RequireRole('DESIGNER')
+  @Put(':kind/:id/availability')
+  updateAvailability(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('kind') kind: string,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(UpdateAvailabilitySchema)) body: UpdateAvailabilityInput,
+  ) {
+    const parsed = kind === 'room' ? 'room' : 'faculty';
+    return this.resources.updateAvailability(
+      principal,
+      this.requireInst(principal),
+      parsed,
+      id,
+      body,
+    );
+  }
+
+  @RequireRole('DESIGNER')
+  @Post(':kind/:id/availability/bulk')
+  @HttpCode(200)
+  bulkAvailability(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('kind') kind: string,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(AvailabilityBulkActionSchema)) body: AvailabilityBulkAction,
+  ) {
+    const parsed = kind === 'room' ? 'room' : 'faculty';
+    return this.resources.applyAvailabilityBulk(
+      principal,
+      this.requireInst(principal),
+      parsed,
+      id,
+      body,
+    );
+  }
+
+  @RequireRole('DESIGNER')
+  @Post(':kind/:id/archive')
+  @HttpCode(200)
+  archive(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('kind') kind: string,
+    @Param('id') id: string,
+  ) {
+    return this.resources.archive(principal, this.requireInst(principal), this.parseKind(kind), id);
+  }
+
+  @RequireRole('DESIGNER')
+  @Post(':kind/:id/restore')
+  @HttpCode(200)
+  restore(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('kind') kind: string,
+    @Param('id') id: string,
+  ) {
+    return this.resources.restore(principal, this.requireInst(principal), this.parseKind(kind), id);
+  }
+
+  @RequireRole('DESIGNER')
+  @Delete(':kind/:id')
+  hardDelete(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('kind') kind: string,
+    @Param('id') id: string,
+  ) {
+    return this.resources.hardDelete(
+      principal,
+      this.requireInst(principal),
+      this.parseKind(kind),
+      id,
+    );
+  }
+}

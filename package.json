@@ -1,0 +1,54 @@
+{
+  "name": "slotly",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-bootstrap.mjs",
+    "dev:apps": "turbo dev",
+    "seed": "tsx scripts/seed/seed.ts",
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "config:example": "pnpm --filter @slotly/config build && node packages/config/dist/generate-env-example.js",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "lint:boundaries": "depcruise --config .dependency-cruiser.cjs apps packages",
+    "ci:gates": "node scripts/ci/check-gates.mjs",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "test:unit": "turbo test:unit",
+    "test:integration": "turbo test:integration",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md,yml,yaml}\"",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.6.0",
+    "@commitlint/config-conventional": "^19.6.0",
+    "@eslint/js": "^9.15.0",
+    "@types/node": "^22.10.1",
+    "dependency-cruiser": "^16.9.0",
+    "eslint": "^9.15.0",
+    "eslint-config-prettier": "^9.1.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.2.10",
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.17.0",
+    "vitest": "^2.1.8"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,mjs,cjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
+  }
+}

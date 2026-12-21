@@ -1,0 +1,29 @@
+import { z } from 'zod';
+
+export const authSchema = z.object({
+  jwtAccessSecret: z
+    .string()
+    .min(16, 'JWT_ACCESS_SECRET must be at least 16 characters')
+    .default('dev-access-secret-change-in-production-32chars'),
+  jwtRefreshSecret: z
+    .string()
+    .min(16, 'JWT_REFRESH_SECRET must be at least 16 characters')
+    .default('dev-refresh-secret-change-in-production-32chars'),
+  jwtAccessTtlSeconds: z.coerce.number().int().positive().default(900),
+  jwtRefreshTtlSeconds: z.coerce.number().int().positive().default(60 * 60 * 24 * 30),
+  cookieName: z.string().min(1).default('slotly_access'),
+  cookieDomain: z.string().optional(),
+  cookieSameSite: z.enum(['lax', 'strict', 'none']).default('lax'),
+  cookieSecure: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  argon2MemoryCost: z.coerce.number().int().positive().default(65536),
+  argon2TimeCost: z.coerce.number().int().positive().default(3),
+  csrfSecret: z.string().min(16).default('dev-csrf-secret-change-in-production-32chars'),
+  googleClientId: z.string().optional(),
+  googleClientSecret: z.string().optional(),
+  googleCallbackUrl: z.string().url().optional(),
+});
+
+export type AuthConfig = z.infer<typeof authSchema>;

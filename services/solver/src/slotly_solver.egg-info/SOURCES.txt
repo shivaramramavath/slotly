@@ -1,0 +1,10 @@
+README.md
+pyproject.toml
+src/slotly_solver/__init__.py
+src/slotly_solver/main.py
+src/slotly_solver.egg-info/PKG-INFO
+src/slotly_solver.egg-info/SOURCES.txt
+src/slotly_solver.egg-info/dependency_links.txt
+src/slotly_solver.egg-info/requires.txt
+src/slotly_solver.egg-info/top_level.txt
+tests/test_health.py

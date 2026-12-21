@@ -1,0 +1,70 @@
+{
+  "name": "Aditya Institute Autumn 2026 - Ready (Project work added + Cloud Computing assigned)",
+  "snapshot": {
+    "faculty": [
+      {
+        "id": "fac_rao",
+        "facultyId": "FAC-0112",
+        "name": "Dr. Rao",
+        "department": "CSE",
+        "qualifiedSubjectIds": ["sub_dbms", "sub_os"],
+        "maxPeriods": 20,
+        "unavailableCount": 4,
+        "archived": false
+      },
+      {
+        "id": "fac_devi",
+        "facultyId": "FAC-0105",
+        "name": "Ms. Devi",
+        "department": "CSE",
+        "qualifiedSubjectIds": ["sub_ds", "sub_cloud", "sub_pw"],
+        "maxPeriods": 20,
+        "unavailableCount": 0,
+        "archived": false
+      }
+    ],
+    "subjects": [
+      { "id": "sub_dbms", "code": "CS-301", "name": "DBMS", "requiredRoomType": "classroom", "requiredEquipment": [], "archived": false },
+      { "id": "sub_os", "code": "CS-302", "name": "Operating Systems", "requiredRoomType": "classroom", "requiredEquipment": [], "archived": false },
+      { "id": "sub_ds", "code": "CS-201", "name": "Data Structures", "requiredRoomType": "classroom", "requiredEquipment": [], "archived": false },
+      { "id": "sub_cloud", "code": "CS-310", "name": "Cloud Computing", "requiredRoomType": "classroom", "requiredEquipment": [], "archived": false },
+      { "id": "sub_pw", "code": "CS-391", "name": "Project work", "requiredRoomType": "classroom", "requiredEquipment": [], "archived": false }
+    ],
+    "rooms": [
+      { "id": "room_101", "name": "Room 101", "type": "classroom", "capacity": 60, "equipment": ["Projector"], "archived": false },
+      { "id": "room_102", "name": "Room 102", "type": "classroom", "capacity": 60, "equipment": ["Projector"], "archived": false }
+    ]
+  },
+  "state": {
+    "rev": 7,
+    "scope": {
+      "departmentIds": ["dept_cse"],
+      "programIds": ["prog_btech"],
+      "yearOfStudy": "3rd Year",
+      "semester": "5th Semester",
+      "academicYear": "2026–2027",
+      "term": "Autumn 2026"
+    },
+    "sections": [
+      { "sectionId": "sec_a", "name": "CSE-A", "strength": 62, "previousStrength": 60, "fixedRoomId": "room_101", "batches": [] },
+      { "sectionId": "sec_b", "name": "CSE-B", "strength": 55, "previousStrength": 58, "fixedRoomId": "room_102", "batches": [] }
+    ],
+    "curriculumSource": "existing",
+    "subjects": [
+      { "subjectId": "sub_dbms", "code": "CS-301", "name": "DBMS", "periodsPerWeek": 9, "consecutivePeriods": 1, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": "fac_rao", "assignedRoomId": "room_101", "electiveGroup": null },
+      { "subjectId": "sub_os", "code": "CS-302", "name": "Operating Systems", "periodsPerWeek": 8, "consecutivePeriods": 1, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": "fac_rao", "assignedRoomId": "room_101", "electiveGroup": null },
+      { "subjectId": "sub_ds", "code": "CS-201", "name": "Data Structures", "periodsPerWeek": 4, "consecutivePeriods": 1, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": "fac_devi", "assignedRoomId": "room_102", "electiveGroup": null },
+      { "subjectId": "sub_cloud", "code": "CS-310", "name": "Cloud Computing", "periodsPerWeek": 3, "consecutivePeriods": 1, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": "fac_devi", "assignedRoomId": "room_102", "electiveGroup": null },
+      { "subjectId": "sub_pw", "code": "CS-391", "name": "Project work", "periodsPerWeek": 2, "consecutivePeriods": 2, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": "fac_devi", "assignedRoomId": "room_102", "electiveGroup": null }
+    ],
+    "missingRequiredSubjects": [],
+    "overrides": {},
+    "advanced": {},
+    "layoutPositions": {}
+  },
+  "expected": {
+    "valid": true,
+    "blockingCount": 0,
+    "warningCount": 2
+  }
+}

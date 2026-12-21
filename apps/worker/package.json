@@ -1,0 +1,34 @@
+{
+  "name": "@slotly/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "worker:replay": "tsx src/cli/replay.ts",
+    "lint": "eslint src",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@slotly/config": "workspace:*",
+    "@slotly/contracts": "workspace:*",
+    "@slotly/ops": "workspace:*",
+    "@slotly/validation": "workspace:*",
+    "bullmq": "^5.30.1",
+    "dotenv": "^16.4.7",
+    "ioredis": "^5.4.2",
+    "mongodb": "^6.11.0",
+    "pino": "^9.5.0",
+    "ulid": "^2.3.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

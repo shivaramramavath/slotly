@@ -1,0 +1,268 @@
+{
+  "cseFeasible": {
+    "snapshot": {
+      "workingDays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+      "periodsPerDay": 4,
+      "faculty": [
+        {
+          "id": "fac_rao",
+          "facultyId": "FAC-001",
+          "name": "Dr. Anand Rao",
+          "department": "CSE",
+          "qualifiedSubjectIds": ["sub_dbms", "sub_os"],
+          "maxPeriods": 20,
+          "unavailableCount": 0,
+          "unavailableSlots": [],
+          "archived": false
+        },
+        {
+          "id": "fac_devi",
+          "facultyId": "FAC-002",
+          "name": "Ms. Devi Priya",
+          "department": "CSE",
+          "qualifiedSubjectIds": ["sub_java", "sub_lab"],
+          "maxPeriods": 18,
+          "unavailableCount": 0,
+          "unavailableSlots": [],
+          "archived": false
+        }
+      ],
+      "subjects": [
+        {
+          "id": "sub_dbms",
+          "code": "CS501",
+          "name": "DBMS",
+          "requiredRoomType": "CLASSROOM",
+          "requiredEquipment": [],
+          "archived": false
+        },
+        {
+          "id": "sub_os",
+          "code": "CS502",
+          "name": "OS",
+          "requiredRoomType": "CLASSROOM",
+          "requiredEquipment": [],
+          "archived": false
+        },
+        {
+          "id": "sub_java",
+          "code": "CS503",
+          "name": "Java",
+          "requiredRoomType": "CLASSROOM",
+          "requiredEquipment": [],
+          "archived": false
+        },
+        {
+          "id": "sub_lab",
+          "code": "CS504L",
+          "name": "DBMS Lab",
+          "requiredRoomType": "LAB",
+          "requiredEquipment": ["computers"],
+          "archived": false
+        }
+      ],
+      "rooms": [
+        {
+          "id": "room_101",
+          "name": "Room 101",
+          "type": "CLASSROOM",
+          "capacity": 60,
+          "equipment": ["projector"],
+          "unavailableSlots": [],
+          "archived": false
+        },
+        {
+          "id": "room_102",
+          "name": "Room 102",
+          "type": "CLASSROOM",
+          "capacity": 65,
+          "equipment": ["projector"],
+          "unavailableSlots": [],
+          "archived": false
+        },
+        {
+          "id": "room_lab1",
+          "name": "Computer Lab 1",
+          "type": "LAB",
+          "capacity": 70,
+          "equipment": ["computers"],
+          "unavailableSlots": [],
+          "archived": false
+        }
+      ]
+    },
+    "state": {
+      "rev": 1,
+      "scope": {
+        "department": "CSE",
+        "program": "B.Tech",
+        "yearOfStudy": "3rd Year",
+        "semester": "5th Semester"
+      },
+      "sections": [
+        { "sectionId": "sec_csea", "name": "CSE-A", "strength": 62, "fixedRoomId": "room_101" },
+        { "sectionId": "sec_cseb", "name": "CSE-B", "strength": 58, "fixedRoomId": "room_102" }
+      ],
+      "subjects": [
+        {
+          "subjectId": "sub_dbms",
+          "code": "CS501",
+          "name": "DBMS",
+          "sectionId": "sec_csea",
+          "periodsPerWeek": 2,
+          "isRequired": true,
+          "assignedFacultyId": "fac_rao"
+        },
+        {
+          "subjectId": "sub_os",
+          "code": "CS502",
+          "name": "OS",
+          "sectionId": "sec_cseb",
+          "periodsPerWeek": 2,
+          "isRequired": true,
+          "assignedFacultyId": "fac_rao"
+        },
+        {
+          "subjectId": "sub_java",
+          "code": "CS503",
+          "name": "Java",
+          "sectionId": "sec_csea",
+          "periodsPerWeek": 2,
+          "isRequired": true,
+          "assignedFacultyId": "fac_devi"
+        },
+        {
+          "subjectId": "sub_lab",
+          "code": "CS504L",
+          "name": "DBMS Lab",
+          "sectionId": "sec_cseb",
+          "periodsPerWeek": 2,
+          "isRequired": true,
+          "assignedFacultyId": "fac_devi"
+        }
+      ],
+      "missingRequiredSubjects": []
+    },
+    "validCells": [
+      { "sectionId": "sec_csea", "day": "Mon", "period": 1, "subjectId": "sub_dbms", "facultyId": "fac_rao", "roomId": "room_101", "locked": false },
+      { "sectionId": "sec_csea", "day": "Mon", "period": 2, "subjectId": "sub_os", "facultyId": "fac_rao", "roomId": "room_101", "locked": false },
+      { "sectionId": "sec_csea", "day": "Mon", "period": 3, "subjectId": "sub_java", "facultyId": "fac_devi", "roomId": "room_101", "locked": false },
+      { "sectionId": "sec_csea", "day": "Tue", "period": 1, "subjectId": "sub_dbms", "facultyId": "fac_rao", "roomId": "room_101", "locked": false },
+      { "sectionId": "sec_csea", "day": "Tue", "period": 2, "subjectId": "sub_os", "facultyId": "fac_rao", "roomId": "room_101", "locked": false },
+      { "sectionId": "sec_csea", "day": "Tue", "period": 3, "subjectId": "sub_java", "facultyId": "fac_devi", "roomId": "room_101", "locked": false },
+      { "sectionId": "sec_csea", "day": "Fri", "period": 1, "subjectId": "sub_lab", "facultyId": "fac_devi", "roomId": "room_lab1", "locked": false },
+      { "sectionId": "sec_csea", "day": "Fri", "period": 2, "subjectId": "sub_lab", "facultyId": "fac_devi", "roomId": "room_lab1", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Wed", "period": 1, "subjectId": "sub_dbms", "facultyId": "fac_rao", "roomId": "room_102", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Wed", "period": 2, "subjectId": "sub_os", "facultyId": "fac_rao", "roomId": "room_102", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Wed", "period": 3, "subjectId": "sub_java", "facultyId": "fac_devi", "roomId": "room_102", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Thu", "period": 1, "subjectId": "sub_dbms", "facultyId": "fac_rao", "roomId": "room_102", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Thu", "period": 2, "subjectId": "sub_os", "facultyId": "fac_rao", "roomId": "room_102", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Thu", "period": 3, "subjectId": "sub_java", "facultyId": "fac_devi", "roomId": "room_102", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Fri", "period": 3, "subjectId": "sub_lab", "facultyId": "fac_devi", "roomId": "room_lab1", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Fri", "period": 4, "subjectId": "sub_lab", "facultyId": "fac_devi", "roomId": "room_lab1", "locked": false }
+    ],
+    "tamperedOptionCCells": [
+      { "sectionId": "sec_csea", "day": "Wed", "period": 2, "subjectId": "sub_dbms", "facultyId": "fac_rao", "roomId": "room_101", "locked": false },
+      { "sectionId": "sec_csea", "day": "Mon", "period": 2, "subjectId": "sub_os", "facultyId": "fac_rao", "roomId": "room_101", "locked": false },
+      { "sectionId": "sec_csea", "day": "Mon", "period": 3, "subjectId": "sub_java", "facultyId": "fac_devi", "roomId": "room_101", "locked": false },
+      { "sectionId": "sec_csea", "day": "Tue", "period": 1, "subjectId": "sub_dbms", "facultyId": "fac_rao", "roomId": "room_101", "locked": false },
+      { "sectionId": "sec_csea", "day": "Tue", "period": 2, "subjectId": "sub_os", "facultyId": "fac_rao", "roomId": "room_101", "locked": false },
+      { "sectionId": "sec_csea", "day": "Tue", "period": 3, "subjectId": "sub_java", "facultyId": "fac_devi", "roomId": "room_101", "locked": false },
+      { "sectionId": "sec_csea", "day": "Fri", "period": 1, "subjectId": "sub_lab", "facultyId": "fac_devi", "roomId": "room_lab1", "locked": false },
+      { "sectionId": "sec_csea", "day": "Fri", "period": 2, "subjectId": "sub_lab", "facultyId": "fac_devi", "roomId": "room_lab1", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Wed", "period": 1, "subjectId": "sub_dbms", "facultyId": "fac_rao", "roomId": "room_102", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Wed", "period": 2, "subjectId": "sub_os", "facultyId": "fac_rao", "roomId": "room_102", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Wed", "period": 3, "subjectId": "sub_java", "facultyId": "fac_devi", "roomId": "room_102", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Thu", "period": 1, "subjectId": "sub_dbms", "facultyId": "fac_rao", "roomId": "room_102", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Thu", "period": 2, "subjectId": "sub_os", "facultyId": "fac_rao", "roomId": "room_102", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Thu", "period": 3, "subjectId": "sub_java", "facultyId": "fac_devi", "roomId": "room_102", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Fri", "period": 3, "subjectId": "sub_lab", "facultyId": "fac_devi", "roomId": "room_lab1", "locked": false },
+      { "sectionId": "sec_cseb", "day": "Fri", "period": 4, "subjectId": "sub_lab", "facultyId": "fac_devi", "roomId": "room_lab1", "locked": false }
+    ]
+  },
+  "eceInfeasibleLab": {
+    "snapshot": {
+      "workingDays": ["Mon"],
+      "periodsPerDay": 2,
+      "faculty": [
+        {
+          "id": "fac_suresh",
+          "facultyId": "FAC-101",
+          "name": "Mr. Suresh Kumar",
+          "department": "ECE",
+          "qualifiedSubjectIds": ["sub_siglab"],
+          "maxPeriods": 20,
+          "unavailableCount": 0,
+          "unavailableSlots": [],
+          "archived": false
+        },
+        {
+          "id": "fac_latha",
+          "facultyId": "FAC-102",
+          "name": "Dr. Latha Reddy",
+          "department": "ECE",
+          "qualifiedSubjectIds": ["sub_siglab"],
+          "maxPeriods": 20,
+          "unavailableCount": 0,
+          "unavailableSlots": [],
+          "archived": false
+        }
+      ],
+      "subjects": [
+        {
+          "id": "sub_siglab",
+          "code": "EC504L",
+          "name": "Signals Lab",
+          "requiredRoomType": "LAB",
+          "requiredEquipment": ["computers"],
+          "archived": false
+        }
+      ],
+      "rooms": [
+        {
+          "id": "room_clab1",
+          "name": "Computer Lab 1",
+          "type": "LAB",
+          "capacity": 60,
+          "equipment": ["computers"],
+          "unavailableSlots": [],
+          "archived": false
+        }
+      ]
+    },
+    "state": {
+      "rev": 1,
+      "scope": {
+        "department": "ECE",
+        "program": "B.Tech",
+        "yearOfStudy": "3rd Year",
+        "semester": "5th Semester"
+      },
+      "sections": [
+        { "sectionId": "sec_ecea", "name": "ECE-A", "strength": 50 },
+        { "sectionId": "sec_eceb", "name": "ECE-B", "strength": 50 }
+      ],
+      "subjects": [
+        {
+          "subjectId": "sub_siglab",
+          "code": "EC504L",
+          "name": "Signals Lab",
+          "sectionId": "sec_ecea",
+          "periodsPerWeek": 2,
+          "isRequired": true,
+          "assignedFacultyId": "fac_suresh"
+        },
+        {
+          "subjectId": "sub_siglab",
+          "code": "EC504L",
+          "name": "Signals Lab",
+          "sectionId": "sec_eceb",
+          "periodsPerWeek": 2,
+          "isRequired": true,
+          "assignedFacultyId": "fac_latha"
+        }
+      ],
+      "missingRequiredSubjects": []
+    }
+  }
+}
