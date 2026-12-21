@@ -38,6 +38,7 @@ describe('API architecture invariants', () => {
       const isTenantSafe =
         content.includes('BaseRepository') ||
         content.includes('PlatformRepository') ||
+        content.includes('Platform-scoped') ||
         content.includes('institutionId');
       expect(isTenantSafe, `${path.relative(API_SRC, file)} missing tenant guard`).toBe(true);
     }

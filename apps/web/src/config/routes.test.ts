@@ -69,6 +69,7 @@ const EXPECTED_ROUTES = [
   '/setup',
   '/setup/structure',
   '/signup',
+  '/signup/complete-google',
   '/student',
   '/switch-institution',
   '/templates',

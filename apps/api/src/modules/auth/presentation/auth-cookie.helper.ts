@@ -1,35 +1,53 @@
+import type { AuthConfig } from '@slotly/config';
 import type { Response } from 'express';
 import type { RequestWithId } from '../../../shared/presentation/request-id.middleware.js';
 import type { AuthTokenBundle } from '../application/auth.service.js';
 
-export function setAuthCookies(res: Response, tokens: AuthTokenBundle, secure: boolean): void {
-  res.cookie('slotly_access', tokens.accessToken, {
+export function setAuthCookies(
+  res: Response,
+  tokens: AuthTokenBundle,
+  secure: boolean,
+  authCfg?: Partial<AuthConfig>,
+): void {
+  const accessName = authCfg?.cookieName ?? 'slotly_access';
+  const sameSite = authCfg?.cookieSameSite ?? 'lax';
+  const domain = authCfg?.cookieDomain;
+  const accessMaxAge = (authCfg?.jwtAccessTtlSeconds ?? 900) * 1000;
+  const refreshMaxAge = (authCfg?.jwtRefreshTtlSeconds ?? 30 * 24 * 60 * 60) * 1000;
+
+  res.cookie(accessName, tokens.accessToken, {
     httpOnly: true,
     secure,
-    sameSite: 'lax',
+    sameSite,
+    ...(domain ? { domain } : {}),
     path: '/',
-    maxAge: 15 * 60 * 1000,
+    maxAge: accessMaxAge,
   });
   res.cookie('slotly_refresh', tokens.refreshToken, {
     httpOnly: true,
     secure,
-    sameSite: 'lax',
+    sameSite,
+    ...(domain ? { domain } : {}),
     path: '/',
-    maxAge: 30 * 24 * 60 * 60 * 1000,
+    maxAge: refreshMaxAge,
   });
   res.cookie('slotly_csrf', tokens.csrfToken, {
     httpOnly: false,
     secure,
-    sameSite: 'lax',
+    sameSite,
+    ...(domain ? { domain } : {}),
     path: '/',
-    maxAge: 30 * 24 * 60 * 60 * 1000,
+    maxAge: refreshMaxAge,
   });
 }
 
-export function clearAuthCookies(res: Response): void {
-  res.clearCookie('slotly_access', { path: '/' });
-  res.clearCookie('slotly_refresh', { path: '/' });
-  res.clearCookie('slotly_csrf', { path: '/' });
+export function clearAuthCookies(res: Response, authCfg?: Partial<AuthConfig>): void {
+  const accessName = authCfg?.cookieName ?? 'slotly_access';
+  const domain = authCfg?.cookieDomain;
+  const opts = { path: '/', ...(domain ? { domain } : {}) };
+  res.clearCookie(accessName, opts);
+  res.clearCookie('slotly_refresh', opts);
+  res.clearCookie('slotly_csrf', opts);
 }
 
 export function clientMeta(req: RequestWithId) {

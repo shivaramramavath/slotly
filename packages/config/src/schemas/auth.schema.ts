@@ -24,6 +24,13 @@ export const authSchema = z.object({
   googleClientId: z.string().optional(),
   googleClientSecret: z.string().optional(),
   googleCallbackUrl: z.string().url().optional(),
+  googleRedirectUri: z.string().url().optional(),
+  oauthStateTtlSeconds: z.coerce.number().int().min(60).max(1800).default(600),
+  featureGoogleOauth: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  totpEncryptionKey: z.string().min(16).default('dev-totp-enc-secret-change-in-production-32'),
 });
 
 export type AuthConfig = z.infer<typeof authSchema>;

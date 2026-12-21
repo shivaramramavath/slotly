@@ -3,7 +3,12 @@ import type {
   InvitationEntity,
   MembershipEntity,
 } from '../../tenancy/domain/entities.js';
-import type { SessionEntity, UserEntity } from './entities.js';
+import type {
+  ExternalIdentity,
+  IdentityEntity,
+  SessionEntity,
+  UserEntity,
+} from './entities.js';
 
 export const AUTH_TOKENS = {
   USER_REPO: Symbol('USER_REPO'),
@@ -11,6 +16,8 @@ export const AUTH_TOKENS = {
   INSTITUTION_REPO: Symbol('INSTITUTION_REPO'),
   MEMBERSHIP_REPO: Symbol('MEMBERSHIP_REPO'),
   INVITATION_REPO: Symbol('INVITATION_REPO'),
+  IDENTITY_REPO: Symbol('IDENTITY_REPO'),
+  IDENTITY_PROVIDER: Symbol('IDENTITY_PROVIDER'),
   RATE_LIMITER: Symbol('RATE_LIMITER'),
   REVOCATION: Symbol('REVOCATION'),
 } as const;
@@ -83,4 +90,26 @@ export interface IRateLimiter {
 
 export interface ILiveRevocation {
   revokeUserAccess(userId: string, reason: string): Promise<void>;
+}
+
+export interface IIdentityRepository {
+  findByProviderSubject(provider: 'google', subject: string): Promise<IdentityEntity | null>;
+  findByUserIdAndProvider(userId: string, provider: 'google'): Promise<IdentityEntity | null>;
+  insert(doc: Omit<IdentityEntity, '_id'>): Promise<IdentityEntity>;
+  touchLastLogin(id: string, now: Date): Promise<void>;
+  deleteByUserAndProvider(userId: string, provider: 'google'): Promise<boolean>;
+}
+
+export interface IIdentityProvider {
+  isConfigured(): boolean;
+  buildAuthorizationUrl(params: {
+    state: string;
+    nonce: string;
+    codeChallenge: string;
+  }): string;
+  exchangeCodeAndVerifyIdToken(params: {
+    code: string;
+    codeVerifier: string;
+    expectedNonce: string;
+  }): Promise<ExternalIdentity>;
 }

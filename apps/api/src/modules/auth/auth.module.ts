@@ -18,11 +18,15 @@ import { AuthRegistrationService } from './application/auth-registration.service
 import { AuthSessionService } from './application/auth-session.service.js';
 import { AuthTokenService } from './application/auth-token.service.js';
 import { AuthService } from './application/auth.service.js';
+import { GoogleOAuthService } from './application/google-oauth.service.js';
 import { AUTH_TOKENS } from './domain/ports.js';
+import { GoogleIdentityAdapter } from './infrastructure/google-identity.adapter.js';
+import { IdentityRepository } from './infrastructure/identity.repository.js';
 import { RedisRateLimiter } from './infrastructure/rate-limiter.adapter.js';
 import { SessionRepository, UserRepository } from './infrastructure/repositories.js';
 import { LiveRevocationService } from './infrastructure/revocation.service.js';
 import { AuthController } from './presentation/auth.controller.js';
+import { GoogleOAuthController } from './presentation/google-oauth.controller.js';
 import {
   AuthGuard,
   INSTITUTION_REPO,
@@ -36,7 +40,7 @@ import { RolesGuard } from './presentation/roles.guard.js';
 
 @Global()
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, GoogleOAuthController],
   providers: [
     {
       provide: USER_REPO,
@@ -104,6 +108,17 @@ import { RolesGuard } from './presentation/roles.guard.js';
     AuthPasswordService,
     AuthProfileService,
     AuthService,
+    {
+      provide: AUTH_TOKENS.IDENTITY_REPO,
+      useFactory: (client: MongoClient) => new IdentityRepository(client.db()),
+      inject: [MONGO_CLIENT],
+    },
+    GoogleIdentityAdapter,
+    {
+      provide: AUTH_TOKENS.IDENTITY_PROVIDER,
+      useExisting: GoogleIdentityAdapter,
+    },
+    GoogleOAuthService,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
@@ -151,6 +166,17 @@ import { RolesGuard } from './presentation/roles.guard.js';
     AuthPasswordService,
     AuthProfileService,
     AuthService,
+    {
+      provide: AUTH_TOKENS.IDENTITY_REPO,
+      useFactory: (client: MongoClient) => new IdentityRepository(client.db()),
+      inject: [MONGO_CLIENT],
+    },
+    GoogleIdentityAdapter,
+    {
+      provide: AUTH_TOKENS.IDENTITY_PROVIDER,
+      useExisting: GoogleIdentityAdapter,
+    },
+    GoogleOAuthService,
   ],
 })
 export class AuthModule {}

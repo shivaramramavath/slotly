@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { StatusChip } from '@/components/ui/status-chip';
 import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
+import { startGoogleLink, unlinkGoogle } from '@/features/auth/api/auth.api';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
 
 interface SessionRow {
@@ -85,6 +86,25 @@ export default function SecuritySettingsPage() {
     await apiFetch('/auth/sessions/revoke-others', { method: 'POST' });
     pushToast('Signed out all other devices', 'success');
     loadData();
+  }
+
+  async function handleLinkGoogle() {
+    try {
+      const { url } = await startGoogleLink();
+      window.location.href = url;
+    } catch (err) {
+      pushToast(err instanceof ApiClientError ? err.message : 'Unable to start Google link', 'error');
+    }
+  }
+
+  async function handleUnlinkGoogle() {
+    try {
+      await unlinkGoogle();
+      pushToast('Google account disconnected', 'warning');
+      loadData();
+    } catch (err) {
+      pushToast(err instanceof ApiClientError ? err.message : 'Unable to disconnect Google', 'error');
+    }
   }
 
   return (
@@ -180,6 +200,26 @@ export default function SecuritySettingsPage() {
             ) : (
               <Button variant="secondary" onClick={() => void handleStart2fa()}>
                 Set up authenticator app
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader title="Google sign-in" />
+          <CardContent className="flex items-center justify-between">
+            <span className="text-sm text-zinc-300">
+              {me?.user.googleLinked
+                ? 'Your Google account is connected.'
+                : 'Connect your Google account for one-click sign-in.'}
+            </span>
+            {me?.user.googleLinked ? (
+              <Button variant="secondary" onClick={() => void handleUnlinkGoogle()}>
+                Disconnect Google
+              </Button>
+            ) : (
+              <Button variant="secondary" onClick={() => void handleLinkGoogle()}>
+                Connect Google
               </Button>
             )}
           </CardContent>

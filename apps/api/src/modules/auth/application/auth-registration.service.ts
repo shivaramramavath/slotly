@@ -16,6 +16,7 @@ import {
   type IUserRepository,
 } from '../domain/ports.js';
 import { hashPassword } from '../domain/tokens.js';
+import { assertStrongPassword } from '../domain/password-policy.js';
 import { AuthTokenService, type AuthTokenBundle } from './auth-token.service.js';
 
 function deriveShortCode(name: string): string {
@@ -48,6 +49,7 @@ export class AuthRegistrationService {
     dto: SignUpRequest,
     meta: { ip: string; userAgent: string; requestId?: string },
   ): Promise<{ userId: string; institutionId: string; tokens: AuthTokenBundle }> {
+    assertStrongPassword(dto.password);
     const existing = await this.users.findByEmail(dto.email);
     if (existing) {
       throw new DomainConflictError('An account with this email already exists');

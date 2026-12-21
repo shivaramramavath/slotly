@@ -26,6 +26,8 @@ describe('worker integration (Mongo + Redis)', () => {
       WORKER_HEALTH_PORT: String(HEALTH_PORT),
       OUTBOX_POLL_INTERVAL_MS: '150',
       MAIL_TRANSPORT: 'smtp',
+      QUEUE_EMAIL_NAME: 'email-worker-int-test',
+      QUEUE_CRON_NAME: 'cron-worker-int-test',
     });
 
     const runtime = await startWorker(cfg);

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { Button } from '@/components/ui/button';
 import { FormField, inputClassName } from '@/components/ui/form-field';
+import { buildGoogleStartUrl } from '@/features/auth/api/auth.api';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
 
 export default function SignUpPage() {
@@ -61,7 +62,14 @@ export default function SignUpPage() {
           </p>
         </div>
 
-        <Button variant="secondary" className="w-full" type="button">
+        <Button
+          variant="secondary"
+          className="w-full"
+          type="button"
+          onClick={() => {
+            window.location.href = buildGoogleStartUrl('signup');
+          }}
+        >
           Continue with Google
         </Button>
 

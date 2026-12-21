@@ -217,7 +217,11 @@ function mapRawEnvToSections(rawEnv: Record<string, string | undefined>) {
       csrfSecret: env.CSRF_SECRET,
       googleClientId: env.GOOGLE_CLIENT_ID,
       googleClientSecret: env.GOOGLE_CLIENT_SECRET,
-      googleCallbackUrl: env.GOOGLE_CALLBACK_URL,
+      googleCallbackUrl: env.GOOGLE_CALLBACK_URL ?? env.GOOGLE_REDIRECT_URI,
+      googleRedirectUri: env.GOOGLE_REDIRECT_URI ?? env.GOOGLE_CALLBACK_URL,
+      oauthStateTtlSeconds: env.OAUTH_STATE_TTL_SECONDS,
+      featureGoogleOauth: env.FEATURE_GOOGLE_OAUTH,
+      totpEncryptionKey: env.TOTP_ENCRYPTION_KEY,
     },
     mail: {
       transport: env.MAIL_TRANSPORT,

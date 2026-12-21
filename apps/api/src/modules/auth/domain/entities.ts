@@ -67,3 +67,35 @@ export interface AuthPrincipal {
   emailVerified: boolean;
   scope?: Record<string, unknown>;
 }
+
+export type OAuthIntent = 'login' | 'signup' | 'accept-invite' | 'link';
+
+export interface IdentityEntity {
+  _id: string;
+  userId: string;
+  provider: 'google';
+  subject: string;
+  email: string;
+  createdAt: Date;
+  lastLoginAt: Date;
+}
+
+export interface ExternalIdentity {
+  provider: 'google';
+  subject: string;
+  email: string;
+  emailVerified: boolean;
+  name: string;
+  pictureUrl?: string;
+}
+
+export interface OAuthStatePayload {
+  state: string;
+  nonce: string;
+  codeVerifier: string;
+  intent: OAuthIntent;
+  invitationToken?: string;
+  redirect: string;
+  linkUserId?: string;
+  createdAt: number;
+}

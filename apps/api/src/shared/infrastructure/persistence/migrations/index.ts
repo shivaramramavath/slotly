@@ -11,6 +11,7 @@ import { migration0007TimetablesPublishingIndexes } from './0007_timetables_and_
 import { migration0008NotificationsOutboxIndexes } from './0008_notifications_and_outbox_indexes.js';
 import { migration0009PlatformAnalyticsAiIndexes } from './0009_platform_analytics_and_ai_indexes.js';
 import { migration0010SessionsIdempotencyIndexes } from './0010_sessions_ttl_and_idempotency_indexes.js';
+import { migration0011Identities } from './0011_identities.js';
 
 export const ALL_MIGRATIONS: readonly Migration[] = [
   initialIndexesMigration,
@@ -23,6 +24,7 @@ export const ALL_MIGRATIONS: readonly Migration[] = [
   migration0008NotificationsOutboxIndexes,
   migration0009PlatformAnalyticsAiIndexes,
   migration0010SessionsIdempotencyIndexes,
+  migration0011Identities,
 ];
 
 export async function runConfiguredMigrations(): Promise<string[]> {

@@ -23,6 +23,7 @@ import {
   type IUserRepository,
 } from '../domain/ports.js';
 import { hashPassword, verifyPassword } from '../domain/tokens.js';
+import { assertStrongPassword } from '../domain/password-policy.js';
 import { AuthTokenService, type AuthTokenBundle } from './auth-token.service.js';
 
 @Injectable()
@@ -144,6 +145,7 @@ export class AuthPasswordService {
       throw new DomainValidationError('Reset link is invalid or has expired');
     }
 
+    assertStrongPassword(dto.newPassword);
     const newHash = await hashPassword(dto.newPassword);
     await this.users.updateFields(user._id, {
       passwordHash: newHash,
@@ -174,6 +176,7 @@ export class AuthPasswordService {
     if (!ok) {
       throw new DomainUnauthorizedError('Current password is incorrect', 'INVALID_CREDENTIALS');
     }
+    assertStrongPassword(dto.newPassword);
     const newHash = await hashPassword(dto.newPassword);
     await this.users.updateFields(userId, { passwordHash: newHash });
     await this.outbox.enqueue('email.send', {

@@ -2,19 +2,24 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { Button } from '@/components/ui/button';
 import { FormField, inputClassName } from '@/components/ui/form-field';
+import { buildGoogleStartUrl, GOOGLE_ERROR_MESSAGES } from '@/features/auth/api/auth.api';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
 
-export default function LoginPage() {
+function LoginPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const oauthError = searchParams.get('error');
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [totpCode, setTotpCode] = React.useState('');
   const [needsTotp, setNeedsTotp] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(
+    oauthError ? (GOOGLE_ERROR_MESSAGES[oauthError] ?? 'Sign-in failed. Please try again.') : null,
+  );
   const [loading, setLoading] = React.useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -81,7 +86,14 @@ export default function LoginPage() {
             <p className="mt-1 text-sm text-zinc-400">Continue to your institution workspace.</p>
           </div>
 
-          <Button variant="secondary" className="w-full" type="button">
+          <Button
+            variant="secondary"
+            className="w-full"
+            type="button"
+            onClick={() => {
+              window.location.href = buildGoogleStartUrl('login');
+            }}
+          >
             Continue with Google
           </Button>
 
@@ -152,5 +164,13 @@ export default function LoginPage() {
         </div>
       </div>
     </AuthShell>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <LoginPageInner />
+    </React.Suspense>
   );
 }

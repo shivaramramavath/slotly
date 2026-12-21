@@ -40,6 +40,17 @@ export const GoogleAuthRequestSchema = z.object({
 });
 export type GoogleAuthRequest = z.infer<typeof GoogleAuthRequestSchema>;
 
+export const GoogleSignupCompleteSchema = z
+  .object({
+    pendingToken: z.string().min(16),
+    institutionName: z.string().trim().min(2).max(160),
+    acceptTerms: z.literal(true, {
+      errorMap: () => ({ message: 'You must agree to the terms and privacy policy' }),
+    }),
+  })
+  .strict();
+export type GoogleSignupCompleteRequest = z.infer<typeof GoogleSignupCompleteSchema>;
+
 export const VerifyEmailRequestSchema = z.object({
   token: z.string().min(16),
 });

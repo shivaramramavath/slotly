@@ -2,6 +2,7 @@ export const routes = {
   home: () => '/' as const,
   login: () => '/login' as const,
   signup: () => '/signup' as const,
+  signupCompleteGoogle: () => '/signup/complete-google' as const,
   forgotPassword: () => '/forgot-password' as const,
   resetPassword: () => '/reset-password' as const,
   verifyEmail: () => '/verify-email' as const,
