@@ -9,6 +9,9 @@ export interface HierarchyNodeData {
   id: string;
   level: HierarchyLevelKey;
   levelLabel?: string;
+  nextChildLabel?: string;
+  sectionCount?: number;
+  subjectCount?: number;
   label: string;
   summary: string;
   status: 'complete' | 'attention' | 'blocked';
@@ -47,9 +50,21 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
     setDraftLabel(d.label);
   }, [d.label]);
 
-  const statusMeta = STATUS_DOT[d.status];
+  const isActuallyComplete =
+    d.status === 'complete' &&
+    d.blockingCount === 0 &&
+    d.warningCount === 0 &&
+    (d.progress === null || d.progress >= 100);
+  const effectiveStatus: HierarchyNodeData['status'] =
+    d.status === 'blocked' || d.blockingCount > 0
+      ? 'blocked'
+      : !isActuallyComplete
+        ? 'attention'
+        : 'complete';
+  const statusMeta = STATUS_DOT[effectiveStatus];
   const isRoot = d.id === 'inst';
   const issueTotal = d.blockingCount + d.warningCount;
+  const addChildTooltip = d.nextChildLabel ? `Add ${d.nextChildLabel}` : 'Add child';
 
   return (
     <div
@@ -71,12 +86,13 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
         >
           <button
             type="button"
-            title="Add child"
+            title={addChildTooltip}
+            aria-label={addChildTooltip}
             onClick={(e) => {
               e.stopPropagation();
               d.onAddChild?.(d.id, d.level);
             }}
-            className="rounded p-1 text-zinc-300 hover:bg-white/10 hover:text-white"
+            className="rounded p-1 text-zinc-200 hover:bg-white/10 hover:text-white"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>
@@ -154,10 +170,26 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-300">
             {d.levelLabel ?? d.level}
           </span>
           <div className="flex items-center gap-1.5">
+            {!d.ghost && !d.readOnly && d.nextChildLabel ? (
+              <button
+                type="button"
+                title={addChildTooltip}
+                aria-label={addChildTooltip}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  d.onAddChild?.(d.id, d.level);
+                }}
+                className={`nodrag nopan inline-flex h-5 w-5 items-center justify-center rounded border border-white/15 bg-zinc-900 text-zinc-200 transition-opacity hover:border-white/40 hover:bg-white/15 hover:text-white focus:opacity-100 ${
+                  selected ? 'opacity-100' : 'opacity-0 group-hover/node:opacity-100'
+                }`}
+              >
+                <Plus className="h-3 w-3" />
+              </button>
+            ) : null}
             {issueTotal > 0 ? (
               <span
                 className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] ${
@@ -202,19 +234,40 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
             className="nodrag mt-1 w-full rounded border border-white/40 bg-zinc-950 px-1.5 py-0.5 text-sm font-medium text-zinc-100 focus:outline-none"
           />
         ) : (
-          <div title={d.label} className="mt-0.5 line-clamp-2 break-words text-sm font-semibold leading-snug text-zinc-100">
+          <div
+            title={d.label}
+            className="mt-0.5 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-zinc-50"
+          >
             {d.label}
           </div>
         )}
 
-        <div className="mt-0.5 truncate text-[11px] text-zinc-400">{d.summary}</div>
+        <div className="mt-0.5 truncate text-xs text-zinc-300">{d.summary}</div>
+
+        {d.sectionCount !== undefined || d.subjectCount !== undefined ? (
+          <div className="mt-1.5 flex items-center gap-2 font-mono text-[11px] text-zinc-300">
+            {d.sectionCount !== undefined ? (
+              <span>
+                {d.sectionCount} {d.sectionCount === 1 ? 'section' : 'sections'}
+              </span>
+            ) : null}
+            {d.sectionCount !== undefined && d.subjectCount !== undefined ? (
+              <span className="text-zinc-600">·</span>
+            ) : null}
+            {d.subjectCount !== undefined ? (
+              <span>
+                {d.subjectCount} {d.subjectCount === 1 ? 'subject' : 'subjects'}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-zinc-800">
           <div
             className={`h-full transition-all ${
-              d.status === 'blocked'
+              effectiveStatus === 'blocked'
                 ? 'bg-red-400'
-                : d.status === 'attention'
+                : effectiveStatus === 'attention'
                   ? 'bg-amber-400'
                   : 'bg-emerald-400'
             }`}

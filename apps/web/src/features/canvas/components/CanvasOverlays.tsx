@@ -1,6 +1,7 @@
 'use client';
 
-import { Plus } from 'lucide-react';
+import * as React from 'react';
+import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/progress-bar';
 
@@ -9,54 +10,66 @@ export function ReadinessCard({
   blocking,
   warnings,
   onClick,
+  onOpenChecks,
 }: {
   percent: number;
   blocking: number;
   warnings: number;
   onClick?: () => void;
+  onOpenChecks?: () => void;
 }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="w-60 rounded-xl border border-white/15 bg-zinc-950/95 p-3 text-left shadow-xl backdrop-blur transition hover:border-white/30"
-    >
-      <div className="flex items-center justify-between">
-        <span className="mono-label text-[10px] text-zinc-400">READINESS</span>
-        <span className="font-mono text-sm font-semibold text-zinc-100">{percent}%</span>
-      </div>
-      <div className="mt-2">
-        <ProgressBar value={percent} />
-      </div>
-      <div className="mt-2.5 flex items-center justify-between text-[11px]">
-        <span className="flex items-center gap-1.5 text-red-400">
-          <span className="h-2 w-2 rounded-full bg-red-400" />
-          {blocking} blocking
-        </span>
-        <span className="flex items-center gap-1.5 text-amber-400">
-          <span className="h-2 w-2 rounded-full bg-amber-400" />
-          {warnings} warnings
-        </span>
-      </div>
-    </button>
-  );
-}
+  const [collapsed, setCollapsed] = React.useState(false);
+  const handleOpenChecks = onOpenChecks ?? onClick;
 
-export function LegendPill() {
   return (
-    <div className="flex items-center gap-3 rounded-full border border-white/15 bg-zinc-950/95 px-3 py-1.5 text-[11px] text-zinc-300 shadow-lg">
-      <span className="flex items-center gap-1.5">
-        <span className="h-2 w-2 rounded-full bg-emerald-400" />
-        Complete
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="h-2 w-2 rounded-full bg-amber-400" />
-        Attention
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="h-2 w-2 rounded-full bg-red-400" />
-        Blocked
-      </span>
+    <div
+      aria-label="Blueprint readiness"
+      className="w-60 rounded-xl border border-white/15 bg-zinc-950/95 p-3 text-left shadow-xl backdrop-blur transition hover:border-white/25"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="mono-label text-[10px] text-zinc-400">READINESS</span>
+        <div className="flex items-center gap-1.5">
+          <span className="font-mono text-sm font-semibold text-zinc-100">{percent}%</span>
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expand readiness card' : 'Collapse readiness card'}
+            title={collapsed ? 'Expand readiness card' : 'Collapse readiness card'}
+            className="rounded p-0.5 text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100"
+          >
+            {collapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+      </div>
+
+      {!collapsed ? (
+        <>
+          <div className="mt-2">
+            <ProgressBar value={percent} />
+          </div>
+          <div className="mt-2.5 flex items-center justify-between text-[11px]">
+            <button
+              type="button"
+              onClick={handleOpenChecks}
+              title="Open blocking checks"
+              className="flex items-center gap-1.5 rounded px-1 py-0.5 text-red-400 transition hover:bg-red-500/10"
+            >
+              <span className="h-2 w-2 rounded-full bg-red-400" />
+              {blocking} blocking
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenChecks}
+              title="Open warning checks"
+              className="flex items-center gap-1.5 rounded px-1 py-0.5 text-amber-400 transition hover:bg-amber-500/10"
+            >
+              <span className="h-2 w-2 rounded-full bg-amber-400" />
+              {warnings} warnings
+            </button>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

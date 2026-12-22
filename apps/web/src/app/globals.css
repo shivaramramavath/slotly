@@ -13,10 +13,10 @@
   --edge-radius: 14px;
   --edge-dash-optional: 6 4;
   --edge-dash-skipped: 2 4;
-  --edge-color-required: rgba(228, 228, 231, 0.42);
-  --edge-color-optional: rgba(212, 212, 216, 0.32);
-  --edge-color-skipped: rgba(161, 161, 170, 0.45);
-  --edge-color-highlight: rgba(244, 244, 245, 0.88);
+  --edge-color-required: rgba(228, 228, 231, 0.56);
+  --edge-color-optional: rgba(212, 212, 216, 0.42);
+  --edge-color-skipped: rgba(212, 212, 216, 0.52);
+  --edge-color-highlight: rgba(250, 250, 250, 0.96);
   --edge-color-dimmed: rgba(161, 161, 170, 0.16);
   --edge-color-ghost: rgba(161, 161, 170, 0.42);
   --edge-status-complete: #34d399;

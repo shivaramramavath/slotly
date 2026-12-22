@@ -204,7 +204,7 @@ describe('HierarchyEdge variants', () => {
       childStatus: 'blocked',
     });
     expect(skippedHtml).toContain('data-edge-variant="skipped"');
-    expect(skippedHtml).toContain('var(--edge-dash-skipped)');
+    expect(skippedHtml).not.toContain('stroke-dasharray');
     expect(skippedHtml).toContain('skips Department');
 
     const ghostHtml = renderEdge({ isGhost: true });

@@ -13,8 +13,9 @@
 ## Blueprint Canvas & AI (`apps/web/src/features/canvas` & `ai-assistant`)
 - `components/CanvasWorkspace.tsx` — Main React Flow workspace, drag/drop, row-locking, error boundaries, render-loop guard.
 - `components/CanvasHeader.tsx` & `components/header/*` — 56px 3-zone Blueprint header (`HeaderBreadcrumb` with inline rename, `HeaderStepIndicator` with line connectors & responsive dropdown, `HeaderSyncStatus` with Saved/Saving/Offline/Sync failed + Retry, `HeaderActions` with Slotly AI, More menu, and Validate Blueprint).
-- `components/LevelRail.tsx` & `components/LevelBandsLayer.tsx` — Floating Hierarchy Levels rail synced with canvas level bands, hover/focus/select, and keyboard navigation.
-- `components/HierarchyNodeCard.tsx` & `components/HierarchyEdge.tsx` — Memoized node cards and token-driven curved/rounded-tree/straight edges (`model/edge-path.ts`).
+- `components/LevelRail.tsx` & `components/LevelBandsLayer.tsx` — Compact Hierarchy Levels rail with level icons, disabled tooltips, and non-overlapping left-edge level labels.
+- `components/HierarchyNodeCard.tsx` & `components/HierarchyEdge.tsx` — Memoized node cards (section/subject counts, hover/selected add-child button, strict completion status) and token-driven edges (solid required/skipped, dashed optional, root-to-selected path highlight).
+- `components/BottomToolbar.tsx` & `components/CanvasOverlays.tsx` — Grouped canvas toolbar with shortcut tooltips and legend popover, plus collapsible `ReadinessCard` opening Checks.
 - `components/RightInspector.tsx` — Node configuration sidebar (`General`, `Resources`, `Constraints`, `Checks`) backed by `model/inspector-models.ts` (`IConstraintDefinition`, `ICheckEvaluator`, `computeSetupChecklist`).
 - `components/ResourcePickerList.tsx` & `model/resource-picker.ts` — Reusable `IResourcePickerAdapter` / `BaseResourcePickerAdapter` and `SubjectsPickerAdapter`, `FacultyPickerAdapter`, `RoomsPickerAdapter` with sub-tabs, inheritance, department/room-type filters, auto-fill, and coverage warnings.
 - `components/AiAssistantDrawer.tsx` & `features/ai-assistant/api/ai-stream.api.ts` — Standalone bottom-anchored conversational AI drawer with SSE streaming, intent routing, thread history, and CSV/TSV/TXT/JSON extraction.

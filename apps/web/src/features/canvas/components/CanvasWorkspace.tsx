@@ -6,7 +6,6 @@ import {
   applyNodeChanges,
   Background,
   BackgroundVariant,
-  MiniMap,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
@@ -60,7 +59,7 @@ import {
   type AiThreadDto,
 } from '@/features/ai-assistant/api/ai-stream.api';
 import { CanvasHeader } from './CanvasHeader';
-import { CanvasEmptyState, LegendPill, ReadinessCard } from './CanvasOverlays';
+import { CanvasEmptyState, ReadinessCard } from './CanvasOverlays';
 import { HierarchyEdge } from './HierarchyEdge';
 import { HierarchyNodeCard, type HierarchyNodeData } from './HierarchyNodeCard';
 import { LevelRail } from './LevelRail';
@@ -325,28 +324,69 @@ function CanvasWorkspaceInner() {
   const derivedNodes = React.useMemo(() => {
     if (!graph) return [] as Node[];
     const levelLabelMap = new Map(graph.levels.map((l) => [l.key, l.label]));
-    const nodes: Node[] = visibleNodes.map((n) => ({
-      id: n.id,
-      type: 'hierarchyNode',
-      position: graph.positions[n.id] ?? fallbackPos[n.id] ?? { x: 80, y: 40 },
-      selected: selectedNodeId === n.id,
-      data: {
-        ...n,
-        levelLabel: levelLabelMap.get(n.level) ?? n.level,
-        collapsed: collapsedIds.has(n.id),
-        dimmed: hoveredLevel !== null && n.level !== hoveredLevel,
-        dropHighlight: draggingLevel
-          ? canDropUnderParent(draggingLevel, n.level, graph.levels)
-            ? 'valid'
-            : 'invalid'
-          : null,
-        onAddChild: handleAddChild,
-        onDuplicate: handleDuplicate,
-        onToggleCollapse: handleToggleCollapse,
-        onDelete: handleDelete,
-        onRename: handleRename,
-      } satisfies HierarchyNodeData as unknown as Record<string, unknown>,
-    }));
+    const enabledLevels = graph.levels.filter((l) => l.enabled);
+
+    // Precompute descendant section count per node
+    const childrenByParent = new Map<string, CanvasGraphNode[]>();
+    for (const node of graph.nodes) {
+      if (node.parentId) {
+        const list = childrenByParent.get(node.parentId) ?? [];
+        list.push(node);
+        childrenByParent.set(node.parentId, list);
+      }
+    }
+    const countSectionsUnder = (node: CanvasGraphNode): number => {
+      if (node.level === 'section') return 1;
+      let total = 0;
+      const stack = [...(childrenByParent.get(node.id) ?? [])];
+      while (stack.length > 0) {
+        const cur = stack.pop()!;
+        if (cur.level === 'section') total += 1;
+        const kids = childrenByParent.get(cur.id);
+        if (kids) stack.push(...kids);
+      }
+      return total;
+    };
+
+    const nodes: Node[] = visibleNodes.map((n) => {
+      const childLevel = enabledLevels.find(
+        (lvl) => lvl.key !== n.level && canDropUnderParent(lvl.key, n.level, graph.levels),
+      );
+      const nodeOverrides = store.state.overrides?.[n.id] as { subjectIds?: string[] } | undefined;
+      const overrideSubjects = nodeOverrides?.subjectIds;
+      const subjectCount =
+        n.id === 'inst'
+          ? store.state.subjects.length
+          : Array.isArray(overrideSubjects)
+            ? overrideSubjects.length
+            : store.state.subjects.length;
+
+      return {
+        id: n.id,
+        type: 'hierarchyNode',
+        position: graph.positions[n.id] ?? fallbackPos[n.id] ?? { x: 80, y: 40 },
+        selected: selectedNodeId === n.id,
+        data: {
+          ...n,
+          levelLabel: levelLabelMap.get(n.level) ?? n.level,
+          nextChildLabel: childLevel?.label,
+          sectionCount: n.id === 'inst' ? store.state.sections.length : countSectionsUnder(n),
+          subjectCount,
+          collapsed: collapsedIds.has(n.id),
+          dimmed: hoveredLevel !== null && n.level !== hoveredLevel,
+          dropHighlight: draggingLevel
+            ? canDropUnderParent(draggingLevel, n.level, graph.levels)
+              ? 'valid'
+              : 'invalid'
+            : null,
+          onAddChild: handleAddChild,
+          onDuplicate: handleDuplicate,
+          onToggleCollapse: handleToggleCollapse,
+          onDelete: handleDelete,
+          onRename: handleRename,
+        } satisfies HierarchyNodeData as unknown as Record<string, unknown>,
+      };
+    });
 
     return nodes;
   }, [
@@ -357,6 +397,9 @@ function CanvasWorkspaceInner() {
     selectedNodeId,
     hoveredLevel,
     draggingLevel,
+    store.state.sections.length,
+    store.state.subjects.length,
+    store.state.overrides,
     handleAddChild,
     handleDuplicate,
     handleToggleCollapse,
@@ -460,7 +503,7 @@ function CanvasWorkspaceInner() {
     if (!graph || didInitialFitRef.current || derivedNodes.length === 0) return;
     didInitialFitRef.current = true;
     const id = window.setTimeout(() => {
-      void rf.fitView({ padding: 0.28, duration: 150 });
+      void rf.fitView({ padding: 0.34, duration: 150 });
     }, 30);
     return () => window.clearTimeout(id);
   }, [graph, derivedNodes.length, rf]);
@@ -865,17 +908,6 @@ function CanvasWorkspaceInner() {
               size={1}
               color="rgba(255, 255, 255, 0.14)"
             />
-            <MiniMap
-              pannable
-              zoomable
-              nodeColor="#27272a"
-              maskColor="rgba(9, 9, 11, 0.78)"
-              style={{
-                backgroundColor: '#111114',
-                border: '1px solid rgba(255,255,255,0.14)',
-                borderRadius: 10,
-              }}
-            />
           </ReactFlow>
 
           <div className="pointer-events-auto absolute left-4 top-4 z-20">
@@ -926,15 +958,11 @@ function CanvasWorkspaceInner() {
               percent={graph.readiness.percent}
               blocking={graph.readiness.blocking}
               warnings={graph.readiness.warnings}
-              onClick={() => {
+              onOpenChecks={() => {
                 setPanelCollapsed(false);
                 setInspectorTab('Checks');
               }}
             />
-          </div>
-
-          <div className="pointer-events-none absolute bottom-4 left-4">
-            <LegendPill />
           </div>
 
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
@@ -951,7 +979,7 @@ function CanvasWorkspaceInner() {
               onSearchOpen={() => setSearchOpen((s) => !s)}
               onZoomOut={() => void rf.zoomOut({ duration: 150 })}
               onZoomIn={() => void rf.zoomIn({ duration: 150 })}
-              onFitView={() => void rf.fitView({ padding: 0.2, duration: 200 })}
+              onFitView={() => void rf.fitView({ padding: 0.25, duration: 200 })}
               onAutoLayout={() => void handleAutoLayout()}
               onFullscreen={() => {
                 if (!document.fullscreenElement) {
@@ -960,7 +988,6 @@ function CanvasWorkspaceInner() {
                   void document.exitFullscreen();
                 }
               }}
-              onResetLayout={() => void handleAutoLayout()}
             />
           </div>
 
@@ -1015,7 +1042,7 @@ function CanvasWorkspaceInner() {
             selectedNode={selectedNode}
             allNodes={graph.nodes}
             state={store.state}
-            issueCount={(selectedNode?.blockingCount ?? 0) + (selectedNode?.warningCount ?? 0)}
+            issueCount={graph.readiness.blocking + graph.readiness.warnings}
             facultyList={facultyList}
             subjectList={subjectList}
             roomList={roomList}

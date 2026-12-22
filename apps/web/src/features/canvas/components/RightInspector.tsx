@@ -224,7 +224,7 @@ export function RightInspector({
     [state.subjects],
   );
 
-  const totalIssueCount = Math.max(issueCount, blockingChecks.length + warningChecks.length);
+  const totalIssueCount = issueCount;
 
   const tabs: Array<{ id: InspectorTab; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'General', label: 'General', icon: <Wrench className="h-4 w-4" /> },
@@ -247,31 +247,41 @@ export function RightInspector({
         <button
           type="button"
           title="Expand inspector"
+          aria-label="Expand inspector"
           onClick={onToggleCollapse}
-          className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+          className="rounded p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-white"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
         <span className="h-px w-6 bg-white/10" />
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            title={t.label}
-            onClick={() => {
-              onSelectTab(t.id);
-              onToggleCollapse();
-            }}
-            className="relative rounded p-2 text-zinc-400 hover:bg-white/10 hover:text-white"
-          >
-            {t.icon}
-            {t.badge ? (
-              <span className="absolute -right-0.5 -top-0.5 rounded-full bg-amber-500 px-1 font-mono text-[9px] font-bold text-black">
-                {t.badge}
-              </span>
-            ) : null}
-          </button>
-        ))}
+        {tabs.map((t) => {
+          const isActive = activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              title={t.label}
+              aria-label={t.label}
+              aria-pressed={isActive}
+              onClick={() => {
+                onSelectTab(t.id);
+                onToggleCollapse();
+              }}
+              className={`relative rounded p-2 transition ${
+                isActive
+                  ? 'bg-white/15 text-white ring-1 ring-white/25'
+                  : 'text-zinc-400 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              {t.icon}
+              {t.badge ? (
+                <span className="absolute -right-0.5 -top-0.5 rounded-full bg-amber-500 px-1 font-mono text-[9px] font-bold text-black">
+                  {t.badge}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
       </aside>
     );
   }

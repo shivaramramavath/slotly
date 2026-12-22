@@ -1,10 +1,33 @@
 'use client';
 
 import * as React from 'react';
-import { ChevronLeft, ChevronRight, GripVertical, HelpCircle, LayoutGrid, Plus } from 'lucide-react';
+import {
+  Building2,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  FolderTree,
+  GraduationCap,
+  HelpCircle,
+  Layers,
+  LayoutGrid,
+  Plus,
+  Split,
+  Users,
+} from 'lucide-react';
 import type { HierarchyLevelKey } from '@slotly/ops';
 import type { CanvasGraphNode, CanvasPaletteItem } from '../api/canvas.api';
 import { getLevelDisabledReason } from '../model/drop-rules';
+
+const LEVEL_ICONS: Record<HierarchyLevelKey, React.ComponentType<{ className?: string }>> = {
+  institution: Building2,
+  department: FolderTree,
+  program: GraduationCap,
+  year: Calendar,
+  semester: Layers,
+  section: Users,
+  batch: Split,
+};
 
 export function LevelRail({
   levels,
@@ -120,9 +143,10 @@ export function LevelRail({
       <div
         role="listbox"
         aria-label="Hierarchy level cards"
-        className="flex-1 space-y-1.5 overflow-y-auto py-1 pr-1"
+        className="flex-1 space-y-1 overflow-y-auto py-1 pr-1"
       >
         {enabledLevels.map((lvl, idx) => {
+          const LevelIcon = LEVEL_ICONS[lvl.key] ?? Layers;
           const disabledReason = getLevelDisabledReason(lvl, lvl.count, nodes, levels);
           const isDisabled = disabledReason !== null;
           const countLabel =
@@ -189,14 +213,14 @@ export function LevelRail({
                   onQuickAdd(lvl.key);
                 }
               }}
-              className={`group rounded-lg px-2.5 py-2 backdrop-blur-[2px] transition ${
+              className={`group rounded-lg px-2 py-1.5 backdrop-blur-[2px] transition ${
                 lvl.optional
                   ? 'border border-dashed border-white/15 bg-transparent'
                   : 'border border-white/15 bg-transparent'
               } ${
                 isSelected || isHovered ? 'border-white/40 bg-white/[0.04]' : ''
               } ${
-                needsFirstNode ? 'ring-1 ring-white/25 animate-pulse' : ''
+                needsFirstNode ? 'ring-1 ring-white/25 motion-safe:animate-pulse' : ''
               } ${
                 isDisabled
                   ? 'cursor-not-allowed opacity-55'
@@ -205,7 +229,7 @@ export function LevelRail({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <GripVertical className="h-3.5 w-3.5 shrink-0 text-zinc-600" />
+                  <LevelIcon className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
                   <span className="truncate text-xs font-medium text-zinc-100">{lvl.label}</span>
                   {levelStatus === 'blocked' ? (
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-400" title="Has blocked nodes" />
@@ -221,25 +245,28 @@ export function LevelRail({
                   >
                     {countLabel}
                   </span>
-                  {!isDisabled ? (
+                  {lvl.key !== 'institution' ? (
                     <button
                       type="button"
-                      aria-label={`Add ${lvl.label}`}
-                      title={`Add ${lvl.label}`}
+                      disabled={isDisabled}
+                      aria-disabled={isDisabled}
+                      aria-label={isDisabled ? disabledReason ?? `Cannot add ${lvl.label}` : `Add ${lvl.label}`}
+                      title={isDisabled ? disabledReason ?? `Add ${lvl.label} unavailable` : `Add ${lvl.label}`}
                       onClick={(e) => {
                         e.stopPropagation();
-                        onQuickAdd(lvl.key);
+                        if (!isDisabled) onQuickAdd(lvl.key);
                       }}
-                      className="rounded border border-white/10 bg-zinc-900 p-0.5 text-zinc-300 transition hover:border-white/30 hover:text-white"
+                      className={`rounded border p-0.5 transition ${
+                        isDisabled
+                          ? 'cursor-not-allowed border-white/5 bg-zinc-900/40 text-zinc-600'
+                          : 'border-white/10 bg-zinc-900 text-zinc-300 hover:border-white/30 hover:text-white'
+                      }`}
                     >
                       <Plus className="h-3 w-3" />
                     </button>
                   ) : null}
                 </div>
               </div>
-              {disabledReason && lvl.key !== 'institution' ? (
-                <div className="mt-1 pl-5 text-[10px] text-zinc-500">{disabledReason}</div>
-              ) : null}
             </div>
           );
         })}

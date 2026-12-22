@@ -14,7 +14,7 @@ export const LevelBandsLayer = React.memo(function LevelBandsLayer({
   hoveredLevel: HierarchyLevelKey | null;
   selectedLevel: HierarchyLevelKey | null;
 }) {
-  const { x, y, zoom } = useViewport();
+  const { y, zoom } = useViewport();
 
   if (bands.length === 0) return null;
 
@@ -25,31 +25,27 @@ export const LevelBandsLayer = React.memo(function LevelBandsLayer({
     >
       {bands.map((band) => {
         const top = band.y * zoom + y;
-        const height = band.height * zoom;
         const isHighlighted = hoveredLevel === band.key || selectedLevel === band.key;
         const isDimmed = hoveredLevel !== null && hoveredLevel !== band.key;
 
         return (
           <div
             key={band.key}
-            style={{ top, height }}
-            className={`absolute left-0 right-0 transition-colors duration-150 ${
-              isHighlighted
-                ? 'bg-white/[0.03] border-y border-white/10'
-                : isDimmed
-                  ? 'opacity-40'
-                  : 'border-y border-white/[0.03]'
+            style={{ top: top + 8 }}
+            className={`absolute left-[260px] transition-opacity duration-150 ${
+              isDimmed ? 'opacity-30' : isHighlighted ? 'opacity-100' : 'opacity-70'
             }`}
           >
-            <div
-              style={{ transform: `translateX(${Math.max(16, Math.min(260, x * 0.05 + 252))}px)` }}
-              className="flex h-full items-start pt-2"
+            <span
+              className={`inline-block rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
+                isHighlighted
+                  ? 'bg-white/[0.06] text-zinc-200'
+                  : 'text-zinc-500'
+              }`}
             >
-              <span className="rounded bg-[#070709]/80 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                {band.label}
-                {band.optional ? ' · optional' : ''}
-              </span>
-            </div>
+              {band.label}
+              {band.optional ? ' · opt' : ''}
+            </span>
           </div>
         );
       })}

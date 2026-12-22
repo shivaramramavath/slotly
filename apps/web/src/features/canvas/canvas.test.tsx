@@ -5,6 +5,8 @@ import { DEFAULT_LEVEL_CONFIGS, type BlueprintDocumentState } from '@slotly/ops'
 import { Combobox } from '@/shared/ui/combobox';
 import type { CanvasGraphNode, CanvasPaletteItem } from './api/canvas.api';
 import { AiAssistantDrawer } from './components/AiAssistantDrawer';
+import { BottomToolbar } from './components/BottomToolbar';
+import { ReadinessCard } from './components/CanvasOverlays';
 import { LevelRail } from './components/LevelRail';
 import { RightInspector } from './components/RightInspector';
 import {
@@ -239,5 +241,79 @@ describe('canvas UI components', () => {
     expect(aiHtml).toContain('Slotly AI');
     expect(aiHtml).toContain('Schedule Assistant');
     expect(aiHtml).toContain('Enter to send');
+  });
+
+  it('renders ReadinessCard collapsible with clickable checks triggers and BottomToolbar with legend help', () => {
+    const readinessHtml = renderToStaticMarkup(
+      <ReadinessCard percent={75} blocking={2} warnings={1} onOpenChecks={vi.fn()} />,
+    );
+    expect(readinessHtml).toContain('Collapse readiness card');
+    expect(readinessHtml).toContain('Open blocking checks');
+    expect(readinessHtml).toContain('Open warning checks');
+    expect(readinessHtml).toContain('75%');
+
+    const toolbarHtml = renderToStaticMarkup(
+      <BottomToolbar
+        mode="select"
+        lockRows={false}
+        edgeMode="curved"
+        zoomPercent={100}
+        onModeChange={vi.fn()}
+        onToggleLockRows={vi.fn()}
+        onEdgeModeChange={vi.fn()}
+        onUndo={vi.fn()}
+        onRedo={vi.fn()}
+        onSearchOpen={vi.fn()}
+        onZoomOut={vi.fn()}
+        onZoomIn={vi.fn()}
+        onFitView={vi.fn()}
+        onAutoLayout={vi.fn()}
+        onFullscreen={vi.fn()}
+      />,
+    );
+    expect(toolbarHtml).toContain('Legend &amp; shortcuts (?)');
+    expect(toolbarHtml).toContain('Auto layout (L)');
+    expect(toolbarHtml).not.toContain('Reset auto layout');
+
+    const collapsedRailHtml = renderToStaticMarkup(
+      <RightInspector
+        projectId="proj_1"
+        collapsed={true}
+        activeTab="Checks"
+        selectedNode={sampleNodes[0]!}
+        allNodes={sampleNodes}
+        state={{
+          rev: 1,
+          curriculumSource: 'new',
+          missingRequiredSubjects: [],
+          layoutPositions: {},
+          scope: {
+            academicYear: '2026-27',
+            term: 'Odd',
+            semester: '5th Semester',
+            departmentIds: [],
+            programIds: [],
+            yearOfStudy: '2nd Year',
+          },
+          sections: [],
+          subjects: [],
+          advanced: { maxConsecutiveSameSubject: 2 },
+          hierarchyNodes: [],
+          overrides: {},
+        }}
+        issueCount={3}
+        facultyList={[]}
+        subjectList={[]}
+        roomList={[]}
+        autoAssignBusy={false}
+        onToggleCollapse={vi.fn()}
+        onSelectTab={vi.fn()}
+        onEnqueueOp={vi.fn()}
+        onAutoAssign={vi.fn()}
+      />,
+    );
+    expect(collapsedRailHtml).toContain('aria-pressed="true"');
+    expect(collapsedRailHtml).toContain('title="Checks"');
+    expect(collapsedRailHtml).toContain('>3<');
   });
 });

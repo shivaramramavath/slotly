@@ -81,8 +81,6 @@ export const HierarchyEdge = React.memo(function HierarchyEdge({
   let dashArray: string | undefined;
   if (isGhost || isOptional) {
     dashArray = 'var(--edge-dash-optional)';
-  } else if (hasSkipped) {
-    dashArray = 'var(--edge-dash-skipped)';
   }
 
   const animateFlow =
