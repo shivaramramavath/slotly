@@ -580,26 +580,6 @@ function CanvasWorkspaceInner() {
       />
 
       <div className="flex min-h-0 flex-1">
-        <LevelRail
-          levels={graph.levels}
-          nodes={graph.nodes}
-          highlighted={isEmpty}
-          onDragLevelStart={(lvl) => setDraggingLevel(lvl)}
-          onDragLevelEnd={() => setDraggingLevel(null)}
-          onQuickAdd={(lvl) => {
-            const selectedParent = graph.nodes.find((n) => n.id === selectedNodeId);
-            const targetParent =
-              selectedParent && canDropUnderParent(lvl, selectedParent.level, graph.levels)
-                ? selectedParent
-                : getFirstValidParent(graph.nodes, lvl, graph.levels);
-            if (!targetParent) {
-              pushToast(`Add a valid parent level before adding ${lvl}`, 'warning');
-              return;
-            }
-            handleAddNode(lvl, targetParent.id);
-          }}
-        />
-
         <div
           className="relative flex-1 bg-[#09090b]"
           onDragOver={(e) => {
@@ -709,7 +689,29 @@ function CanvasWorkspaceInner() {
             />
           </ReactFlow>
 
-          <div className="pointer-events-auto absolute left-4 top-4">
+          <div className="pointer-events-auto absolute left-4 top-4 z-20">
+            <LevelRail
+              levels={graph.levels}
+              nodes={graph.nodes}
+              highlighted={isEmpty}
+              onDragLevelStart={(lvl) => setDraggingLevel(lvl)}
+              onDragLevelEnd={() => setDraggingLevel(null)}
+              onQuickAdd={(lvl) => {
+                const selectedParent = graph.nodes.find((n) => n.id === selectedNodeId);
+                const targetParent =
+                  selectedParent && canDropUnderParent(lvl, selectedParent.level, graph.levels)
+                    ? selectedParent
+                    : getFirstValidParent(graph.nodes, lvl, graph.levels);
+                if (!targetParent) {
+                  pushToast(`Add a valid parent level before adding ${lvl}`, 'warning');
+                  return;
+                }
+                handleAddNode(lvl, targetParent.id);
+              }}
+            />
+          </div>
+
+          <div className="pointer-events-auto absolute right-4 top-4 z-20">
             <ReadinessCard
               percent={graph.readiness.percent}
               blocking={graph.readiness.blocking}

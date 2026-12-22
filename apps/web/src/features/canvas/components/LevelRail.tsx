@@ -27,16 +27,17 @@ export function LevelRail({
     return (
       <aside
         aria-label="Hierarchy levels"
-        className="flex w-11 shrink-0 flex-col items-center border-r border-white/10 bg-[#0d0d10] py-3"
+        className="flex items-center bg-transparent"
       >
         <button
           type="button"
           onClick={() => setCollapsed(false)}
           title="Expand hierarchy levels"
           aria-label="Expand hierarchy levels"
-          className="rounded-lg border border-white/10 bg-zinc-900 p-1.5 text-zinc-300 transition hover:border-white/25 hover:text-white"
+          className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-transparent px-2.5 py-1.5 text-zinc-300 backdrop-blur-sm transition hover:border-white/30 hover:text-white"
         >
-          <ChevronRight className="h-4 w-4" />
+          <span className="mono-label text-[10px] text-zinc-400">HIERARCHY LEVELS</span>
+          <ChevronRight className="h-3.5 w-3.5" />
         </button>
       </aside>
     );
@@ -45,11 +46,11 @@ export function LevelRail({
   return (
     <aside
       aria-label="Hierarchy levels"
-      className={`flex w-60 shrink-0 flex-col border-r border-white/10 bg-[#0d0d10] ${
-        highlighted ? 'ring-1 ring-inset ring-white/25' : ''
+      className={`flex max-h-[calc(100vh-12rem)] w-56 flex-col bg-transparent ${
+        highlighted ? 'rounded-xl ring-1 ring-white/25 p-1' : ''
       }`}
     >
-      <div className="flex items-center justify-between border-b border-white/10 px-3 py-2.5">
+      <div className="flex items-center justify-between px-1 py-1.5">
         <div className="flex items-center gap-1.5">
           <span className="mono-label text-[10px] text-zinc-400">HIERARCHY LEVELS</span>
           <span
@@ -70,7 +71,7 @@ export function LevelRail({
         </button>
       </div>
 
-      <div className="flex-1 space-y-2 overflow-y-auto p-2.5">
+      <div className="flex-1 space-y-1.5 overflow-y-auto py-1 pr-1">
         {levels
           .filter((l) => l.enabled)
           .map((lvl) => {
@@ -106,14 +107,14 @@ export function LevelRail({
                     onQuickAdd(lvl.key);
                   }
                 }}
-                className={`group rounded-lg px-2.5 py-2 transition ${
+                className={`group rounded-lg px-2.5 py-2 backdrop-blur-[2px] transition ${
                   lvl.optional
-                    ? 'border border-dashed border-white/15 bg-zinc-950/60'
-                    : 'border border-white/15 bg-zinc-950'
+                    ? 'border border-dashed border-white/15 bg-transparent'
+                    : 'border border-white/15 bg-transparent'
                 } ${
                   isDisabled
                     ? 'cursor-not-allowed opacity-55'
-                    : 'cursor-grab hover:border-white/30 active:cursor-grabbing'
+                    : 'cursor-grab hover:border-white/30 hover:bg-white/[0.03] active:cursor-grabbing'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -153,7 +154,7 @@ export function LevelRail({
           })}
       </div>
 
-      <div className="border-t border-white/10 px-3 py-2">
+      <div className="px-1 pt-2">
         <div className="flex items-center gap-2 whitespace-nowrap text-[11px] text-zinc-500">
           <span className="inline-block h-2.5 w-4 rounded-sm border border-dashed border-white/35" />
           <span>Dashed = optional</span>
