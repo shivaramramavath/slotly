@@ -61,7 +61,7 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
         <div
           role="toolbar"
           aria-label="Node actions"
-          className="absolute -top-10 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-lg border border-white/15 bg-zinc-950 px-1.5 py-1 shadow-xl"
+          className="nodrag nopan absolute -top-10 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-lg border border-white/15 bg-zinc-950 px-1.5 py-1 shadow-xl"
         >
           <button
             type="button"
@@ -123,15 +123,15 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
       <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-0 !bg-zinc-600" />
 
       <div
-        className={`w-56 rounded-xl px-3.5 py-2.5 shadow-lg transition ${
+        className={`w-56 select-none rounded-xl px-3.5 py-2.5 shadow-lg transition ${
           d.ghost
-            ? 'border border-dashed border-yellow-400/70 bg-yellow-400/10'
+            ? 'border border-dashed border-white/40 bg-white/5'
             : d.dropHighlight === 'valid'
               ? 'border-2 border-emerald-400 bg-emerald-500/10'
               : d.dropHighlight === 'invalid'
                 ? 'border-2 border-red-400 bg-red-500/10'
                 : selected
-                  ? 'border-2 border-yellow-400 bg-[#121216] ring-2 ring-yellow-400/20'
+                  ? 'border-2 border-white/70 bg-[#141418] ring-2 ring-white/20'
                   : d.optional
                     ? 'border border-dashed border-white/20 bg-[#111114] hover:border-white/35'
                     : 'border border-white/15 bg-[#111114] hover:border-white/35'
@@ -183,10 +183,12 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
                 setDraftLabel(d.label);
               }
             }}
-            className="mt-1 w-full rounded border border-yellow-400/60 bg-zinc-950 px-1.5 py-0.5 text-sm font-medium text-zinc-100 focus:outline-none"
+            className="nodrag mt-1 w-full rounded border border-white/40 bg-zinc-950 px-1.5 py-0.5 text-sm font-medium text-zinc-100 focus:outline-none"
           />
         ) : (
-          <div className="mt-0.5 truncate text-sm font-semibold text-zinc-100">{d.label}</div>
+          <div title={d.label} className="mt-0.5 line-clamp-2 break-words text-sm font-semibold leading-snug text-zinc-100">
+            {d.label}
+          </div>
         )}
 
         <div className="mt-0.5 truncate text-[11px] text-zinc-400">{d.summary}</div>
@@ -212,7 +214,7 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
             e.stopPropagation();
             d.onToggleCollapse?.(d.id);
           }}
-          className="mt-1.5 flex w-full items-center justify-center rounded-full border border-white/15 bg-zinc-900 px-2.5 py-0.5 font-mono text-[10px] text-zinc-300 hover:border-yellow-400/60 hover:text-white"
+          className="nodrag nopan mt-1.5 flex w-full items-center justify-center rounded-full border border-white/15 bg-zinc-900 px-2.5 py-0.5 font-mono text-[10px] text-zinc-300 hover:border-white/40 hover:text-white"
         >
           +{d.childCount} children
         </button>

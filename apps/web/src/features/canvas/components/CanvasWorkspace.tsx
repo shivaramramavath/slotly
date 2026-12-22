@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
+  applyNodeChanges,
   Background,
   MiniMap,
   ReactFlow,
@@ -10,9 +11,11 @@ import {
   useReactFlow,
   type Edge,
   type Node,
+  type NodeChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { canDropUnderParent, type BlueprintDocumentState, type HierarchyLevelKey } from '@slotly/ops';
+import { getFirstValidParent, resolveDropParent } from '../model/drop-rules';
 import { useToast } from '@/components/ui/toast';
 import { routes } from '@/config/routes';
 import { apiFetch } from '@/lib/api-client';
@@ -54,7 +57,13 @@ function CanvasWorkspaceInner() {
   const [panelCollapsed, setPanelCollapsed] = React.useState(false);
   const [inspectorTab, setInspectorTab] = React.useState<InspectorTab>('Resources');
   const [toolMode, setToolMode] = React.useState<'select' | 'pan'>('select');
+  const [lockRows, setLockRows] = React.useState(false);
+  const [draggingLevel, setDraggingLevel] = React.useState<HierarchyLevelKey | null>(null);
   const [zoomPercent, setZoomPercent] = React.useState(100);
+  const [rfNodesState, setRfNodesState] = React.useState<Node[]>([]);
+  const draggingNodeIdsRef = React.useRef<Set<string>>(new Set());
+  const preDragPositionsRef = React.useRef<Record<string, { x: number; y: number }>>({});
+  const didInitialFitRef = React.useRef(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
 
@@ -234,8 +243,8 @@ function CanvasWorkspaceInner() {
     useBlueprintStore.getState().init(store.blueprintId, res.state, res.rev);
   }, [store.blueprintId]);
 
-  const { rfNodes, rfEdges } = React.useMemo(() => {
-    if (!graph) return { rfNodes: [] as Node[], rfEdges: [] as Edge[] };
+  const { derivedNodes, rfEdges } = React.useMemo(() => {
+    if (!graph) return { derivedNodes: [] as Node[], rfEdges: [] as Edge[] };
     const { visibleNodes, visibleEdges } = filterCollapsedSubtrees(
       graph.nodes,
       graph.edges,
@@ -251,6 +260,11 @@ function CanvasWorkspaceInner() {
       data: {
         ...n,
         collapsed: collapsedIds.has(n.id),
+        dropHighlight: draggingLevel
+          ? canDropUnderParent(draggingLevel, n.level, graph.levels)
+            ? 'valid'
+            : 'invalid'
+          : null,
         onAddChild: handleAddChild,
         onDuplicate: handleDuplicate,
         onToggleCollapse: handleToggleCollapse,
@@ -292,11 +306,12 @@ function CanvasWorkspaceInner() {
       data: { optional: e.optional },
     }));
 
-    return { rfNodes: nodes, rfEdges: edges };
+    return { derivedNodes: nodes, rfEdges: edges };
   }, [
     graph,
     collapsedIds,
     selectedNodeId,
+    draggingLevel,
     store.proposal,
     store.previewEnabled,
     handleAddChild,
@@ -305,6 +320,69 @@ function CanvasWorkspaceInner() {
     handleDelete,
     handleRename,
   ]);
+
+  React.useEffect(() => {
+    setRfNodesState((prev) => {
+      const prevById = new Map(prev.map((n) => [n.id, n]));
+      return derivedNodes.map((node) => {
+        if (draggingNodeIdsRef.current.has(node.id)) {
+          const existing = prevById.get(node.id);
+          if (existing) {
+            return { ...node, position: existing.position };
+          }
+        }
+        return node;
+      });
+    });
+  }, [derivedNodes]);
+
+  React.useEffect(() => {
+    if (!graph || didInitialFitRef.current || derivedNodes.length === 0) return;
+    didInitialFitRef.current = true;
+    const id = window.setTimeout(() => {
+      void rf.fitView({ padding: 0.25, duration: 150 });
+    }, 30);
+    return () => window.clearTimeout(id);
+  }, [graph, derivedNodes.length, rf]);
+
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if (e.key === 'Escape' && draggingNodeIdsRef.current.size > 0) {
+        const restore = preDragPositionsRef.current;
+        draggingNodeIdsRef.current.clear();
+        setRfNodesState((prev) =>
+          prev.map((n) => (restore[n.id] ? { ...n, position: restore[n.id]! } : n)),
+        );
+        return;
+      }
+
+      if (!selectedNodeId || !graph) return;
+      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      const step = e.shiftKey ? 40 : 16;
+      const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+      const dy = lockRows ? 0 : e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+      if (dx === 0 && dy === 0) return;
+
+      const currentNode = rfNodesState.find((n) => n.id === selectedNodeId);
+      if (!currentNode) return;
+      const nextPoint = {
+        x: Math.round(currentNode.position.x + dx),
+        y: Math.round(currentNode.position.y + dy),
+      };
+      const nextPos = { ...graph.positions, [selectedNodeId]: nextPoint };
+      setRfNodesState((prev) =>
+        prev.map((n) => (n.id === selectedNodeId ? { ...n, position: nextPoint } : n)),
+      );
+      setGraph((g) => (g ? { ...g, positions: nextPos } : g));
+      void saveCanvasLayout(graph.blueprintId, nextPos).catch(() => undefined);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedNodeId, graph, lockRows, rfNodesState]);
 
   const selectedNode = React.useMemo(
     () => graph?.nodes.find((n) => n.id === selectedNodeId) ?? null,
@@ -370,8 +448,22 @@ function CanvasWorkspaceInner() {
       <div className="flex min-h-0 flex-1">
         <LevelRail
           levels={graph.levels}
+          nodes={graph.nodes}
           highlighted={isEmpty}
-          onQuickAdd={(lvl) => handleAddNode(lvl, selectedNodeId ?? 'inst')}
+          onDragLevelStart={(lvl) => setDraggingLevel(lvl)}
+          onDragLevelEnd={() => setDraggingLevel(null)}
+          onQuickAdd={(lvl) => {
+            const selectedParent = graph.nodes.find((n) => n.id === selectedNodeId);
+            const targetParent =
+              selectedParent && canDropUnderParent(lvl, selectedParent.level, graph.levels)
+                ? selectedParent
+                : getFirstValidParent(graph.nodes, lvl, graph.levels);
+            if (!targetParent) {
+              pushToast(`Add a valid parent level before adding ${lvl}`, 'warning');
+              return;
+            }
+            handleAddNode(lvl, targetParent.id);
+          }}
         />
 
         <div
@@ -384,37 +476,83 @@ function CanvasWorkspaceInner() {
           }}
           onDrop={(e) => {
             const level = e.dataTransfer.getData('application/slotly-level') as HierarchyLevelKey;
+            setDraggingLevel(null);
             if (!level) return;
             e.preventDefault();
-            const targetId = selectedNodeId ?? 'inst';
-            const parent = graph.nodes.find((n) => n.id === targetId);
-            if (!parent || !canDropUnderParent(level, parent.level, graph.levels)) {
-              pushToast(`${level} is not allowed under ${parent?.level ?? 'this node'}`, 'warning');
+            const flowPoint = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY });
+            const { parent, reason } = resolveDropParent(
+              flowPoint,
+              graph.nodes,
+              graph.positions,
+              level,
+              graph.levels,
+              selectedNodeId,
+            );
+            if (!parent) {
+              pushToast(reason ?? `${level} cannot be placed here`, 'warning');
               return;
             }
             handleAddNode(level, parent.id);
           }}
         >
           <ReactFlow
-            nodes={rfNodes}
+            nodes={rfNodesState}
             edges={rfEdges}
             nodeTypes={NODE_TYPES}
             edgeTypes={EDGE_TYPES}
+            onNodesChange={(changes: NodeChange[]) => {
+              setRfNodesState((prev) => applyNodeChanges(changes, prev));
+            }}
             panOnDrag={toolMode === 'pan'}
             selectionOnDrag={toolMode === 'select'}
             minZoom={0.35}
             maxZoom={1.75}
-            fitView
             onMoveEnd={(_e, vp) => setZoomPercent(Math.round(vp.zoom * 100))}
             onNodeClick={(_e, node) => {
               setSelectedNodeId(node.id);
               store.selectNode(node.id);
             }}
-            onNodeDragStop={(_e, node) => {
+            onNodeDragStart={(_e, node, draggedNodes) => {
+              const active = draggedNodes && draggedNodes.length > 0 ? draggedNodes : [node];
+              draggingNodeIdsRef.current = new Set(active.map((n) => n.id));
+              const saved: Record<string, { x: number; y: number }> = {};
+              for (const n of active) {
+                saved[n.id] = { x: n.position.x, y: n.position.y };
+              }
+              preDragPositionsRef.current = saved;
+            }}
+            onNodeDrag={(_e, node, draggedNodes) => {
+              if (!lockRows) return;
+              const active = draggedNodes && draggedNodes.length > 0 ? draggedNodes : [node];
+              const activeIds = new Set(active.map((n) => n.id));
+              setRfNodesState((prev) =>
+                prev.map((n) => {
+                  if (!activeIds.has(n.id)) return n;
+                  const lockedY = preDragPositionsRef.current[n.id]?.y;
+                  if (lockedY === undefined || n.position.y === lockedY) return n;
+                  return { ...n, position: { x: n.position.x, y: lockedY } };
+                }),
+              );
+            }}
+            onNodeDragStop={(_e, node, draggedNodes) => {
               if (!graph) return;
-              const nextPos = { ...graph.positions, [node.id]: node.position };
+              const active = draggedNodes && draggedNodes.length > 0 ? draggedNodes : [node];
+              draggingNodeIdsRef.current.clear();
+              const nextPos = { ...graph.positions };
+              for (const n of active) {
+                const lockedY = lockRows ? preDragPositionsRef.current[n.id]?.y : undefined;
+                nextPos[n.id] = {
+                  x: Math.round(n.position.x),
+                  y: Math.round(lockedY ?? n.position.y),
+                };
+              }
               setGraph((g) => (g ? { ...g, positions: nextPos } : g));
               void saveCanvasLayout(graph.blueprintId, nextPos).catch(() => undefined);
+            }}
+            onDoubleClick={(e) => {
+              if ((e.target as HTMLElement).classList.contains('react-flow__pane')) {
+                void rf.fitView({ padding: 0.25, duration: 200 });
+              }
             }}
           >
             <Background color="transparent" />
@@ -431,11 +569,15 @@ function CanvasWorkspaceInner() {
             />
           </ReactFlow>
 
-          <div className="pointer-events-none absolute left-4 top-4">
+          <div className="pointer-events-auto absolute left-4 top-4">
             <ReadinessCard
               percent={graph.readiness.percent}
               blocking={graph.readiness.blocking}
               warnings={graph.readiness.warnings}
+              onClick={() => {
+                setPanelCollapsed(false);
+                setInspectorTab('Checks');
+              }}
             />
           </div>
 
@@ -446,8 +588,10 @@ function CanvasWorkspaceInner() {
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
             <BottomToolbar
               mode={toolMode}
+              lockRows={lockRows}
               zoomPercent={zoomPercent}
               onModeChange={setToolMode}
+              onToggleLockRows={() => setLockRows((v) => !v)}
               onUndo={() => void handleUndo()}
               onRedo={() => void handleRedo()}
               onSearchOpen={() => setSearchOpen((s) => !s)}
@@ -479,7 +623,7 @@ function CanvasWorkspaceInner() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search nodes by name or level..."
-                className="w-full rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-yellow-400/60 focus:outline-none"
+                className="w-full rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-white/40 focus:outline-none"
               />
               {searchMatches.length > 0 ? (
                 <div className="mt-2 max-h-44 space-y-1 overflow-y-auto">

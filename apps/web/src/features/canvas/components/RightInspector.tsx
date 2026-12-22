@@ -17,10 +17,12 @@ import {
   Wrench,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Combobox, type ComboboxOption } from '@/shared/ui/combobox';
 import { routes } from '@/config/routes';
 import type { AiProposalState } from '@/stores/blueprint-store';
 import type { ResourceRowDto } from '@/features/resources/api/resources.api';
 import type { CanvasGraphNode } from '../api/canvas.api';
+import { formatRoomType } from '../model/drop-rules';
 
 export type InspectorTab = 'General' | 'Resources' | 'Constraints' | 'Checks' | 'AI';
 
@@ -185,7 +187,7 @@ export function RightInspector({
             onClick={() => onSelectTab(t.id)}
             className={`relative px-2.5 py-2 text-[11px] font-medium transition ${
               activeTab === t.id
-                ? 'border-b-2 border-yellow-400 text-zinc-100'
+                ? 'border-b-2 border-white/70 text-zinc-100'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -277,25 +279,32 @@ export function RightInspector({
                   <label htmlFor="sec-fixed-room" className="mono-label block text-[10px] text-zinc-400">
                     FIXED CLASSROOM (FOR SECTION)
                   </label>
-                  <select
-                    id="sec-fixed-room"
+                  <Combobox
+                    aria-label="Fixed classroom for section"
                     value={selectedSection.fixedRoomId ?? ''}
-                    onChange={(e) =>
+                    allowClear
+                    clearLabel="Use shared room pool"
+                    placeholder="No fixed classroom (shared pool)"
+                    searchPlaceholder="Search rooms..."
+                    options={teachableRooms.map((r): ComboboxOption => {
+                      const tooSmall =
+                        typeof r.capacity === 'number' && r.capacity < selectedSection.strength;
+                      return {
+                        value: r._id,
+                        label: r.name,
+                        subtitle: `${formatRoomType(r.type)} · Cap ${r.capacity ?? 0}`,
+                        disabled: tooSmall,
+                        disabledReason: tooSmall ? `Cap ${r.capacity} < ${selectedSection.strength}` : undefined,
+                      };
+                    })}
+                    onChange={(val) =>
                       onEnqueueOp({
                         type: 'setFixedRoom',
                         sectionId: selectedSection.sectionId,
-                        roomId: e.target.value || null,
+                        roomId: val || null,
                       } as never)
                     }
-                    className="h-8 w-full rounded-lg border border-white/15 bg-zinc-950 px-2 text-xs text-zinc-100"
-                  >
-                    <option value="">No fixed classroom (shared pool)</option>
-                    {teachableRooms.map((r) => (
-                      <option key={r._id} value={r._id}>
-                        {r.name} · {r.type} (Cap {r.capacity ?? 0})
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
               </>
             ) : null}
@@ -321,36 +330,39 @@ export function RightInspector({
                 <span className="mono-label text-[10px] text-zinc-400">ADD SUBJECT FROM LIBRARY</span>
                 <Button
                   size="sm"
-                  variant="ghost"
+                  variant="secondary"
                   disabled={autoAssignBusy || state.subjects.length === 0}
                   onClick={onAutoAssign}
-                  className="h-6 px-2 text-[11px] text-yellow-400"
+                  className="h-6 px-2 text-[11px]"
                 >
                   <Wand2 className="mr-1 h-3 w-3" />
                   {autoAssignBusy ? 'Assigning...' : 'Auto-assign'}
                 </Button>
               </div>
               <div className="flex gap-1.5">
-                <select
-                  aria-label="Choose subject to add"
-                  value={subjectToAdd}
-                  onChange={(e) => setSubjectToAdd(e.target.value)}
-                  className="h-8 min-w-0 flex-1 rounded-lg border border-white/15 bg-zinc-950 px-2 text-xs text-zinc-100"
-                >
-                  <option value="">
-                    {availableSubjectsToAdd.length === 0
-                      ? 'All library subjects added'
-                      : 'Select subject...'}
-                  </option>
-                  {availableSubjectsToAdd.map((sub) => (
-                    <option key={sub._id} value={sub._id}>
-                      {sub.code} · {sub.name} ({sub.periodsPerWeek ?? 0}p)
-                    </option>
-                  ))}
-                </select>
+                <div className="min-w-0 flex-1">
+                  <Combobox
+                    aria-label="Choose subject to add"
+                    value={subjectToAdd}
+                    onChange={setSubjectToAdd}
+                    placeholder={
+                      availableSubjectsToAdd.length === 0
+                        ? 'All library subjects added'
+                        : 'Select subject...'
+                    }
+                    searchPlaceholder="Search subjects..."
+                    disabled={availableSubjectsToAdd.length === 0}
+                    options={availableSubjectsToAdd.map((sub): ComboboxOption => ({
+                      value: sub._id,
+                      label: `${sub.code ?? ''} · ${sub.name}`,
+                      subtitle: formatRoomType(sub.requiredRoomType),
+                      meta: `${sub.periodsPerWeek ?? 0}p/wk`,
+                    }))}
+                  />
+                </div>
                 <Button
                   size="sm"
-                  variant="primary"
+                  variant="secondary"
                   disabled={!subjectToAdd}
                   onClick={() => {
                     const sub = subjectList.find((s) => s._id === subjectToAdd);
@@ -396,7 +408,7 @@ export function RightInspector({
                         {sub.code} · {sub.name}
                       </div>
                       <div className="text-[11px] text-zinc-400">
-                        {sub.periodsPerWeek} periods/wk · {sub.requiredRoomType}
+                        {sub.periodsPerWeek} periods/wk · {formatRoomType(sub.requiredRoomType)}
                       </div>
                     </div>
                     <button
@@ -414,58 +426,78 @@ export function RightInspector({
                     </button>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="block">
+                  <div className="space-y-2">
+                    <div>
                       <span className="mono-label mb-1 block text-[9px] text-zinc-400">FACULTY</span>
-                      <select
+                      <Combobox
                         aria-label={`Faculty for ${sub.name}`}
                         value={sub.assignedFacultyId ?? ''}
-                        onChange={(e) =>
+                        allowClear
+                        clearLabel="Unassign faculty"
+                        placeholder="Unassigned"
+                        searchPlaceholder="Search faculty..."
+                        options={[
+                          ...facultyList
+                            .filter((f) => !f.archivedAt && f.qualifiedSubjectIds?.includes(sub.subjectId))
+                            .map((f): ComboboxOption => ({
+                              value: f._id,
+                              label: f.name,
+                              subtitle: f.department ?? 'Faculty',
+                              meta: `${f.workload?.maxPeriods ?? 20}p max`,
+                              group: 'Qualified',
+                            })),
+                          ...facultyList
+                            .filter((f) => !f.archivedAt && !f.qualifiedSubjectIds?.includes(sub.subjectId))
+                            .map((f): ComboboxOption => ({
+                              value: f._id,
+                              label: f.name,
+                              subtitle: f.department ?? 'Faculty',
+                              group: 'Not eligible',
+                              disabled: true,
+                              disabledReason: 'Not qualified',
+                            })),
+                        ]}
+                        onChange={(val) =>
                           onEnqueueOp({
                             type: 'assignFaculty',
                             subjectId: sub.subjectId,
-                            facultyId: e.target.value || null,
+                            facultyId: val || null,
                           } as never)
                         }
-                        className="h-8 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 text-xs text-zinc-100"
-                      >
-                        <option value="">Unassigned</option>
-                        {facultyList
-                          .filter((f) => !f.archivedAt)
-                          .map((f) => {
-                            const qualified = f.qualifiedSubjectIds?.includes(sub.subjectId);
-                            return (
-                              <option key={f._id} value={f._id}>
-                                {qualified ? '★ ' : ''}
-                                {f.name} ({f.department})
-                              </option>
-                            );
-                          })}
-                      </select>
-                    </label>
+                      />
+                    </div>
 
-                    <label className="block">
+                    <div>
                       <span className="mono-label mb-1 block text-[9px] text-zinc-400">ROOM</span>
-                      <select
+                      <Combobox
                         aria-label={`Room for ${sub.name}`}
                         value={sub.assignedRoomId ?? ''}
-                        onChange={(e) =>
+                        allowClear
+                        clearLabel="Auto / shared pool"
+                        placeholder="Auto / Pool"
+                        searchPlaceholder="Search rooms..."
+                        options={teachableRooms.map((r): ComboboxOption => {
+                          const reqType = (sub.requiredRoomType ?? 'classroom').toLowerCase();
+                          const rType = (r.type ?? 'classroom').toLowerCase();
+                          const typeMatch = reqType === 'classroom' || rType === reqType;
+                          return {
+                            value: r._id,
+                            label: r.name,
+                            subtitle: `${formatRoomType(r.type)} · Cap ${r.capacity ?? 0}`,
+                            group: typeMatch ? 'Compatible' : 'Other rooms',
+                            disabled: !typeMatch,
+                            disabledReason: !typeMatch ? 'Type mismatch' : undefined,
+                          };
+                        })}
+                        onChange={(val) =>
                           onEnqueueOp({
                             type: 'assignRoom',
                             subjectId: sub.subjectId,
-                            roomId: e.target.value || null,
+                            roomId: val || null,
                           } as never)
                         }
-                        className="h-8 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 text-xs text-zinc-100"
-                      >
-                        <option value="">Auto / Pool</option>
-                        {teachableRooms.map((r) => (
-                          <option key={r._id} value={r._id}>
-                            {r.name} · {r.type} (Cap {r.capacity ?? 0})
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                      />
+                    </div>
                   </div>
                 </div>
               ))

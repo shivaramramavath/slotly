@@ -4,6 +4,7 @@ import * as React from 'react';
 import {
   Hand,
   LayoutGrid,
+  Lock,
   Maximize2,
   MoreHorizontal,
   MousePointer2,
@@ -11,14 +12,17 @@ import {
   Scan,
   Search,
   Undo2,
+  Unlock,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 
 export function BottomToolbar({
   mode,
+  lockRows,
   zoomPercent,
   onModeChange,
+  onToggleLockRows,
   onUndo,
   onRedo,
   onSearchOpen,
@@ -30,8 +34,10 @@ export function BottomToolbar({
   onResetLayout,
 }: {
   mode: 'select' | 'pan';
+  lockRows: boolean;
   zoomPercent: number;
   onModeChange: (m: 'select' | 'pan') => void;
+  onToggleLockRows: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onSearchOpen: () => void;
@@ -98,6 +104,15 @@ export function BottomToolbar({
       </button>
       <button type="button" title="Auto layout" onClick={onAutoLayout} className="rounded p-1.5 hover:bg-white/10">
         <LayoutGrid className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        title={lockRows ? 'Unlock level rows' : 'Lock to level rows'}
+        aria-pressed={lockRows}
+        onClick={onToggleLockRows}
+        className={`rounded p-1.5 ${lockRows ? 'bg-white/15 text-white' : 'hover:bg-white/10'}`}
+      >
+        {lockRows ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
       </button>
       <button type="button" title="Fullscreen" onClick={onFullscreen} className="rounded p-1.5 hover:bg-white/10">
         <Maximize2 className="h-3.5 w-3.5" />

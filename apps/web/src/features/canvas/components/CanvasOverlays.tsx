@@ -8,13 +8,19 @@ export function ReadinessCard({
   percent,
   blocking,
   warnings,
+  onClick,
 }: {
   percent: number;
   blocking: number;
   warnings: number;
+  onClick?: () => void;
 }) {
   return (
-    <div className="w-60 rounded-xl border border-white/15 bg-zinc-950/95 p-3 shadow-xl backdrop-blur">
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-60 rounded-xl border border-white/15 bg-zinc-950/95 p-3 text-left shadow-xl backdrop-blur transition hover:border-white/30"
+    >
       <div className="flex items-center justify-between">
         <span className="mono-label text-[10px] text-zinc-400">READINESS</span>
         <span className="font-mono text-sm font-semibold text-zinc-100">{percent}%</span>
@@ -32,7 +38,7 @@ export function ReadinessCard({
           {warnings} warnings
         </span>
       </div>
-    </div>
+    </button>
   );
 }
 
