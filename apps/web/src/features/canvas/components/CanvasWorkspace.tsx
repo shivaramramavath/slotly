@@ -41,7 +41,18 @@ import {
   type CanvasGraphResponse,
 } from '../api/canvas.api';
 import { computeTidyTreePositions, filterCollapsedSubtrees } from '../model/auto-layout';
+import {
+  buildPasteOps,
+  copyNodesToClipboard,
+  type CanvasClipboardPayload,
+} from '../model/canvas-clipboard';
+import { LayoutHistoryManager } from '../model/layout-history';
+import { useCanvasKeyboardShortcuts } from '../hooks/useCanvasKeyboardShortcuts';
 import { BottomToolbar } from './BottomToolbar';
+import { CanvasContextMenu, type ContextMenuTarget } from './CanvasContextMenu';
+import { DeleteConfirmDialog } from './DeleteConfirmDialog';
+import { MultiSelectToolbar } from './MultiSelectToolbar';
+import { ShortcutsDialog } from './ShortcutsDialog';
 import { AiAssistantDrawer, type AiChatMessage } from './AiAssistantDrawer';
 import { LevelBandsLayer } from './LevelBandsLayer';
 import { buildNodeBreadcrumb, computeLevelBands } from '../model/formatters';
@@ -80,6 +91,20 @@ function CanvasWorkspaceInner() {
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = React.useState<string | null>('inst');
+  const [selectedEdgeId, setSelectedEdgeId] = React.useState<string | null>(null);
+  const [clipboard, setClipboard] = React.useState<CanvasClipboardPayload | null>(null);
+  const layoutHistoryRef = React.useRef(new LayoutHistoryManager());
+  const [snapToGrid, setSnapToGrid] = React.useState(true);
+  const [canvasLocked, setCanvasLocked] = React.useState(false);
+  const [spacePanning, setSpacePanning] = React.useState(false);
+  const [renamingNodeId, setRenamingNodeId] = React.useState<string | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
+  const [contextMenu, setContextMenu] = React.useState<ContextMenuTarget | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = React.useState<{
+    ids: string[];
+    labels: string[];
+    dependentCount: number;
+  } | null>(null);
   const [collapsedIds, setCollapsedIds] = React.useState<Set<string>>(() => new Set());
   const [panelCollapsed, setPanelCollapsed] = React.useState(false);
   const [inspectorTab, setInspectorTab] = React.useState<InspectorTab>('Resources');
@@ -236,11 +261,56 @@ function CanvasWorkspaceInner() {
 
   const handleDelete = React.useCallback(
     (nodeId: string) => {
-      if (nodeId === 'inst') return;
+      if (nodeId === 'inst' || canvasLocked) return;
+      const target = graph?.nodes.find((n) => n.id === nodeId);
+      const dependentCount = (graph?.nodes ?? []).filter((n) => n.parentId === nodeId).length;
+      if (dependentCount > 0) {
+        setDeleteConfirm({
+          ids: [nodeId],
+          labels: [target?.label ?? nodeId],
+          dependentCount,
+        });
+        return;
+      }
       store.enqueueOp({ type: 'removeHierarchyNode', nodeId });
       if (selectedNodeId === nodeId) setSelectedNodeId('inst');
     },
+    [canvasLocked, graph?.nodes, selectedNodeId, store],
+  );
+
+  const executeDeleteIds = React.useCallback(
+    (ids: string[]) => {
+      const deletable = ids.filter((id) => id !== 'inst');
+      for (const id of deletable) {
+        store.enqueueOp({ type: 'removeHierarchyNode', nodeId: id });
+      }
+      if (selectedNodeId && deletable.includes(selectedNodeId)) {
+        setSelectedNodeId('inst');
+      }
+      setDeleteConfirm(null);
+    },
     [selectedNodeId, store],
+  );
+
+  const requestDeleteNodes = React.useCallback(
+    (ids: string[]) => {
+      if (canvasLocked) return;
+      const deletable = ids.filter((id) => id !== 'inst');
+      if (deletable.length === 0) return;
+      const idSet = new Set(deletable);
+      const dependentCount = (graph?.nodes ?? []).filter(
+        (n) => n.parentId && idSet.has(n.parentId) && !idSet.has(n.id),
+      ).length;
+      if (dependentCount > 0) {
+        const labels = deletable.map(
+          (id) => graph?.nodes.find((n) => n.id === id)?.label ?? id,
+        );
+        setDeleteConfirm({ ids: deletable, labels, dependentCount });
+        return;
+      }
+      executeDeleteIds(deletable);
+    },
+    [canvasLocked, executeDeleteIds, graph?.nodes],
   );
 
   const handleRename = React.useCallback(
@@ -268,22 +338,40 @@ function CanvasWorkspaceInner() {
   }, [graph, rf]);
 
   const handleUndo = React.useCallback(async () => {
+    if (layoutHistoryRef.current.canUndo() && graph) {
+      const restored = layoutHistoryRef.current.undo();
+      if (restored) {
+        const nextPos = { ...graph.positions, ...restored };
+        setGraph((g) => (g ? { ...g, positions: nextPos } : g));
+        void saveCanvasLayout(graph.blueprintId, nextPos).catch(() => undefined);
+        return;
+      }
+    }
     if (!store.blueprintId) return;
     const res = await apiFetch<{ rev: number; state: BlueprintDocumentState }>(
       `/blueprints/${store.blueprintId}/undo`,
       { method: 'POST' },
     );
     useBlueprintStore.getState().init(store.blueprintId, res.state, res.rev);
-  }, [store.blueprintId]);
+  }, [graph, store.blueprintId]);
 
   const handleRedo = React.useCallback(async () => {
+    if (layoutHistoryRef.current.canRedo() && graph) {
+      const restored = layoutHistoryRef.current.redo();
+      if (restored) {
+        const nextPos = { ...graph.positions, ...restored };
+        setGraph((g) => (g ? { ...g, positions: nextPos } : g));
+        void saveCanvasLayout(graph.blueprintId, nextPos).catch(() => undefined);
+        return;
+      }
+    }
     if (!store.blueprintId) return;
     const res = await apiFetch<{ rev: number; state: BlueprintDocumentState }>(
       `/blueprints/${store.blueprintId}/redo`,
       { method: 'POST' },
     );
     useBlueprintStore.getState().init(store.blueprintId, res.state, res.rev);
-  }, [store.blueprintId]);
+  }, [graph, store.blueprintId]);
 
   React.useEffect(() => {
     try {
@@ -374,6 +462,8 @@ function CanvasWorkspaceInner() {
           subjectCount,
           collapsed: collapsedIds.has(n.id),
           dimmed: hoveredLevel !== null && n.level !== hoveredLevel,
+          isRenaming: renamingNodeId === n.id,
+          onRenameCancel: () => setRenamingNodeId(null),
           dropHighlight: draggingLevel
             ? canDropUnderParent(draggingLevel, n.level, graph.levels)
               ? 'valid'
@@ -396,6 +486,7 @@ function CanvasWorkspaceInner() {
     collapsedIds,
     selectedNodeId,
     hoveredLevel,
+    renamingNodeId,
     draggingLevel,
     store.state.sections.length,
     store.state.subjects.length,
@@ -508,44 +599,217 @@ function CanvasWorkspaceInner() {
     return () => window.clearTimeout(id);
   }, [graph, derivedNodes.length, rf]);
 
-  React.useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  const selectedNodeIds = React.useMemo(() => {
+    const fromRf = rfNodesState.filter((n) => n.selected).map((n) => n.id);
+    if (fromRf.length > 0) return fromRf;
+    return selectedNodeId ? [selectedNodeId] : [];
+  }, [rfNodesState, selectedNodeId]);
 
-      if (e.key === 'Escape' && draggingNodeIdsRef.current.size > 0) {
-        const restore = preDragPositionsRef.current;
-        draggingNodeIdsRef.current.clear();
-        setRfNodesState((prev) =>
-          prev.map((n) => (restore[n.id] ? { ...n, position: restore[n.id]! } : n)),
-        );
+  const handleFitSelected = React.useCallback(() => {
+    const targets = rfNodesState.filter((n) => selectedNodeIds.includes(n.id));
+    if (targets.length > 0) {
+      void rf.fitView({ nodes: targets, padding: 0.35, duration: 220 });
+    }
+  }, [rf, rfNodesState, selectedNodeIds]);
+
+  const handlePaste = React.useCallback(() => {
+    if (!clipboard || !graph || canvasLocked) return;
+    const plan = buildPasteOps(clipboard, graph.nodes, graph.positions);
+    for (const op of plan.ops) {
+      store.enqueueOp(op as never);
+    }
+    const nextPos = { ...graph.positions, ...plan.newPositions };
+    setGraph((g) => (g ? { ...g, positions: nextPos } : g));
+    void saveCanvasLayout(graph.blueprintId, nextPos).catch(() => undefined);
+    if (plan.createdIds[0]) setSelectedNodeId(plan.createdIds[0]);
+    pushToast(`Pasted ${plan.createdIds.length} node(s)`, 'success');
+  }, [canvasLocked, clipboard, graph, pushToast, store]);
+
+  const handleAlignSelected = React.useCallback(
+    (axis: 'horizontal' | 'vertical') => {
+      if (!graph || selectedNodeIds.length < 2 || canvasLocked) return;
+      const before: Record<string, { x: number; y: number }> = {};
+      const after: Record<string, { x: number; y: number }> = {};
+      const coords = selectedNodeIds.map((id) => {
+        const p = rfNodesState.find((n) => n.id === id)?.position ?? graph.positions[id] ?? { x: 0, y: 0 };
+        before[id] = { ...p };
+        return p;
+      });
+      const avg =
+        axis === 'horizontal'
+          ? Math.round(coords.reduce((s, p) => s + p.y, 0) / coords.length)
+          : Math.round(coords.reduce((s, p) => s + p.x, 0) / coords.length);
+      const nextPos = { ...graph.positions };
+      selectedNodeIds.forEach((id, idx) => {
+        const cur = coords[idx]!;
+        const pt = axis === 'horizontal' ? { x: cur.x, y: avg } : { x: avg, y: cur.y };
+        after[id] = pt;
+        nextPos[id] = pt;
+      });
+      layoutHistoryRef.current.recordMove(before, after);
+      setRfNodesState((prev) =>
+        prev.map((n) => (after[n.id] ? { ...n, position: after[n.id]! } : n)),
+      );
+      setGraph((g) => (g ? { ...g, positions: nextPos } : g));
+      void saveCanvasLayout(graph.blueprintId, nextPos).catch(() => undefined);
+    },
+    [canvasLocked, graph, rfNodesState, selectedNodeIds],
+  );
+
+  useCanvasKeyboardShortcuts({
+    enabled: Boolean(graph),
+    locked: canvasLocked,
+    onSpacePanChange: setSpacePanning,
+    onAction: (action, e) => {
+      if (action === 'escape') {
+        if (shortcutsOpen) {
+          setShortcutsOpen(false);
+          return;
+        }
+        if (deleteConfirm) {
+          setDeleteConfirm(null);
+          return;
+        }
+        if (contextMenu) {
+          setContextMenu(null);
+          return;
+        }
+        if (searchOpen) {
+          setSearchOpen(false);
+          return;
+        }
+        if (renamingNodeId) {
+          setRenamingNodeId(null);
+          return;
+        }
+        if (draggingNodeIdsRef.current.size > 0) {
+          const restore = preDragPositionsRef.current;
+          draggingNodeIdsRef.current.clear();
+          setRfNodesState((prev) =>
+            prev.map((n) => (restore[n.id] ? { ...n, position: restore[n.id]! } : n)),
+          );
+          return;
+        }
+        setSelectedNodeId(null);
+        setSelectedEdgeId(null);
+        setRfNodesState((prev) => prev.map((n) => ({ ...n, selected: false })));
+        return;
+      }
+
+      if (action === 'shortcutsHelp') {
+        setShortcutsOpen((v) => !v);
+        return;
+      }
+      if (action === 'search') {
+        setSearchOpen((v) => !v);
+        return;
+      }
+      if (action === 'zoomIn') {
+        void rf.zoomIn({ duration: 150 });
+        return;
+      }
+      if (action === 'zoomOut') {
+        void rf.zoomOut({ duration: 150 });
+        return;
+      }
+      if (action === 'fitView') {
+        void rf.fitView({ padding: 0.28, duration: 200 });
+        return;
+      }
+      if (action === 'zoom100') {
+        void rf.zoomTo(1, { duration: 150 });
+        return;
+      }
+      if (action === 'fitSelected') {
+        handleFitSelected();
+        return;
+      }
+      if (action === 'selectAll') {
+        setRfNodesState((prev) => prev.map((n) => ({ ...n, selected: true })));
+        return;
+      }
+      if (action === 'openConfig') {
+        if (selectedNodeId) {
+          setPanelCollapsed(false);
+          setAiOpen(false);
+        }
+        return;
+      }
+      if (action === 'rename') {
+        if (selectedNodeId && selectedNodeId !== 'inst') {
+          setRenamingNodeId(selectedNodeId);
+        }
+        return;
+      }
+      if (action === 'copy' && graph) {
+        const copied = copyNodesToClipboard(selectedNodeIds, graph.nodes, graph.positions);
+        if (copied) {
+          setClipboard(copied);
+          pushToast(`Copied ${copied.nodes.length} node(s)`, 'info');
+        }
+        return;
+      }
+      if (action === 'cut' && graph) {
+        const copied = copyNodesToClipboard(selectedNodeIds, graph.nodes, graph.positions);
+        if (copied) {
+          setClipboard(copied);
+          requestDeleteNodes(selectedNodeIds);
+        }
+        return;
+      }
+      if (action === 'paste') {
+        handlePaste();
+        return;
+      }
+      if (action === 'duplicate') {
+        for (const id of selectedNodeIds) {
+          if (id !== 'inst') handleDuplicate(id);
+        }
+        return;
+      }
+      if (action === 'undo') {
+        void handleUndo();
+        return;
+      }
+      if (action === 'redo') {
+        void handleRedo();
+        return;
+      }
+      if (action === 'delete') {
+        if (selectedEdgeId && graph) {
+          const edge = graph.edges.find((ed) => ed.id === selectedEdgeId);
+          if (edge && edge.target !== 'inst') {
+            store.enqueueOp({ type: 'removeHierarchyNode', nodeId: edge.target });
+            setSelectedEdgeId(null);
+          }
+          return;
+        }
+        requestDeleteNodes(selectedNodeIds);
         return;
       }
 
       if (!selectedNodeId || !graph) return;
-      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-      e.preventDefault();
       const step = e.shiftKey ? 40 : 16;
-      const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
-      const dy = lockRows ? 0 : e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+      const dx = action === 'nudgeLeft' ? -step : action === 'nudgeRight' ? step : 0;
+      const dy = lockRows ? 0 : action === 'nudgeUp' ? -step : action === 'nudgeDown' ? step : 0;
       if (dx === 0 && dy === 0) return;
 
       const currentNode = rfNodesState.find((n) => n.id === selectedNodeId);
       if (!currentNode) return;
+      const before = { [selectedNodeId]: { ...currentNode.position } };
       const nextPoint = {
         x: Math.round(currentNode.position.x + dx),
         y: Math.round(currentNode.position.y + dy),
       };
+      layoutHistoryRef.current.recordMove(before, { [selectedNodeId]: nextPoint });
       const nextPos = { ...graph.positions, [selectedNodeId]: nextPoint };
       setRfNodesState((prev) =>
         prev.map((n) => (n.id === selectedNodeId ? { ...n, position: nextPoint } : n)),
       );
       setGraph((g) => (g ? { ...g, positions: nextPos } : g));
       void saveCanvasLayout(graph.blueprintId, nextPos).catch(() => undefined);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedNodeId, graph, lockRows, rfNodesState]);
+    },
+  });
 
   const selectedNode = React.useMemo(
     () => graph?.nodes.find((n) => n.id === selectedNodeId) ?? null,
@@ -841,16 +1105,58 @@ function CanvasWorkspaceInner() {
             onNodesChange={(changes: NodeChange[]) => {
               setRfNodesState((prev) => applyNodeChanges(changes, prev));
             }}
-            panOnDrag={toolMode === 'pan'}
-            selectionOnDrag={toolMode === 'select'}
+            panOnDrag={toolMode === 'pan' || spacePanning || [1]}
+            selectionOnDrag={toolMode === 'select' && !spacePanning}
+            nodesDraggable={!canvasLocked}
+            snapToGrid={snapToGrid}
+            snapGrid={[16, 16]}
+            multiSelectionKeyCode={['Control', 'Meta', 'Shift']}
             minZoom={0.35}
             maxZoom={1.75}
             onMoveEnd={(_e, vp) => setZoomPercent(Math.round(vp.zoom * 100))}
             onNodeClick={(_e, node) => {
               setSelectedNodeId(node.id);
+              setSelectedEdgeId(null);
+              setContextMenu(null);
               store.selectNode(node.id);
               setPanelCollapsed(false);
               setAiOpen(false);
+            }}
+            onEdgeClick={(_e, edge) => {
+              setSelectedEdgeId(edge.id);
+              setContextMenu(null);
+            }}
+            onPaneClick={() => {
+              setContextMenu(null);
+              setSelectedEdgeId(null);
+            }}
+            onNodeContextMenu={(e, node) => {
+              e.preventDefault();
+              setSelectedNodeId(node.id);
+              setContextMenu({
+                kind: 'node',
+                nodeId: node.id,
+                x: e.clientX,
+                y: e.clientY,
+                isRoot: node.id === 'inst',
+                label: (node.data as { label?: string }).label ?? node.id,
+              });
+            }}
+            onEdgeContextMenu={(e, edge) => {
+              e.preventDefault();
+              setSelectedEdgeId(edge.id);
+              setContextMenu({
+                kind: 'edge',
+                edgeId: edge.id,
+                x: e.clientX,
+                y: e.clientY,
+                source: edge.source,
+                target: edge.target,
+              });
+            }}
+            onPaneContextMenu={(e) => {
+              e.preventDefault();
+              setContextMenu({ kind: 'canvas', x: e.clientX, y: e.clientY });
             }}
             onNodeDragStart={(_e, node, draggedNodes) => {
               const active = draggedNodes && draggedNodes.length > 0 ? draggedNodes : [node];
@@ -879,13 +1185,17 @@ function CanvasWorkspaceInner() {
               const active = draggedNodes && draggedNodes.length > 0 ? draggedNodes : [node];
               draggingNodeIdsRef.current.clear();
               const nextPos = { ...graph.positions };
+              const after: Record<string, { x: number; y: number }> = {};
               for (const n of active) {
                 const lockedY = lockRows ? preDragPositionsRef.current[n.id]?.y : undefined;
-                nextPos[n.id] = {
+                const pt = {
                   x: Math.round(n.position.x),
                   y: Math.round(lockedY ?? n.position.y),
                 };
+                nextPos[n.id] = pt;
+                after[n.id] = pt;
               }
+              layoutHistoryRef.current.recordMove(preDragPositionsRef.current, after);
               setGraph((g) => (g ? { ...g, positions: nextPos } : g));
               void saveCanvasLayout(graph.blueprintId, nextPos).catch(() => undefined);
             }}
@@ -969,14 +1279,33 @@ function CanvasWorkspaceInner() {
             />
           </div>
 
+          <MultiSelectToolbar
+            selectedCount={selectedNodeIds.length}
+            locked={canvasLocked}
+            onDuplicate={() => {
+              for (const id of selectedNodeIds) {
+                if (id !== 'inst') handleDuplicate(id);
+              }
+            }}
+            onDelete={() => requestDeleteNodes(selectedNodeIds)}
+            onAlignHorizontal={() => handleAlignSelected('horizontal')}
+            onAlignVertical={() => handleAlignSelected('vertical')}
+            onFitSelected={handleFitSelected}
+          />
+
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
             <BottomToolbar
               mode={toolMode}
               lockRows={lockRows}
               edgeMode={edgeMode}
               zoomPercent={zoomPercent}
+              snapToGrid={snapToGrid}
+              canvasLocked={canvasLocked}
               onModeChange={setToolMode}
               onToggleLockRows={() => setLockRows((v) => !v)}
+              onToggleGrid={() => setSnapToGrid((v) => !v)}
+              onToggleCanvasLock={() => setCanvasLocked((v) => !v)}
+              onOpenShortcuts={() => setShortcutsOpen(true)}
               onEdgeModeChange={handleEdgeModeChange}
               onUndo={() => void handleUndo()}
               onRedo={() => void handleRedo()}
@@ -984,6 +1313,7 @@ function CanvasWorkspaceInner() {
               onZoomOut={() => void rf.zoomOut({ duration: 150 })}
               onZoomIn={() => void rf.zoomIn({ duration: 150 })}
               onFitView={() => void rf.fitView({ padding: 0.25, duration: 200 })}
+              onFitSelected={handleFitSelected}
               onAutoLayout={() => void handleAutoLayout()}
               onFullscreen={() => {
                 if (!document.fullscreenElement) {
@@ -994,6 +1324,70 @@ function CanvasWorkspaceInner() {
               }}
             />
           </div>
+
+          <CanvasContextMenu
+            target={contextMenu}
+            locked={canvasLocked}
+            canPaste={Boolean(clipboard)}
+            onClose={() => setContextMenu(null)}
+            onConfigureNode={(id) => {
+              setSelectedNodeId(id);
+              setPanelCollapsed(false);
+              setAiOpen(false);
+            }}
+            onRenameNode={(id) => setRenamingNodeId(id)}
+            onDuplicateNode={handleDuplicate}
+            onCopyNode={(id) => {
+              const copied = copyNodesToClipboard([id], graph.nodes, graph.positions);
+              if (copied) {
+                setClipboard(copied);
+                pushToast('Copied node', 'info');
+              }
+            }}
+            onDeleteNode={handleDelete}
+            onSelectConnected={(id) => {
+              const connected = new Set<string>([id]);
+              for (const e of graph.edges) {
+                if (e.source === id) connected.add(e.target);
+                if (e.target === id) connected.add(e.source);
+              }
+              setRfNodesState((prev) =>
+                prev.map((n) => ({ ...n, selected: connected.has(n.id) })),
+              );
+            }}
+            onFitNode={(id) => {
+              const target = rfNodesState.find((n) => n.id === id);
+              if (target) void rf.fitView({ nodes: [target], padding: 0.4, duration: 220 });
+            }}
+            onAddChildNode={(id) => {
+              const node = graph.nodes.find((n) => n.id === id);
+              if (node) handleAddChild(id, node.level);
+            }}
+            onInspectEdge={(source) => {
+              setSelectedNodeId(source);
+              setPanelCollapsed(false);
+            }}
+            onDeleteEdge={(targetNodeId) => handleDelete(targetNodeId)}
+            onPaste={handlePaste}
+            onSelectAll={() =>
+              setRfNodesState((prev) => prev.map((n) => ({ ...n, selected: true })))
+            }
+            onFitView={() => void rf.fitView({ padding: 0.28, duration: 200 })}
+            onResetZoom={() => void rf.zoomTo(1, { duration: 150 })}
+            onAddSection={() => handleAddNode('section', 'inst')}
+          />
+
+          <DeleteConfirmDialog
+            open={Boolean(deleteConfirm)}
+            targetLabels={deleteConfirm?.labels ?? []}
+            dependentChildCount={deleteConfirm?.dependentCount ?? 0}
+            onCancel={() => setDeleteConfirm(null)}
+            onConfirm={() => {
+              if (deleteConfirm) executeDeleteIds(deleteConfirm.ids);
+            }}
+          />
+
+          <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
           {isEmpty ? (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">

@@ -3,8 +3,11 @@
 import * as React from 'react';
 import {
   Check,
+  Focus,
+  Grid3X3,
   Hand,
   HelpCircle,
+  Keyboard,
   LayoutGrid,
   Lock,
   Maximize2,
@@ -13,6 +16,7 @@ import {
   Redo2,
   Scan,
   Search,
+  Shield,
   Undo2,
   Unlock,
   ZoomIn,
@@ -34,8 +38,14 @@ export function BottomToolbar({
   onZoomOut,
   onZoomIn,
   onFitView,
+  onFitSelected,
   onAutoLayout,
   onFullscreen,
+  snapToGrid = true,
+  onToggleGrid,
+  canvasLocked = false,
+  onToggleCanvasLock,
+  onOpenShortcuts,
 }: {
   mode: 'select' | 'pan';
   lockRows: boolean;
@@ -50,8 +60,14 @@ export function BottomToolbar({
   onZoomOut: () => void;
   onZoomIn: () => void;
   onFitView: () => void;
+  onFitSelected?: () => void;
   onAutoLayout: () => void;
   onFullscreen: () => void;
+  snapToGrid?: boolean;
+  onToggleGrid?: () => void;
+  canvasLocked?: boolean;
+  onToggleCanvasLock?: () => void;
+  onOpenShortcuts?: () => void;
 }) {
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [helpOpen, setHelpOpen] = React.useState(false);
@@ -150,6 +166,17 @@ export function BottomToolbar({
         >
           <Scan className="h-3.5 w-3.5" />
         </button>
+        {onFitSelected ? (
+          <button
+            type="button"
+            title="Fit selected nodes (Shift+1)"
+            aria-label="Fit selected nodes"
+            onClick={onFitSelected}
+            className="rounded p-1.5 hover:bg-white/10"
+          >
+            <Focus className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
         <button
           type="button"
           title="Auto layout (L)"
@@ -164,6 +191,18 @@ export function BottomToolbar({
       <span className="mx-1 h-4 w-px bg-white/10" />
 
       <div role="group" aria-label="Canvas options" className="flex items-center gap-0.5">
+        {onToggleGrid ? (
+          <button
+            type="button"
+            title={snapToGrid ? 'Disable grid & snap' : 'Enable grid & snap'}
+            aria-label="Toggle grid and snap"
+            aria-pressed={snapToGrid}
+            onClick={onToggleGrid}
+            className={`rounded p-1.5 ${snapToGrid ? 'bg-white/15 text-white' : 'hover:bg-white/10'}`}
+          >
+            <Grid3X3 className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
         <button
           type="button"
           title={lockRows ? 'Unlock level rows (Y)' : 'Lock to level rows (Y)'}
@@ -174,6 +213,18 @@ export function BottomToolbar({
         >
           {lockRows ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
         </button>
+        {onToggleCanvasLock ? (
+          <button
+            type="button"
+            title={canvasLocked ? 'Unlock canvas edits' : 'Lock canvas edits'}
+            aria-label={canvasLocked ? 'Unlock canvas edits' : 'Lock canvas edits'}
+            aria-pressed={canvasLocked}
+            onClick={onToggleCanvasLock}
+            className={`rounded p-1.5 ${canvasLocked ? 'bg-amber-500/20 text-amber-300' : 'hover:bg-white/10'}`}
+          >
+            <Shield className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
         <button
           type="button"
           title="Fullscreen (F)"
@@ -183,6 +234,17 @@ export function BottomToolbar({
         >
           <Maximize2 className="h-3.5 w-3.5" />
         </button>
+        {onOpenShortcuts ? (
+          <button
+            type="button"
+            title="Keyboard shortcuts (?)"
+            aria-label="Keyboard shortcuts"
+            onClick={onOpenShortcuts}
+            className="rounded p-1.5 hover:bg-white/10"
+          >
+            <Keyboard className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
         <button
           type="button"
           title="Legend & shortcuts (?)"

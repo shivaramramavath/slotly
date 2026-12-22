@@ -25,6 +25,8 @@ export interface HierarchyNodeData {
   readOnly?: boolean;
   dimmed?: boolean;
   dropHighlight?: 'valid' | 'invalid' | null;
+  isRenaming?: boolean;
+  onRenameCancel?: () => void;
   onAddChild?: (parentId: string, level: HierarchyLevelKey) => void;
   onDuplicate?: (nodeId: string) => void;
   onToggleCollapse?: (nodeId: string) => void;
@@ -49,6 +51,12 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
   React.useEffect(() => {
     setDraftLabel(d.label);
   }, [d.label]);
+
+  React.useEffect(() => {
+    if (d.isRenaming && !d.readOnly && d.id !== 'inst') {
+      setEditing(true);
+    }
+  }, [d.isRenaming, d.readOnly, d.id]);
 
   const isActuallyComplete =
     d.status === 'complete' &&
@@ -216,6 +224,7 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
             onChange={(e) => setDraftLabel(e.target.value)}
             onBlur={() => {
               setEditing(false);
+              d.onRenameCancel?.();
               if (draftLabel.trim() && draftLabel.trim() !== d.label) {
                 d.onRename?.(d.id, draftLabel.trim());
               }
@@ -223,11 +232,13 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 setEditing(false);
+                d.onRenameCancel?.();
                 if (draftLabel.trim() && draftLabel.trim() !== d.label) {
                   d.onRename?.(d.id, draftLabel.trim());
                 }
               } else if (e.key === 'Escape') {
                 setEditing(false);
+                d.onRenameCancel?.();
                 setDraftLabel(d.label);
               }
             }}
