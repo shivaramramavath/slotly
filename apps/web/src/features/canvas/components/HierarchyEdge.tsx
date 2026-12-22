@@ -55,7 +55,7 @@ export const HierarchyEdge = React.memo(function HierarchyEdge({
         targetX,
         targetY,
         busY: d.busY,
-        mode: d.edgeMode ?? 'rounded-tree',
+        mode: d.edgeMode ?? 'curved',
       }),
     [sourceX, sourceY, targetX, targetY, d.busY, d.edgeMode],
   );

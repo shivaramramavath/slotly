@@ -140,9 +140,9 @@ export function BottomToolbar({
           </div>
           {(
             [
+              { id: 'curved', label: 'Curved' },
               { id: 'rounded-tree', label: 'Rounded tree' },
               { id: 'straight', label: 'Straight' },
-              { id: 'curved', label: 'Curved' },
             ] as const
           ).map((opt) => (
             <button

@@ -12,8 +12,20 @@ import {
 } from './model/edge-path';
 
 describe('edge path builder', () => {
-  it('draws a straight vertical line when parent and child are aligned', () => {
-    const res = buildEdgePath({ sourceX: 200, sourceY: 100, targetX: 200, targetY: 240 });
+  it('draws a smooth curved bezier by default', () => {
+    const res = buildEdgePath({ sourceX: 200, sourceY: 100, targetX: 320, targetY: 240 });
+    expect(res.path).toContain(' C ');
+    expect(res.isFallbackCurve).toBe(false);
+  });
+
+  it('draws a straight vertical line when parent and child are aligned in rounded-tree mode', () => {
+    const res = buildEdgePath({
+      sourceX: 200,
+      sourceY: 100,
+      targetX: 200,
+      targetY: 240,
+      mode: 'rounded-tree',
+    });
     expect(res.path).toBe('M 200 100 L 200 240');
     expect(res.isFallbackCurve).toBe(false);
   });
@@ -26,6 +38,7 @@ describe('edge path builder', () => {
       targetY: 260,
       busY: 180,
       radius: 14,
+      mode: 'rounded-tree',
     });
     expect(res.path).toContain('Q 200 180 214 180');
     expect(res.path).toContain('Q 400 180 400 194');
@@ -40,13 +53,20 @@ describe('edge path builder', () => {
       targetX: 112,
       targetY: 130,
       radius: 14,
+      mode: 'rounded-tree',
     });
     expect(tight.path).toContain('Q ');
     expect(tight.isFallbackCurve).toBe(false);
   });
 
   it('falls back to a smooth cubic bezier when target is above or level with source', () => {
-    const res = buildEdgePath({ sourceX: 100, sourceY: 200, targetX: 300, targetY: 190 });
+    const res = buildEdgePath({
+      sourceX: 100,
+      sourceY: 200,
+      targetX: 300,
+      targetY: 190,
+      mode: 'rounded-tree',
+    });
     expect(res.path).toContain(' C ');
     expect(res.isFallbackCurve).toBe(true);
   });

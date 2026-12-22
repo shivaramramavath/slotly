@@ -66,7 +66,7 @@ function CanvasWorkspaceInner() {
   const [inspectorTab, setInspectorTab] = React.useState<InspectorTab>('Resources');
   const [toolMode, setToolMode] = React.useState<'select' | 'pan'>('select');
   const [lockRows, setLockRows] = React.useState(false);
-  const [edgeMode, setEdgeMode] = React.useState<EdgeStyleMode>('rounded-tree');
+  const [edgeMode, setEdgeMode] = React.useState<EdgeStyleMode>('curved');
   const [draggingLevel, setDraggingLevel] = React.useState<HierarchyLevelKey | null>(null);
   const [zoomPercent, setZoomPercent] = React.useState(100);
   const [rfNodesState, setRfNodesState] = React.useState<Node[]>([]);

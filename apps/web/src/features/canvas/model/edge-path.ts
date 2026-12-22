@@ -28,7 +28,7 @@ export function buildEdgePath({
   targetY,
   busY,
   radius = 14,
-  mode = 'rounded-tree',
+  mode = 'curved',
 }: EdgePathInput): EdgePathResult {
   const dx = targetX - sourceX;
   const dy = targetY - sourceY;
