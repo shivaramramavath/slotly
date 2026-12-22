@@ -130,18 +130,6 @@ export default function ProjectsPage() {
               </CardContent>
             </Card>
           ))}
-
-          <Card className="border-dashed">
-            <CardContent className="flex h-full flex-col items-center justify-center space-y-3 p-6 text-center">
-              <div className="text-base font-semibold text-zinc-100">Start a new project</div>
-              <p className="text-xs text-zinc-400">
-                From academic structure, a template, or a past term.
-              </p>
-              <Link href="/projects/new">
-                <Button variant="primary">Create project</Button>
-              </Link>
-            </CardContent>
-          </Card>
         </div>
       </main>
     </div>
