@@ -1,5 +1,5 @@
-import { CanvasWorkspace } from '@/features/canvas/components/CanvasWorkspace';
+import { CanvasLazyView } from '@/features/canvas/components/CanvasLazyView';
 
 export default function BlueprintCanvasPage() {
-  return <CanvasWorkspace />;
+  return <CanvasLazyView />;
 }

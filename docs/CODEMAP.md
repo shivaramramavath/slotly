@@ -2,7 +2,7 @@
 
 ## Monorepo Structure
 - `apps/api` — NestJS API (auth, tenancy, institution, resources, projects, blueprint, solver orchestration, publishing, notifications, analytics, AI).
-- `apps/web` — Next.js App Router frontend (feature-sliced under `src/features/*`, shared UI/hooks/boundaries under `src/shared/*`).
+- `apps/web` — Next.js 15.5 App Router frontend (feature-sliced under `src/features/*`, shared UI/hooks/boundaries under `src/shared/*`). See `docs/web/RENDERING_STRATEGY.md` for static/SSR/Suspense/parallel & intercepting route architecture.
 - `apps/worker` — BullMQ background worker (generation, import/export, email, outbox relay, rollups, maintenance).
 - `packages/config` — Centralized Zod-validated configuration schemas (`AppConfigService`, `clientEnv`).
 - `packages/contracts` — Shared Zod request/response schemas and DTOs.

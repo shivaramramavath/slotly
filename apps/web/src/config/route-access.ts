@@ -124,6 +124,11 @@ export function decideRouteAccess(
     return { action: 'allow', cachePrivate: false };
   }
 
+  // 2b. Root landing page stays static for guests; signed-in users redirect in middleware
+  if (pathname === '/' && !session?.authenticated) {
+    return { action: 'allow', cachePrivate: false };
+  }
+
   // Unknown paths fall through to Next.js 404 when not root
   if (!rule && pathname !== '/') {
     return { action: 'allow', cachePrivate: false };

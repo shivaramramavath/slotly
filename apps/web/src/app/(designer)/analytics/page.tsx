@@ -1,5 +1,5 @@
-import { AnalyticsInsightsView } from '@/features/analytics/components/analytics-insights-view';
+import { AnalyticsLazyView } from '@/features/analytics/components/AnalyticsLazyView';
 
 export default function AnalyticsInsightsPage() {
-  return <AnalyticsInsightsView />;
+  return <AnalyticsLazyView />;
 }

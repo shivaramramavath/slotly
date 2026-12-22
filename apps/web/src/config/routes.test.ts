@@ -8,6 +8,7 @@ function collectRouteUrls(dir: string, segments: string[] = []): string[] {
     const full = join(dir, entry);
     const stat = statSync(full);
     if (stat.isDirectory()) {
+      if (entry.startsWith('@') || entry.startsWith('(..)')) continue;
       const nextSegs = entry.startsWith('(') && entry.endsWith(')') ? segments : [...segments, entry];
       urls.push(...collectRouteUrls(full, nextSegs));
     } else if (entry === 'page.tsx') {

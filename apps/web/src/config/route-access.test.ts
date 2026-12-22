@@ -36,6 +36,7 @@ function collectPageUrls(appDir: string, prefix = ''): string[] {
   const urls: string[] = [];
   for (const entry of readdirSync(appDir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
+      if (entry.name.startsWith('@') || entry.name.startsWith('(..)')) continue;
       const seg = entry.name.startsWith('(') && entry.name.endsWith(')') ? '' : `/${entry.name}`;
       urls.push(...collectPageUrls(join(appDir, entry.name), `${prefix}${seg}`));
     } else if (entry.name === 'page.tsx') {
@@ -53,7 +54,13 @@ describe('route-access decision & coverage', () => {
     expect(sanitizeNextPath('/\\evil.com')).toBeNull();
   });
 
-  it('allows public routes unauthenticated and bounces signed-in users off guest-only routes', () => {
+  it('allows public routes and landing page unauthenticated and bounces signed-in users to role home', () => {
+    expect(decideRouteAccess('/', null).action).toBe('allow');
+    expect(decideRouteAccess('/', activeDesigner)).toEqual({
+      action: 'redirect',
+      location: '/dashboard',
+      reason: 'root_role_home',
+    });
     expect(decideRouteAccess('/invitations/tok1', null).action).toBe('allow');
     expect(decideRouteAccess('/public/share1', null).action).toBe('allow');
     expect(decideRouteAccess('/login', null).action).toBe('allow');
