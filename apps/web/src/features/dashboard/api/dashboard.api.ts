@@ -17,7 +17,9 @@ export interface ActiveGenerationRunDto {
   _id: string;
   projectId: string;
   projectName: string;
+  status?: string;
   overallProgress: number;
+  stages?: Array<{ index: number; name: string; status: string }>;
 }
 
 export const dashboardKeys = {

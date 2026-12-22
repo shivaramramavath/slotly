@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   cancelGenerationRun,
@@ -31,13 +32,27 @@ export function useDashboard() {
   const activeRunsQuery = useQuery({
     queryKey: dashboardKeys.activeRuns,
     queryFn: fetchActiveGenerationRuns,
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      return data && data.length > 0 ? 2000 : false;
+    },
   });
+
+  const prevActiveCountRef = React.useRef(0);
+  React.useEffect(() => {
+    const count = activeRunsQuery.data?.length ?? 0;
+    if (prevActiveCountRef.current > 0 && count === 0) {
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.summary });
+    }
+    prevActiveCountRef.current = count;
+  }, [activeRunsQuery.data, queryClient]);
 
   const cancelRunMutation = useMutation({
     mutationFn: ({ projectId, runId }: { projectId: string; runId: string }) =>
       cancelGenerationRun(projectId, runId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: dashboardKeys.activeRuns });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.summary });
     },
   });
 
