@@ -25,9 +25,15 @@ function VerifyEmailInner() {
     if (!token) return;
     setStatus('verifying');
     apiFetch('/auth/verify-email', { method: 'POST', body: { token } })
-      .then(() => {
+      .then(async () => {
         setStatus('verified');
-        setTimeout(() => router.push('/dashboard'), 1200);
+        try {
+          const wiz = await apiFetch<{ progress?: { completedAt?: string | null } }>('/setup/wizard');
+          const nextRoute = wiz?.progress?.completedAt ? '/dashboard' : '/setup';
+          setTimeout(() => router.push(nextRoute), 1200);
+        } catch {
+          setTimeout(() => router.push('/dashboard'), 1200);
+        }
       })
       .catch((err) => {
         setStatus('error');

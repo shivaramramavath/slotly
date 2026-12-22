@@ -7,6 +7,7 @@ import {
   Inject,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   DeleteInstitutionSchema,
@@ -14,11 +15,15 @@ import {
   InstitutionStructureInputSchema,
   TransferOwnershipSchema,
   UpdateInstitutionProfileSchema,
+  WizardDraftSaveSchema,
+  WizardStep1SubmitSchema,
   type DeleteInstitution,
   type FirstProjectStubInput,
   type InstitutionStructureInput,
   type TransferOwnership,
   type UpdateInstitutionProfile,
+  type WizardDraftSave,
+  type WizardStep1Submit,
 } from '@slotly/contracts';
 import { ZodValidationPipe } from '../../../shared/presentation/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
@@ -39,7 +44,27 @@ export class TenancyController {
   @RequireRole('DESIGNER')
   @Get('setup/wizard')
   getWizard(@CurrentPrincipal() principal: AuthPrincipal) {
-    return this.tenancy.getWizardState(this.requireInst(principal));
+    return this.tenancy.getWizardState(this.requireInst(principal), principal);
+  }
+
+  @RequireRole('DESIGNER')
+  @Get('setup/wizard/check-short-code')
+  checkShortCode(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Query('code') code = '',
+  ) {
+    return this.tenancy.checkShortCodeAvailability(this.requireInst(principal), code);
+  }
+
+  @RequireRole('DESIGNER')
+  @Patch('setup/wizard/draft')
+  @HttpCode(200)
+  saveDraft(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Body(new ZodValidationPipe(WizardDraftSaveSchema))
+    body: WizardDraftSave,
+  ) {
+    return this.tenancy.saveWizardDraft(principal, this.requireInst(principal), body);
   }
 
   @RequireRole('DESIGNER')
@@ -47,8 +72,8 @@ export class TenancyController {
   @HttpCode(200)
   saveStep1(
     @CurrentPrincipal() principal: AuthPrincipal,
-    @Body(new ZodValidationPipe(UpdateInstitutionProfileSchema))
-    body: UpdateInstitutionProfile,
+    @Body(new ZodValidationPipe(WizardStep1SubmitSchema))
+    body: WizardStep1Submit,
   ) {
     return this.tenancy.saveWizardStep1(principal, this.requireInst(principal), body);
   }
@@ -68,7 +93,7 @@ export class TenancyController {
   @Post('setup/wizard/step-3')
   @HttpCode(200)
   completeStep3(@CurrentPrincipal() principal: AuthPrincipal) {
-    return this.tenancy.completeWizardStep3(this.requireInst(principal));
+    return this.tenancy.completeWizardStep3(this.requireInst(principal), principal);
   }
 
   @RequireRole('DESIGNER')

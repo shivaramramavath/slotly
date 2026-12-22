@@ -391,7 +391,17 @@ export class GoogleOAuthService {
           type: 'College',
           status: 'ACTIVE',
           ownerUserId: createdUser._id,
+          contactEmail: createdUser.email,
           timezone: 'Asia/Kolkata',
+          setupProgress: {
+            profile: 'IN_PROGRESS',
+            structure: 'NOT_STARTED',
+            resources: 'NOT_STARTED',
+            firstProject: 'NOT_STARTED',
+            completedAt: null,
+            dismissed: false,
+            currentStep: 1,
+          },
         },
         createdUser._id,
       );

@@ -39,6 +39,21 @@ export class InstitutionRepository extends PlatformRepository<InstitutionEntity>
     return inst;
   }
 
+  async findByShortCode(
+    shortCode: string,
+    excludeInstitutionId?: string,
+  ): Promise<InstitutionEntity | null> {
+    const normalized = shortCode.trim().toUpperCase();
+    const filter: Record<string, unknown> = {
+      shortCode: normalized,
+      deletedAt: null,
+    };
+    if (excludeInstitutionId) {
+      filter['_id'] = { $ne: excludeInstitutionId };
+    }
+    return (await this.col.findOne(filter)) as InstitutionEntity | null;
+  }
+
   async findManyByIds(ids: string[]): Promise<InstitutionEntity[]> {
     if (ids.length === 0) return [];
     return (await this.col.find({ _id: { $in: ids }, deletedAt: null }).toArray()) as InstitutionEntity[];
@@ -60,6 +75,18 @@ export class InstitutionRepository extends PlatformRepository<InstitutionEntity>
       { _id: id },
       { $set: { ...patch, updatedAt: this.clock.now() }, $inc: { v: 1 } },
     );
+  }
+
+  async updateFieldsWithVersion(
+    id: string,
+    expectedVersion: number,
+    patch: Partial<InstitutionEntity>,
+  ): Promise<boolean> {
+    const res = await this.col.updateOne(
+      { _id: id, v: expectedVersion, deletedAt: null },
+      { $set: { ...patch, updatedAt: this.clock.now() }, $inc: { v: 1 } },
+    );
+    return res.modifiedCount === 1;
   }
 
   async findMembershipsByInstitution(institutionId: string) {

@@ -108,20 +108,125 @@ export const SetupProgressSchema = z.object({
   firstProject: WizardStepStatusSchema,
   completedAt: z.string().datetime().nullable(),
   dismissed: z.boolean().default(false),
+  currentStep: z.number().int().min(1).max(4).optional(),
+  draft: z.record(z.string(), z.unknown()).optional(),
+  updatedAt: z.string().datetime().optional(),
 });
 export type SetupProgress = z.infer<typeof SetupProgressSchema>;
 
+const SHORT_CODE_REGEX = /^[A-Z0-9][A-Z0-9-]{1,11}$/;
+const PHONE_REGEX = /^\+?[0-9\s\-()]{7,20}$/;
+const WEBSITE_REGEX = /^https?:\/\/.+\..+/i;
+
 export const UpdateInstitutionProfileSchema = z.object({
-  name: z.string().trim().min(2).max(160),
-  shortCode: z.string().trim().min(2).max(12),
+  name: z.string().trim().min(2, 'Institution name must be at least 2 characters').max(160),
+  shortCode: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(SHORT_CODE_REGEX, 'Short code must be 2–12 characters (A–Z, 0–9, hyphen)'),
   type: InstitutionTypeSchema,
   academicYearStartMonth: z.string().trim().min(3).max(20).optional(),
-  address: z.string().trim().max(250).optional(),
-  contactEmail: z.string().trim().email().optional().or(z.literal('')),
-  contactPhone: z.string().trim().max(40).optional(),
-  website: z.string().trim().max(160).optional(),
+  address: z.string().trim().max(500).optional(),
+  city: z.string().trim().max(80).optional(),
+  state: z.string().trim().max(80).optional(),
+  postalCode: z.string().trim().max(24).optional(),
+  country: z.string().trim().max(80).optional(),
+  contactEmail: z
+    .string()
+    .trim()
+    .email('Enter a valid contact email')
+    .optional()
+    .or(z.literal('')),
+  contactPhone: z
+    .string()
+    .trim()
+    .max(40)
+    .refine((v) => v === '' || PHONE_REGEX.test(v), 'Enter a valid phone number')
+    .optional(),
+  website: z
+    .string()
+    .trim()
+    .max(160)
+    .refine((v) => v === '' || WEBSITE_REGEX.test(v), 'Website must start with http:// or https://')
+    .optional(),
+  expectedVersion: z.number().int().nonnegative().optional(),
 });
 export type UpdateInstitutionProfile = z.infer<typeof UpdateInstitutionProfileSchema>;
+
+export const WizardStep1SubmitSchema = UpdateInstitutionProfileSchema.extend({
+  address: z.string().trim().min(2, 'Address is required').max(500),
+  contactEmail: z.string().trim().email('Enter a valid contact email'),
+  contactPhone: z
+    .string()
+    .trim()
+    .min(7, 'Enter a valid phone number with country code')
+    .max(40)
+    .refine((v) => PHONE_REGEX.test(v), 'Enter a valid phone number with country code'),
+});
+export type WizardStep1Submit = z.infer<typeof WizardStep1SubmitSchema>;
+
+export const WizardDraftSaveSchema = z.object({
+  currentStep: z.number().int().min(1).max(4).optional(),
+  expectedVersion: z.number().int().nonnegative().optional(),
+  step1: z
+    .object({
+      name: z.string().max(200).optional(),
+      shortCode: z.string().max(20).optional(),
+      type: InstitutionTypeSchema.optional(),
+      address: z.string().max(500).optional(),
+      city: z.string().max(80).optional(),
+      state: z.string().max(80).optional(),
+      postalCode: z.string().max(24).optional(),
+      country: z.string().max(80).optional(),
+      contactEmail: z.string().max(160).optional(),
+      contactPhone: z.string().max(40).optional(),
+      website: z.string().max(160).optional(),
+    })
+    .optional(),
+  step4: z
+    .object({
+      name: z.string().max(160).optional(),
+      term: z.string().max(80).optional(),
+    })
+    .optional(),
+});
+export type WizardDraftSave = z.infer<typeof WizardDraftSaveSchema>;
+
+const STOP_WORDS = new Set(['of', 'the', 'and', 'for', 'in', 'at', 'to']);
+
+export function suggestShortCode(name: string): string {
+  const words = name
+    .trim()
+    .replace(/[^A-Za-z0-9\s-]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length === 0) return '';
+  const significant = words.filter((w) => !STOP_WORDS.has(w.toLowerCase()));
+  const source = significant.length > 0 ? significant : words;
+  if (source.length === 1) {
+    return source[0]!.slice(0, 6).toUpperCase();
+  }
+  const initials = source
+    .map((w) => w[0] ?? '')
+    .join('')
+    .toUpperCase()
+    .slice(0, 8);
+  return initials.length >= 2 ? initials : source.join('').slice(0, 6).toUpperCase();
+}
+
+export function normalizePhoneNumber(phone: string, defaultDialCode = '+91'): string {
+  const trimmed = phone.trim();
+  if (!trimmed) return '';
+  const digits = trimmed.replace(/[^\d+]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('+')) {
+    return `+${digits.slice(1).replace(/\+/g, '')}`;
+  }
+  const cleanDigits = digits.replace(/^0+/, '');
+  const dial = defaultDialCode.startsWith('+') ? defaultDialCode : `+${defaultDialCode}`;
+  return `${dial}${cleanDigits}`;
+}
 
 export const TransferOwnershipSchema = z.object({
   newOwnerUserId: z.string().min(1),

@@ -207,10 +207,10 @@ export function InstitutionSettingsView() {
           <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
             <p className="text-sm text-zinc-400">
               Timetable defaults and academic structure are managed under{' '}
-              <span className="text-zinc-100">Setup â†’ Institution Structure</span>.
+              <span className="text-zinc-100">Setup &rarr; Institution Structure</span>.
             </p>
             <Link href="/setup/structure">
-              <Button variant="secondary">Manage Institution Structure â†’</Button>
+              <Button variant="secondary">Manage Institution Structure &rarr;</Button>
             </Link>
           </CardContent>
         </Card>

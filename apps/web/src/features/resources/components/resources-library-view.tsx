@@ -119,9 +119,9 @@ export function ResourcesLibraryView() {
           <div className="flex flex-wrap gap-2">
             {(
               [
-                { id: 'faculty', label: `Faculty Â· ${counts.faculty}` },
-                { id: 'subject', label: `Subjects Â· ${counts.subjects}` },
-                { id: 'room', label: `Rooms & Labs Â· ${counts.rooms}` },
+                { id: 'faculty', label: `Faculty · ${counts.faculty}` },
+                { id: 'subject', label: `Subjects · ${counts.subjects}` },
+                { id: 'room', label: `Rooms & Labs · ${counts.rooms}` },
               ] as const
             ).map((t) => (
               <Button
@@ -167,18 +167,18 @@ export function ResourcesLibraryView() {
                 >
                   {r.name}
                   <div className="font-mono text-xs text-zinc-400">
-                    {r.facultyId ?? r.code ?? `${r.building ?? ''} Â· ${r.number ?? ''}`}
+                    {r.facultyId ?? r.code ?? `${r.building ?? ''} · ${r.number ?? ''}`}
                   </div>
                 </Link>
               ),
             },
             {
               key: 'dept',
-              header: kind === 'room' ? 'Type Â· Capacity' : 'Department',
+              header: kind === 'room' ? 'Type · Capacity' : 'Department',
               render: (r) =>
                 kind === 'room'
-                  ? `${r.type ?? 'classroom'} Â· Cap ${r.capacity ?? 0}`
-                  : (r.department ?? 'â€”'),
+                  ? `${r.type ?? 'classroom'} · Cap ${r.capacity ?? 0}`
+                  : (r.department ?? '—'),
             },
             {
               key: 'load',

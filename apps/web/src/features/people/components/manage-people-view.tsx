@@ -304,7 +304,7 @@ export function ManagePeopleView() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
         >
           <div className="w-full max-w-md rounded-xl border border-white/15 bg-slotly-surface p-6 space-y-4">
-            <p className="mono-label">ADD PERSON Â· STEP {addStep} OF 4</p>
+            <p className="mono-label">ADD PERSON · STEP {addStep} OF 4</p>
             {addStep === 1 && (
               <>
                 <h2 className="text-lg font-semibold text-zinc-100">Choose a role</h2>

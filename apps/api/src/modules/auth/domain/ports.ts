@@ -46,6 +46,7 @@ export interface ISessionRepository {
 
 export interface IInstitutionRepository {
   findById(id: string, includeDeleted?: boolean): Promise<InstitutionEntity | null>;
+  findByShortCode(shortCode: string, excludeInstitutionId?: string): Promise<InstitutionEntity | null>;
   findManyByIds(ids: string[]): Promise<InstitutionEntity[]>;
   insert(
     doc: Omit<InstitutionEntity, '_id' | 'v' | 'deletedAt' | 'createdAt' | 'updatedAt'>,
@@ -55,6 +56,11 @@ export interface IInstitutionRepository {
     ownerUserId: string,
   ): Promise<InstitutionEntity>;
   updateFields(id: string, patch: Partial<InstitutionEntity>): Promise<void>;
+  updateFieldsWithVersion(
+    id: string,
+    expectedVersion: number,
+    patch: Partial<InstitutionEntity>,
+  ): Promise<boolean>;
   findMembershipsByInstitution(institutionId: string): Promise<MembershipEntity[]>;
 }
 

@@ -345,7 +345,7 @@ export function InstitutionStructureView() {
                   <span className="font-medium text-zinc-200">{slot.label}</span>
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-xs text-zinc-400">
-                      {slot.startTime} â€“ {slot.endTime}
+                      {slot.startTime} – {slot.endTime}
                     </span>
                     <input
                       type="number"
@@ -431,7 +431,7 @@ export function InstitutionStructureView() {
                 <div key={d.field} className="flex justify-between px-3 py-2">
                   <span className="text-zinc-400">{d.field}</span>
                   <span className="text-zinc-100">
-                    {d.changed ? `${d.before} â†’ ${d.after}` : `${d.after} Â· unchanged`}
+                    {d.changed ? `${d.before} → ${d.after}` : `${d.after} · unchanged`}
                   </span>
                 </div>
               ))}

@@ -119,9 +119,32 @@ for (const file of walkFiles(path.join(ROOT, 'apps/api/src/modules'), ['.ts'])) 
   }
 }
 
+// 5. No corrupted UTF-8 mojibake in source files
+const mojibakePattern = new RegExp(
+  [
+    '\u00c2\u00b7', // Â·
+    '\u00e2\u20ac[\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026]', // â€“ â€” â€™ â€œ â€¢ â€¦
+    '\u00e2\u2020[\u2019\u2018]', // â†’ â†‘
+    '\u00e2\u201a\u00b9', // â‚¹
+    '\u00c3\u2014', // Ã—
+  ].join('|'),
+);
+for (const base of ['apps/api/src', 'apps/worker/src', 'apps/web/src', 'packages']) {
+  for (const file of walkFiles(path.join(ROOT, base), ['.ts', '.tsx', '.css', '.html'])) {
+    const r = rel(file);
+    if (r.includes('/node_modules/')) continue;
+    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+    lines.forEach((line, idx) => {
+      if (mojibakePattern.test(line)) {
+        failures.push(`[mojibake] ${r}:${idx + 1} contains corrupted UTF-8 sequence`);
+      }
+    });
+  }
+}
+
 if (failures.length > 0) {
   console.error('CI gates failed:\n' + failures.map((f) => ` - ${f}`).join('\n'));
   process.exit(1);
 }
 
-console.log('CI gates passed: raw-env, no-mock-data, no-fakes-in-dist, no-api-workers.');
+console.log('CI gates passed: raw-env, no-mock-data, no-fakes-in-dist, no-api-workers, mojibake.');

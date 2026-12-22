@@ -1,15 +1,20 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type {
-  FirstProjectStubInput,
-  InstitutionStructureInput,
-  SetupProgress,
-  UpdateInstitutionProfile,
+import {
+  normalizePhoneNumber,
+  suggestShortCode,
+  type FirstProjectStubInput,
+  type InstitutionStructureInput,
+  type SetupProgress,
+  type UpdateInstitutionProfile,
+  type WizardDraftSave,
+  type WizardStep1Submit,
 } from '@slotly/contracts';
 import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
 import type { IClock } from '../../../shared/domain/ports/clock.port.js';
@@ -61,32 +66,150 @@ export class TenancyService {
     return inst;
   }
 
-  async getWizardState(institutionId: string) {
+  private assertWizardOwner(inst: InstitutionEntity, principal?: AuthPrincipal): void {
+    if (principal && inst.ownerUserId && inst.ownerUserId !== principal.userId) {
+      throw new ForbiddenException({
+        code: 'WIZARD_OWNER_ONLY',
+        message: 'Only the institution owner can access the setup wizard',
+      });
+    }
+  }
+
+  async getWizardState(institutionId: string, principal?: AuthPrincipal) {
     const inst = await this.getInstitution(institutionId);
-    const structure = await this.structureService.getOrCreate(institutionId, inst.type);
+    this.assertWizardOwner(inst, principal);
+    const effectiveType = inst.type ?? 'College';
+    const structure = await this.structureService.getOrCreate(institutionId, effectiveType);
+    const normalizedInst: InstitutionEntity = {
+      ...inst,
+      type: effectiveType,
+      shortCode: inst.shortCode || suggestShortCode(inst.name),
+    };
     return {
-      institution: inst,
+      institution: normalizedInst,
       structure,
       progress: inst.setupProgress ?? DEFAULT_PROGRESS,
+      version: inst.v,
     };
+  }
+
+  async checkShortCodeAvailability(institutionId: string, code: string) {
+    const normalized = code.trim().toUpperCase();
+    if (normalized.length < 2) {
+      return { available: false, normalized };
+    }
+    const existing = await this.institutions.findByShortCode(normalized, institutionId);
+    return { available: !existing, normalized };
+  }
+
+  async saveWizardDraft(
+    principal: AuthPrincipal,
+    institutionId: string,
+    input: WizardDraftSave,
+  ) {
+    const inst = await this.getInstitution(institutionId);
+    this.assertWizardOwner(inst, principal);
+    if (input.expectedVersion !== undefined && inst.v !== input.expectedVersion) {
+      throw new ConflictException({
+        code: 'REVISION_CONFLICT',
+        message: 'Setup was updated in another tab. Refresh to load the latest draft.',
+        details: { serverVersion: inst.v },
+      });
+    }
+    const current = inst.setupProgress ?? DEFAULT_PROGRESS;
+    const prevDraft = (current.draft ?? {}) as Record<string, unknown>;
+    const nextDraft: Record<string, unknown> = {
+      ...prevDraft,
+      ...(input.step1 ? { step1: { ...(prevDraft['step1'] as Record<string, unknown> | undefined), ...input.step1 } } : {}),
+      ...(input.step4 ? { step4: { ...(prevDraft['step4'] as Record<string, unknown> | undefined), ...input.step4 } } : {}),
+    };
+    const nextProgress: SetupProgress = {
+      ...current,
+      currentStep: input.currentStep ?? current.currentStep ?? 1,
+      draft: nextDraft,
+      updatedAt: this.clock.now().toISOString(),
+    };
+    if (input.expectedVersion !== undefined) {
+      const ok = await this.institutions.updateFieldsWithVersion(
+        institutionId,
+        input.expectedVersion,
+        { setupProgress: nextProgress },
+      );
+      if (!ok) {
+        throw new ConflictException({
+          code: 'REVISION_CONFLICT',
+          message: 'Setup was updated in another tab. Refresh to load the latest draft.',
+        });
+      }
+      return { progress: nextProgress, version: input.expectedVersion + 1 };
+    }
+    await this.institutions.updateFields(institutionId, { setupProgress: nextProgress });
+    return { progress: nextProgress, version: inst.v + 1 };
   }
 
   async saveWizardStep1(
     principal: AuthPrincipal,
     institutionId: string,
-    profile: UpdateInstitutionProfile,
+    profile: WizardStep1Submit,
   ) {
     const inst = await this.getInstitution(institutionId);
+    this.assertWizardOwner(inst, principal);
+    if (profile.expectedVersion !== undefined && inst.v !== profile.expectedVersion) {
+      throw new ConflictException({
+        code: 'REVISION_CONFLICT',
+        message: 'Setup was updated in another tab. Refresh to load the latest version.',
+        details: { serverVersion: inst.v },
+      });
+    }
+    const normalizedShortCode = profile.shortCode.trim().toUpperCase();
+    const conflict = await this.institutions.findByShortCode(normalizedShortCode, institutionId);
+    if (conflict) {
+      throw new ConflictException({
+        code: 'SHORT_CODE_TAKEN',
+        message: 'This short code is already used by another institution.',
+        details: {
+          fieldErrors: {
+            shortCode: ['This short code is already used by another institution.'],
+          },
+        },
+      });
+    }
+
+    const { expectedVersion, ...profileFields } = profile;
+    const normalizedPhone = normalizePhoneNumber(profileFields.contactPhone);
     const current = inst.setupProgress ?? DEFAULT_PROGRESS;
+    const prevDraft = (current.draft ?? {}) as Record<string, unknown>;
+    const nextDraft = { ...prevDraft };
+    delete nextDraft['step1'];
+
     const nextProgress: SetupProgress = {
       ...current,
       profile: 'DONE',
       structure: current.structure === 'NOT_STARTED' ? 'IN_PROGRESS' : current.structure,
+      currentStep: current.structure === 'DONE' ? (current.currentStep ?? 2) : 2,
+      draft: nextDraft,
+      updatedAt: this.clock.now().toISOString(),
     };
-    await this.institutions.updateFields(institutionId, {
-      ...profile,
+
+    const patch: Partial<InstitutionEntity> = {
+      ...profileFields,
+      shortCode: normalizedShortCode,
+      contactPhone: normalizedPhone,
       setupProgress: nextProgress,
-    });
+    };
+
+    if (expectedVersion !== undefined) {
+      const ok = await this.institutions.updateFieldsWithVersion(institutionId, expectedVersion, patch);
+      if (!ok) {
+        throw new ConflictException({
+          code: 'REVISION_CONFLICT',
+          message: 'Setup was updated in another tab. Refresh to load the latest version.',
+        });
+      }
+    } else {
+      await this.institutions.updateFields(institutionId, patch);
+    }
+
     await this.audit.record({
       institutionId,
       actorId: principal.userId,
@@ -95,7 +218,8 @@ export class TenancyService {
       targetType: 'Institution',
       targetId: institutionId,
     });
-    return { progress: nextProgress };
+    const updated = await this.getInstitution(institutionId);
+    return { progress: nextProgress, version: updated.v, institution: updated };
   }
 
   async saveWizardStep2(
@@ -103,26 +227,32 @@ export class TenancyService {
     institutionId: string,
     input: InstitutionStructureInput,
   ) {
-    const res = await this.structureService.updateStructure(principal, institutionId, input);
     const inst = await this.getInstitution(institutionId);
+    this.assertWizardOwner(inst, principal);
+    const res = await this.structureService.updateStructure(principal, institutionId, input);
     const current = inst.setupProgress ?? DEFAULT_PROGRESS;
     const nextProgress: SetupProgress = {
       ...current,
       structure: 'DONE',
       resources: current.resources === 'NOT_STARTED' ? 'IN_PROGRESS' : current.resources,
+      currentStep: 3,
+      updatedAt: this.clock.now().toISOString(),
     };
     await this.institutions.updateFields(institutionId, { setupProgress: nextProgress });
     return { ...res, progress: nextProgress };
   }
 
-  async completeWizardStep3(institutionId: string) {
+  async completeWizardStep3(institutionId: string, principal?: AuthPrincipal) {
     const inst = await this.getInstitution(institutionId);
+    this.assertWizardOwner(inst, principal);
     const current = inst.setupProgress ?? DEFAULT_PROGRESS;
     const nextProgress: SetupProgress = {
       ...current,
       resources: 'DONE',
       firstProject:
         current.firstProject === 'NOT_STARTED' ? 'IN_PROGRESS' : current.firstProject,
+      currentStep: 4,
+      updatedAt: this.clock.now().toISOString(),
     };
     await this.institutions.updateFields(institutionId, { setupProgress: nextProgress });
     return { progress: nextProgress };
@@ -133,19 +263,30 @@ export class TenancyService {
     institutionId: string,
     input: FirstProjectStubInput,
   ) {
+    const inst = await this.getInstitution(institutionId);
+    this.assertWizardOwner(inst, principal);
     const created = await this.projectCreator.createDraftProject(
       institutionId,
       principal.userId,
       input,
     );
-    const inst = await this.getInstitution(institutionId);
     const current = inst.setupProgress ?? DEFAULT_PROGRESS;
     const nextProgress: SetupProgress = {
       ...current,
       firstProject: 'DONE',
+      currentStep: 4,
       completedAt: this.clock.now().toISOString(),
+      updatedAt: this.clock.now().toISOString(),
     };
     await this.institutions.updateFields(institutionId, { setupProgress: nextProgress });
+    await this.audit.record({
+      institutionId,
+      actorId: principal.userId,
+      actorRole: principal.role ?? 'DESIGNER',
+      action: 'SETUP_COMPLETED',
+      targetType: 'Institution',
+      targetId: institutionId,
+    });
     return { project: created, progress: nextProgress };
   }
 
