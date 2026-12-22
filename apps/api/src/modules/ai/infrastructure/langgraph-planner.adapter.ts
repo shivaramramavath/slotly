@@ -1,6 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
-import { applyBlueprintOps, getEffectiveNodeRooms, type BlueprintDocumentState } from '@slotly/ops';
+import {
+  applyBlueprintOps,
+  getEffectiveNodeRooms,
+  hasNodeResourceOverrides,
+  resolveNodeResources,
+  type BlueprintDocumentState,
+} from '@slotly/ops';
 import { evaluateBlueprint, type ValidationSnapshot } from '@slotly/validation';
 import { validateAndCapProposedOps } from '../domain/guardrails.js';
 import { isSubjectRoomAssignmentRequest } from '../domain/intent.js';
@@ -106,6 +112,18 @@ export class LangGraphBlueprintPlanner implements IBlueprintPlannerGraph {
               ownRoomIds: pool.ownRoomIds,
               inheritedRoomIds: pool.inheritedRoomIds,
               parentSectionId: pool.parentSectionId,
+            };
+          }),
+          inheritanceSummary: (params.bpState.hierarchyNodes ?? []).map((n) => {
+            const res = resolveNodeResources(params.bpState, n.id);
+            return {
+              id: n.id,
+              label: n.label,
+              level: n.level,
+              facultyCount: res.faculty.filter((f) => f.status !== 'DISABLED').length,
+              subjectCount: res.subjects.filter((s) => s.status !== 'DISABLED').length,
+              roomCount: res.rooms.filter((r) => r.status !== 'DISABLED').length,
+              hasOverrides: hasNodeResourceOverrides(params.bpState, n.id),
             };
           }),
           selectedNodeId: st.selectedNodeId,

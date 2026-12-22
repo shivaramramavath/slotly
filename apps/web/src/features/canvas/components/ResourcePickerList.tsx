@@ -83,6 +83,15 @@ export function ResourcePickerList({
           ) : null}
 
           <div className="ml-auto flex items-center gap-1">
+            {adapter.hasOverrides?.() && adapter.resetToInherited ? (
+              <button
+                type="button"
+                onClick={() => adapter.resetToInherited?.()}
+                className="rounded border border-amber-400/30 px-2 py-1 text-[10px] text-amber-300 hover:bg-amber-500/10"
+              >
+                Reset to inherited
+              </button>
+            ) : null}
             <button
               type="button"
               disabled={items.length === 0}
@@ -132,7 +141,23 @@ export function ResourcePickerList({
                     <span className="truncate text-xs font-medium text-zinc-100">
                       {item.title}
                     </span>
-                    {item.inherited ? (
+                    {item.inheritanceStatus ? (
+                      <span
+                        className={`shrink-0 rounded border px-1 py-0.2 font-mono text-[9px] uppercase ${
+                          item.inheritanceStatus === 'OVERRIDDEN'
+                            ? 'border-amber-400/35 text-amber-300'
+                            : item.inheritanceStatus === 'DISABLED'
+                              ? 'border-red-400/35 text-red-300'
+                              : item.inheritanceStatus === 'LOCAL'
+                                ? 'border-sky-400/35 text-sky-300'
+                                : 'border-white/15 text-zinc-400'
+                        }`}
+                      >
+                        {item.inheritanceStatus === 'INHERITED'
+                          ? 'Inherited'
+                          : item.inheritanceStatus}
+                      </span>
+                    ) : item.inherited ? (
                       <span className="shrink-0 rounded border border-white/15 px-1 py-0.2 font-mono text-[9px] uppercase text-zinc-400">
                         Inherited
                       </span>

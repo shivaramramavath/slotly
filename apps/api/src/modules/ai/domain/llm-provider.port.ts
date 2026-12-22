@@ -128,6 +128,15 @@ export interface AiContextSummary {
     inheritedRoomIds: string[];
     parentSectionId: string | null;
   }>;
+  inheritanceSummary?: Array<{
+    id: string;
+    label: string;
+    level: string;
+    facultyCount: number;
+    subjectCount: number;
+    roomCount: number;
+    hasOverrides: boolean;
+  }>;
   selectedNodeId?: string;
 }
 

@@ -372,7 +372,10 @@ export function applyBlueprintOps(
           const node = (state.hierarchyNodes ?? []).find((n) => n.id === targetNodeId);
           const isSection = state.sections.some((s) => s.sectionId === targetNodeId);
           const isRoomCapable =
-            isSection || node?.level === 'section' || node?.level === 'batch';
+            isSection ||
+            node?.level === 'department' ||
+            node?.level === 'section' ||
+            node?.level === 'batch';
           if (!isRoomCapable) {
             const obj = nextValue as Record<string, unknown>;
             if (Array.isArray(obj.roomIds) && obj.roomIds.length > 0) {
@@ -698,7 +701,7 @@ export function migrateLegacyRoomAssignments(rawState: BlueprintDocumentState): 
     const node = nodes.find((n) => n.id === targetId);
     const isSection = state.sections.some((s) => s.sectionId === targetId);
     const level = node?.level ?? (isSection ? 'section' : null);
-    if (level !== 'section' && level !== 'batch') {
+    if (level !== 'department' && level !== 'section' && level !== 'batch') {
       const obj = v as { roomIds?: unknown };
       if (Array.isArray(obj.roomIds) && obj.roomIds.length > 0) {
         for (const rid of obj.roomIds) {

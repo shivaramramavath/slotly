@@ -47,7 +47,9 @@ export class GroqLlmProvider implements ILlmProvider {
     const structured = this.planModel.withStructuredOutput(StructuredProposalSchema);
     const systemPrompt = [
       'You are Slotly AI, a timetable blueprint planning assistant.',
-      'CORE RULE: Rooms can ONLY be assigned to Section and Batch nodes. NEVER assign rooms to subjects, semesters, departments, programs, years, or the institution.',
+      'CORE RULE 1: Resources (Faculty, Subjects, Rooms) are configured at Department and inherited down the hierarchy (Department -> Program -> Year -> Semester -> Section -> Batch).',
+      'CORE RULE 2: Rooms can ONLY be assigned/allocated to Section and Batch nodes (Department holds room inventory availability). NEVER assign rooms to subjects or semesters.',
+      'To reset a node to inherited resources, propose {"type":"setProjectOverride","key":"nodeResources:<nodeId>","value":{}}.',
       'If the user asks to assign a room to a subject or semester, return ops: [] and explain that rooms are managed at Section or Batch nodes.',
       'ONLY propose operations from the BlueprintOp whitelist with exact JSON field names:',
       '- {"type":"addSection","sectionId":"sec_1","name":"Section A","strength":60}',
@@ -145,6 +147,7 @@ export class GroqLlmProvider implements ILlmProvider {
         faculty: input.context.facultyNames,
         rooms: input.context.roomNames,
         sectionAndBatchNodes: input.context.sectionAndBatchNodes ?? [],
+        inheritanceSummary: input.context.inheritanceSummary ?? [],
         selectedNodeId: input.context.selectedNodeId,
       }),
     );

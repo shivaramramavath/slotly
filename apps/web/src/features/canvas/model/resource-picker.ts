@@ -1,4 +1,4 @@
-import type { BlueprintDocumentState } from '@slotly/ops';
+import { resolveNodeResources, type BlueprintDocumentState, type ResourceInheritanceStatus } from '@slotly/ops';
 import type { ResourceRowDto } from '@/features/resources/api/resources.api';
 import type { CanvasGraphNode } from '../api/canvas.api';
 import { formatRoomType } from './drop-rules';
@@ -14,6 +14,8 @@ export interface ResourcePickerItem {
   roomType?: string;
   selected: boolean;
   inherited: boolean;
+  inheritanceStatus?: ResourceInheritanceStatus;
+  sourceLabel?: string;
   statusTone?: 'ok' | 'warn' | 'error';
 }
 
@@ -34,6 +36,8 @@ export interface IResourcePickerAdapter {
   toggleItem(id: string, nextSelected: boolean): void;
   selectAllVisible(visibleIds: string[]): void;
   clearAll(): void;
+  hasOverrides?(): boolean;
+  resetToInherited?(): void;
 }
 
 export abstract class BaseResourcePickerAdapter implements IResourcePickerAdapter {
@@ -249,29 +253,60 @@ export class FacultyPickerAdapter extends BaseResourcePickerAdapter {
   }
 
   protected buildAllItems(): ResourcePickerItem[] {
+    const resolved = resolveNodeResources(this.state, this.nodeId);
+    const resolvedMap = new Map(resolved.faculty.map((r) => [r.id, r]));
     const explicit = this.getExplicitIds();
     const workloadMap = this.getWorkloadByFaculty();
     return this.facultyList
       .filter((f) => !f.archivedAt)
       .map((f) => {
-        const inherited = this.inheritedIds.has(f._id);
-        const selected = explicit.has(f._id) || inherited;
+        const resEntry = resolvedMap.get(f._id);
+        const inherited = this.inheritedIds.has(f._id) || resEntry?.status === 'INHERITED';
+        const isDisabled = resEntry?.status === 'DISABLED';
+        const selected = !isDisabled && (explicit.has(f._id) || inherited || Boolean(resEntry));
         const currentLoad = workloadMap.get(f._id) ?? 0;
         const maxLoad = f.workload?.maxPeriods ?? 20;
         const statusTone: 'ok' | 'warn' | 'error' =
           currentLoad > maxLoad ? 'error' : currentLoad === maxLoad ? 'warn' : 'ok';
+        const inheritanceStatus: ResourceInheritanceStatus | undefined = isDisabled
+          ? 'DISABLED'
+          : resEntry?.status ?? (explicit.has(f._id) ? 'LOCAL' : undefined);
 
         return {
           id: f._id,
           title: f.name,
-          subtitle: f.department ?? 'General',
+          subtitle: `${f.department ?? 'General'}${
+            resEntry && inheritanceStatus === 'INHERITED' ? ` · From ${resEntry.sourceLabel}` : ''
+          }`,
           meta: `${currentLoad}/${maxLoad}p`,
           department: f.department,
           selected,
           inherited,
+          inheritanceStatus,
+          sourceLabel: resEntry?.sourceLabel,
           statusTone,
         };
       });
+  }
+
+  hasOverrides(): boolean {
+    const sel = getNodeOverrideSelection(this.state.overrides, this.nodeId) as {
+      facultyIds?: string[];
+      disabledFacultyIds?: string[];
+    };
+    return (
+      this.nodeId !== 'inst' &&
+      ((sel.facultyIds?.length ?? 0) > 0 || (sel.disabledFacultyIds?.length ?? 0) > 0)
+    );
+  }
+
+  resetToInherited(): void {
+    const current = getNodeOverrideSelection(this.state.overrides, this.nodeId);
+    this.enqueueOp({
+      type: 'setProjectOverride',
+      key: `nodeResources:${this.nodeId}`,
+      value: { ...current, facultyIds: [], disabledFacultyIds: [] },
+    });
   }
 
   toggleItem(id: string, nextSelected: boolean): void {
@@ -323,7 +358,14 @@ export class RoomsPickerAdapter extends BaseResourcePickerAdapter {
     private readonly nodeId: string,
     private readonly inheritedIds: ReadonlySet<string>,
     private readonly enqueueOp: EnqueueBlueprintOp,
-    private readonly nodeLevel: 'section' | 'batch' = 'section',
+    private readonly nodeLevel:
+      | 'institution'
+      | 'department'
+      | 'program'
+      | 'year'
+      | 'semester'
+      | 'section'
+      | 'batch' = 'section',
   ) {
     super();
   }
@@ -334,42 +376,88 @@ export class RoomsPickerAdapter extends BaseResourcePickerAdapter {
   }
 
   protected buildAllItems(): ResourcePickerItem[] {
+    const resolved = resolveNodeResources(this.state, this.nodeId);
+    const resolvedMap = new Map(resolved.rooms.map((r) => [r.id, r]));
     const explicit = this.getExplicitIds();
     return this.roomList
       .filter((r) => !r.archivedAt && r.type !== 'faculty_room')
       .map((r) => {
-        const inherited = this.inheritedIds.has(r._id);
-        const selected = explicit.has(r._id) || inherited;
+        const resEntry = resolvedMap.get(r._id);
+        const inherited = this.inheritedIds.has(r._id) || resEntry?.status === 'INHERITED';
+        const isDisabled = resEntry?.status === 'DISABLED';
+        const selected = !isDisabled && (explicit.has(r._id) || inherited || Boolean(resEntry));
         const roomType = r.type ?? 'classroom';
         const equipment = (r as { equipment?: string[] }).equipment;
         const equipSummary = equipment?.length ? ` · ${equipment.slice(0, 2).join(', ')}` : '';
+        const inheritanceStatus: ResourceInheritanceStatus | undefined = isDisabled
+          ? 'DISABLED'
+          : resEntry?.status ?? (explicit.has(r._id) ? 'LOCAL' : undefined);
         return {
           id: r._id,
           title: r.number ? `${r.number} · ${r.name}` : r.name,
-          subtitle: `${formatRoomType(roomType)}${r.building ? ` · ${r.building}` : ''}`,
+          subtitle: `${formatRoomType(roomType)}${r.building ? ` · ${r.building}` : ''}${
+            resEntry && inheritanceStatus === 'INHERITED' ? ` · From ${resEntry.sourceLabel}` : ''
+          }`,
           meta: `Cap ${r.capacity ?? 0}${equipSummary}`,
           department: r.ownerDepartment ?? r.department,
           roomType,
           selected,
           inherited,
+          inheritanceStatus,
+          sourceLabel: resEntry?.sourceLabel,
         };
       });
   }
 
+  hasOverrides(): boolean {
+    const sel = getNodeOverrideSelection(this.state.overrides, this.nodeId) as {
+      roomIds?: string[];
+      disabledRoomIds?: string[];
+    };
+    return (
+      this.nodeId !== 'inst' &&
+      ((sel.roomIds?.length ?? 0) > 0 || (sel.disabledRoomIds?.length ?? 0) > 0)
+    );
+  }
+
+  resetToInherited(): void {
+    const current = getNodeOverrideSelection(this.state.overrides, this.nodeId);
+    this.enqueueOp({
+      type: 'setProjectOverride',
+      key: `nodeResources:${this.nodeId}`,
+      value: { ...current, roomIds: [], disabledRoomIds: [] },
+    });
+  }
+
   toggleItem(id: string, nextSelected: boolean): void {
-    if (nextSelected) {
+    if (this.nodeLevel === 'section' || this.nodeLevel === 'batch') {
+      if (nextSelected) {
+        this.enqueueOp({
+          type: 'assignNodeRoom',
+          nodeId: this.nodeId,
+          nodeLevel: this.nodeLevel,
+          roomId: id,
+        });
+      } else {
+        this.enqueueOp({
+          type: 'removeNodeRoom',
+          nodeId: this.nodeId,
+          nodeLevel: this.nodeLevel,
+          roomId: id,
+        });
+      }
+      return;
+    }
+
+    if (this.nodeLevel === 'department') {
+      const explicit = this.getExplicitIds();
+      if (nextSelected) explicit.add(id);
+      else explicit.delete(id);
+      const current = getNodeOverrideSelection(this.state.overrides, this.nodeId);
       this.enqueueOp({
-        type: 'assignNodeRoom',
-        nodeId: this.nodeId,
-        nodeLevel: this.nodeLevel,
-        roomId: id,
-      });
-    } else {
-      this.enqueueOp({
-        type: 'removeNodeRoom',
-        nodeId: this.nodeId,
-        nodeLevel: this.nodeLevel,
-        roomId: id,
+        type: 'setProjectOverride',
+        key: `nodeResources:${this.nodeId}`,
+        value: { ...current, roomIds: Array.from(explicit) },
       });
     }
   }

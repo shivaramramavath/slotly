@@ -118,8 +118,10 @@ export function RightInspector({
   const nodeId = selectedNode?.id ?? 'inst';
   const isRoomEligibleNode =
     selectedNode?.level === 'section' || selectedNode?.level === 'batch';
+  const showRoomInventoryTab =
+    isRoomEligibleNode || selectedNode?.level === 'department';
   const effectiveResourceSubTab: ResourceSubTab =
-    !isRoomEligibleNode && resourceSubTab === 'rooms' ? 'subjects' : resourceSubTab;
+    !showRoomInventoryTab && resourceSubTab === 'rooms' ? 'subjects' : resourceSubTab;
 
   const inherited = React.useMemo(
     () => getAncestorInheritedIds(nodeId, allNodes, state.overrides),
@@ -157,7 +159,7 @@ export function RightInspector({
         nodeId,
         inherited.roomIds,
         (op) => onEnqueueOp(op as never),
-        selectedNode?.level === 'batch' ? 'batch' : 'section',
+        selectedNode?.level ?? 'section',
       ),
     [roomList, state, nodeId, inherited.roomIds, onEnqueueOp, selectedNode?.level],
   );
@@ -576,7 +578,7 @@ export function RightInspector({
                   [
                     { id: 'subjects', label: 'Subjects', count: subjectsAdapter.getSelectedCount() },
                     { id: 'faculty', label: 'Faculty', count: facultyAdapter.getSelectedCount() },
-                    ...(isRoomEligibleNode
+                    ...(showRoomInventoryTab
                       ? [{ id: 'rooms' as const, label: 'Rooms', count: roomsAdapter.getSelectedCount() }]
                       : []),
                   ] as const

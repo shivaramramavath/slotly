@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { getEffectiveNodeRooms, type BlueprintOp } from '@slotly/ops';
+import {
+  getEffectiveNodeRooms,
+  hasNodeResourceOverrides,
+  resolveNodeResources,
+  type BlueprintOp,
+} from '@slotly/ops';
 import { AppConfigService } from '../../../config/config.service.js';
 import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
 import type { IClock } from '../../../shared/domain/ports/clock.port.js';
@@ -428,6 +433,18 @@ export class AiAgentService {
             ownRoomIds: pool.ownRoomIds,
             inheritedRoomIds: pool.inheritedRoomIds,
             parentSectionId: pool.parentSectionId,
+          };
+        }),
+        inheritanceSummary: (bp.state.hierarchyNodes ?? []).map((n) => {
+          const res = resolveNodeResources(bp.state, n.id);
+          return {
+            id: n.id,
+            label: n.label,
+            level: n.level,
+            facultyCount: res.faculty.filter((f) => f.status !== 'DISABLED').length,
+            subjectCount: res.subjects.filter((s) => s.status !== 'DISABLED').length,
+            roomCount: res.rooms.filter((r) => r.status !== 'DISABLED').length,
+            hasOverrides: hasNodeResourceOverrides(bp.state, n.id),
           };
         }),
         selectedNodeId: params.selectedNodeId,

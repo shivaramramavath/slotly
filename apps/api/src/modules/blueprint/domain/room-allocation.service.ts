@@ -223,11 +223,11 @@ export class RoomAllocationService implements IRoomAllocationService {
       if (key.startsWith('nodeResources:') && Array.isArray(val?.roomIds) && val.roomIds.length > 0) {
         const targetNodeId = key.slice('nodeResources:'.length);
         const level = this.resolveNodeLevel(state, targetNodeId);
-        if (!this.isRoomEligibleLevel(level)) {
+        if (level !== 'department' && !this.isRoomEligibleLevel(level)) {
           return {
             allowed: false,
             code: 'ROOM_ASSIGNMENT_RESTRICTED',
-            reason: `Cannot assign rooms to ${level ?? 'this'} node. Rooms can only be assigned to Section and Batch nodes.`,
+            reason: `Cannot assign rooms to ${level ?? 'this'} node. Rooms can only be configured at Department (inventory) or assigned to Section and Batch nodes.`,
             warnings,
           };
         }

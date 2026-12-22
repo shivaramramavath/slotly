@@ -17,9 +17,11 @@ import type { Request, Response } from 'express';
 import { ZodValidationPipe } from '../../../shared/presentation/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import { CurrentPrincipal, RequireRole } from '../../auth/presentation/decorators.js';
+import type { ResourceKind } from '@slotly/ops';
 import type { ValidationSnapshot } from '@slotly/validation';
 import { BlueprintGraphService } from '../application/blueprint-graph.service.js';
 import { BlueprintService } from '../application/blueprint.service.js';
+import { ResourceManagementService } from '../application/resource-management.service.js';
 import { RoomAllocationService } from '../domain/room-allocation.service.js';
 import { BlueprintCacheService } from '../infrastructure/blueprint-cache.service.js';
 import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/domain/ports.js';
@@ -31,6 +33,7 @@ export class BlueprintController {
     @Inject(BlueprintGraphService) private readonly graph: BlueprintGraphService,
     @Inject(BlueprintCacheService) private readonly bpCache: BlueprintCacheService,
     @Inject(RoomAllocationService) private readonly roomAllocation: RoomAllocationService,
+    @Inject(ResourceManagementService) private readonly resourceMgmt: ResourceManagementService,
     @Inject(PROJECTS_TOKENS.PROJECTS_REPO) private readonly projects: IProjectsRepository,
   ) {}
 
@@ -85,6 +88,49 @@ export class BlueprintController {
       rooms: [],
     };
     return this.roomAllocation.getNodeRoomPoolView(bp.state, snapRes, nodeId);
+  }
+
+  @RequireRole('DESIGNER')
+  @Get(':id/nodes/:nodeId/resources/resolved')
+  getResolvedNodeResources(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Param('nodeId') nodeId: string,
+  ) {
+    return this.resourceMgmt.getResolvedResources(this.requireInst(principal), id, nodeId);
+  }
+
+  @RequireRole('DESIGNER')
+  @Post(':id/nodes/:nodeId/resources/impact')
+  previewResourceImpact(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Param('nodeId') nodeId: string,
+    @Body()
+    body: {
+      kind: ResourceKind;
+      resourceId: string;
+      action: 'add' | 'remove' | 'modify';
+    },
+  ) {
+    return this.resourceMgmt.previewPropagationImpact(
+      this.requireInst(principal),
+      id,
+      nodeId,
+      body.kind,
+      body.resourceId,
+      body.action,
+    );
+  }
+
+  @RequireRole('DESIGNER')
+  @Post(':id/nodes/:nodeId/resources/reset')
+  resetNodeResources(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Param('nodeId') nodeId: string,
+  ) {
+    return this.resourceMgmt.resetNodeToInherited(principal, this.requireInst(principal), id, nodeId);
   }
 
   @RequireRole('DESIGNER')

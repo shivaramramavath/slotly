@@ -9,7 +9,14 @@ import { BlueprintAssistService } from './application/blueprint-assist.service.j
 import { BlueprintGraphService } from './application/blueprint-graph.service.js';
 import { BlueprintService } from './application/blueprint.service.js';
 import { BLUEPRINT_TOKENS } from './domain/ports.js';
+import {
+  ResourceInheritanceService,
+  ResourceOverrideService,
+  ResourcePropagationService,
+  ResourceValidationService,
+} from './domain/resource-inheritance.service.js';
 import { RoomAllocationService } from './domain/room-allocation.service.js';
+import { ResourceManagementService } from './application/resource-management.service.js';
 import { BlueprintCacheService } from './infrastructure/blueprint-cache.service.js';
 import { MongoBlueprintRepository } from './infrastructure/blueprint-mongo.repository.js';
 import { BlueprintController } from './presentation/blueprint.controller.js';
@@ -34,8 +41,23 @@ import { BlueprintGateway } from './presentation/blueprint.gateway.js';
     BlueprintGraphService,
     BlueprintService,
     RoomAllocationService,
+    ResourceInheritanceService,
+    ResourcePropagationService,
+    ResourceOverrideService,
+    ResourceValidationService,
+    ResourceManagementService,
     BlueprintGateway,
   ],
-  exports: [BlueprintService, BlueprintGraphService, BlueprintCacheService, RoomAllocationService],
+  exports: [
+    BlueprintService,
+    BlueprintGraphService,
+    BlueprintCacheService,
+    RoomAllocationService,
+    ResourceInheritanceService,
+    ResourcePropagationService,
+    ResourceOverrideService,
+    ResourceValidationService,
+    ResourceManagementService,
+  ],
 })
 export class BlueprintModule {}
