@@ -4,8 +4,17 @@
 
 :root {
   color-scheme: dark;
-  --bg-page: #09090b;
-  --fg-page: #f4f4f5;
+  --bg-page: #090909;
+  --bg-surface: #111214;
+  --bg-elevated: #17181B;
+  --border-subtle: #27282C;
+  --fg-page: #F5F5F5;
+  --fg-secondary: #92949C;
+  --accent-primary: #FFD21F;
+  --accent-primary-hover: #F0C000;
+  --status-success: #32C995;
+  --status-warning: #F0AE45;
+  --status-error: #F16D6D;
 
   /* Canvas edge tokens */
   --edge-width: 1.5px;

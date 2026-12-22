@@ -7,12 +7,18 @@ const config: Config = {
     extend: {
       colors: {
         slotly: {
-          bg: '#09090b',
-          surface: '#111113',
-          surfaceHover: '#18181b',
-          border: 'rgba(255, 255, 255, 0.1)',
-          yellow: '#facc15',
-          yellowHover: '#fde047',
+          bg: '#090909',
+          surface: '#111214',
+          elevated: '#17181B',
+          surfaceHover: '#17181B',
+          border: '#27282C',
+          yellow: '#FFD21F',
+          yellowHover: '#F0C000',
+          success: '#32C995',
+          warning: '#F0AE45',
+          error: '#F16D6D',
+          textPrimary: '#F5F5F5',
+          textSecondary: '#92949C',
         },
       },
       fontFamily: {

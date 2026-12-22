@@ -6,11 +6,57 @@ export interface DashboardDto {
   currentProject: {
     _id: string;
     name: string;
+    term?: string;
+    academicYear?: string;
+    semester?: string;
     status: string;
     readinessPercent: number;
+    blueprintId?: string;
+    updatedAt?: string;
   } | null;
-  recentActivity: Array<{ id: string; action: string; targetType: string; createdAt: string }>;
+  recentActivity: Array<{
+    id: string;
+    action: string;
+    targetType: string;
+    actorName?: string;
+    targetLabel?: string;
+    createdAt: string;
+  }>;
   facultyWorkload: Array<{ id: string; name: string; load: number; max: number; percent: number }>;
+  roomUtilisation?: Array<{
+    id: string;
+    name: string;
+    number?: string;
+    type: string;
+    capacity: number;
+    used: number;
+    percent: number;
+  }>;
+  subjectDistribution?: {
+    byDepartment: Array<{ department: string; count: number; weeklyHours: number }>;
+    theoryCount: number;
+    labCount: number;
+    totalWeeklyHours: number;
+  };
+  schedulingHealth?: Array<{
+    id: string;
+    severity: 'critical' | 'warning' | 'info';
+    title: string;
+    detail: string;
+    href: string;
+  }>;
+  recentTimetables?: Array<{
+    _id: string;
+    projectId: string;
+    projectName: string;
+    academicYear: string;
+    semester: string;
+    label: string;
+    versionNumber: number;
+    status: string;
+    createdAt: string;
+    validationSummary?: { errors: number; warnings: number };
+  }>;
 }
 
 export interface ActiveGenerationRunDto {

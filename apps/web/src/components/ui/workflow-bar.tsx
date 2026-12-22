@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { cn } from '@/lib/cn';
 
 export const WORKFLOW_STAGES = [

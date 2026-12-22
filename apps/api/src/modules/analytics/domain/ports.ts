@@ -5,14 +5,27 @@ export const ANALYTICS_TOKENS = {
 } as const;
 
 export interface AnalyticsSnapshotData {
-  faculty: Array<{ id: string; name: string; maxPeriods: number }>;
-  rooms: Array<{ id: string; name: string }>;
-  subjects: Array<{ id: string; name: string }>;
+  faculty: Array<{ id: string; name: string; maxPeriods: number; department?: string }>;
+  rooms: Array<{ id: string; name: string; number?: string; type?: string; capacity?: number }>;
+  subjects: Array<{
+    id: string;
+    name: string;
+    department?: string;
+    requiredRoomType?: string;
+    periodsPerWeek?: number;
+  }>;
   sectionsCount: number;
+  blueprintSummary?: {
+    unassignedFacultyCount: number;
+    missingRoomsNodesCount: number;
+    capacityIssueCount: number;
+    semesterLabel?: string;
+  };
   projects: Array<{
     _id: string;
     name: string;
     term: string;
+    academicYear?: string;
     status: string;
     readinessPercent: number;
     blueprintId: string;
@@ -24,6 +37,8 @@ export interface AnalyticsSnapshotData {
     projectId: string;
     label: string;
     versionNumber: number;
+    status?: string;
+    createdAt?: Date;
     publishedAt?: Date;
     publishedByName?: string;
     validationSummary?: { errors: number; warnings: number };
@@ -33,6 +48,8 @@ export interface AnalyticsSnapshotData {
     id: string;
     action: string;
     targetType: string;
+    actorName?: string;
+    targetLabel?: string;
     createdAt: Date;
   }>;
 }

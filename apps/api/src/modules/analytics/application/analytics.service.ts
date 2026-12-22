@@ -22,8 +22,10 @@ export class AnalyticsService {
     await this.cache.upsert(`inst:${institutionId}:dash:counts`, counts, 0, 300);
 
     const facLoadMap = new Map<string, number>();
+    const roomUseMap = new Map<string, number>();
     for (const c of data.latestCells) {
       facLoadMap.set(c.facultyId, (facLoadMap.get(c.facultyId) ?? 0) + 1);
+      roomUseMap.set(c.roomId, (roomUseMap.get(c.roomId) ?? 0) + 1);
     }
 
     const facultyWorkload = data.faculty.slice(0, 6).map((f) => {
@@ -37,11 +39,131 @@ export class AnalyticsService {
       };
     });
 
+    const totalWeeklySlots = 36;
+    const roomUtilisation = data.rooms.slice(0, 6).map((r) => {
+      const used = roomUseMap.get(r.id) ?? 0;
+      return {
+        id: r.id,
+        name: r.name,
+        number: r.number,
+        type: r.type ?? 'classroom',
+        capacity: r.capacity ?? 0,
+        used,
+        percent: Math.min(100, Math.round((used / totalWeeklySlots) * 100)),
+      };
+    });
+
+    const deptMap = new Map<string, { count: number; weeklyHours: number }>();
+    let theoryCount = 0;
+    let labCount = 0;
+    let totalWeeklyHours = 0;
+    for (const sub of data.subjects) {
+      const dept = sub.department?.trim() || 'General';
+      const hrs = sub.periodsPerWeek ?? 3;
+      totalWeeklyHours += hrs;
+      const isLab = (sub.requiredRoomType ?? '').toLowerCase().includes('lab');
+      if (isLab) labCount += 1;
+      else theoryCount += 1;
+      const prev = deptMap.get(dept) ?? { count: 0, weeklyHours: 0 };
+      deptMap.set(dept, { count: prev.count + 1, weeklyHours: prev.weeklyHours + hrs });
+    }
+    const subjectDistribution = {
+      byDepartment: Array.from(deptMap.entries())
+        .map(([department, v]) => ({ department, ...v }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 6),
+      theoryCount,
+      labCount,
+      totalWeeklyHours,
+    };
+
+    const currentProject = data.projects[0] ?? null;
+    const healthIssues: Array<{
+      id: string;
+      severity: 'critical' | 'warning' | 'info';
+      title: string;
+      detail: string;
+      href: string;
+    }> = [];
+    const bpSum = data.blueprintSummary;
+    if (bpSum && bpSum.unassignedFacultyCount > 0) {
+      healthIssues.push({
+        id: 'unassigned_faculty',
+        severity: 'critical',
+        title: `${bpSum.unassignedFacultyCount} subject(s) missing faculty`,
+        detail: 'Assign qualified faculty in the Blueprint before generating.',
+        href: currentProject ? `/projects/${currentProject._id}/canvas` : '/projects',
+      });
+    }
+    if (bpSum && bpSum.capacityIssueCount > 0) {
+      healthIssues.push({
+        id: 'room_capacity',
+        severity: 'critical',
+        title: 'Room capacity below section strength',
+        detail: 'Add a larger classroom or split large sections.',
+        href: '/resources',
+      });
+    }
+    if (bpSum && bpSum.missingRoomsNodesCount > 0) {
+      healthIssues.push({
+        id: 'missing_rooms',
+        severity: 'warning',
+        title: `${bpSum.missingRoomsNodesCount} semester/batch node(s) missing room pool`,
+        detail: 'Allocate rooms to Semester or Batch nodes in the Blueprint.',
+        href: currentProject ? `/projects/${currentProject._id}/canvas` : '/projects',
+      });
+    }
+    const highLoadFaculty = facultyWorkload.filter((f) => f.percent >= 85);
+    if (highLoadFaculty.length > 0) {
+      healthIssues.push({
+        id: 'high_faculty_load',
+        severity: 'warning',
+        title: `${highLoadFaculty.length} faculty member(s) near weekly limit`,
+        detail: 'Consider redistributing teaching hours across department faculty.',
+        href: '/resources',
+      });
+    }
+    if (counts.sections === 0 && counts.faculty > 0) {
+      healthIssues.push({
+        id: 'no_sections',
+        severity: 'info',
+        title: 'No sections configured yet',
+        detail: 'Define academic sections in Structure or open a project Blueprint.',
+        href: '/setup/structure',
+      });
+    }
+
+    const projectNameMap = new Map(data.projects.map((p) => [p._id, p]));
+    const recentTimetables = data.publishedVersions.slice(0, 5).map((v) => {
+      const proj = projectNameMap.get(v.projectId);
+      return {
+        _id: v._id,
+        projectId: v.projectId,
+        projectName: proj?.name ?? v.label,
+        academicYear: proj?.academicYear ?? '',
+        semester: proj?.term ?? '',
+        label: v.label,
+        versionNumber: v.versionNumber,
+        status: v.status ?? 'Published',
+        createdAt: v.publishedAt ?? v.createdAt ?? new Date(),
+        validationSummary: v.validationSummary,
+      };
+    });
+
     return {
       counts,
-      currentProject: data.projects[0] ?? null,
-      recentActivity: data.recentAudit.slice(0, 5),
+      currentProject: currentProject
+        ? {
+            ...currentProject,
+            semester: bpSum?.semesterLabel ?? currentProject.term,
+          }
+        : null,
+      recentActivity: data.recentAudit.slice(0, 6),
       facultyWorkload,
+      roomUtilisation,
+      subjectDistribution,
+      schedulingHealth: healthIssues,
+      recentTimetables,
     };
   }
 
