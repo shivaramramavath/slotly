@@ -1,4 +1,5 @@
-import { Controller, Get, Inject, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { Controller, Get, Inject, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
+import net from 'node:net';
 import type { Redis } from 'ioredis';
 import type { MongoClient } from 'mongodb';
 import { AppConfigService } from '../../config/config.service.js';
@@ -54,6 +55,29 @@ export class HealthController {
       checks.redis = 'not_configured';
     }
 
+    if (this.config?.app.nodeEnv !== 'production' && this.config?.mail.transport === 'smtp') {
+      const smtpUp = await new Promise<boolean>((resolve) => {
+        const socket = net.createConnection({
+          host: this.config!.mail.smtpHost,
+          port: this.config!.mail.smtpPort,
+        });
+        const timer = setTimeout(() => {
+          socket.destroy();
+          resolve(false);
+        }, 500);
+        socket.on('connect', () => {
+          clearTimeout(timer);
+          socket.end();
+          resolve(true);
+        });
+        socket.on('error', () => {
+          clearTimeout(timer);
+          resolve(false);
+        });
+      });
+      checks.mail = smtpUp ? 'up' : 'degraded';
+    }
+
     if (!healthy) {
       throw new ServiceUnavailableException({
         code: 'SERVICE_UNAVAILABLE',
@@ -79,12 +103,21 @@ export class HealthController {
   }
 
   @Get('dev/emails')
-  devEmails() {
+  async devEmails() {
     if (this.config?.app.nodeEnv === 'production') {
-      return { emails: [] };
+      throw new NotFoundException();
     }
+    const emails = this.mongo
+      ? await this.mongo
+          .db()
+          .collection('email_log')
+          .find({})
+          .sort({ createdAt: -1 })
+          .limit(20)
+          .toArray()
+      : [];
     return {
-      emails: [],
+      emails,
       note: 'In development, view emails in Mailpit UI (port 8025).',
     };
   }

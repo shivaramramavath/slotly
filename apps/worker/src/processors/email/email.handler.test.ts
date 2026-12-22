@@ -9,6 +9,20 @@ describe('email.handler', () => {
     transport: 'smtp' as const,
     senderEmail: 'noreply@slotly.test',
     senderName: 'Slotly',
+    webhookToken: 'test-webhook-token-123456',
+    smtpHost: '127.0.0.1',
+    smtpPort: 1025,
+    smtpSecure: false,
+    templates: {
+      verifyEmail: 1,
+      invitation: 2,
+      invitationReminder: 3,
+      resetPassword: 4,
+      generationFinished: 5,
+      generationFailed: 6,
+      accountSuspended: 7,
+      passwordChanged: 8,
+    },
   };
 
   it('blocks suppressed recipients and updates email_log', async () => {
@@ -24,6 +38,9 @@ describe('email.handler', () => {
       db,
       cfg,
       logger,
+      transporterOverride: {
+        sendMail: vi.fn().mockResolvedValue({ messageId: '<test@slotly.test>' }),
+      } as never,
       payload: {
         emailLogId: 'elog_1',
         to: 'bounced@example.com',
@@ -51,6 +68,9 @@ describe('email.handler', () => {
       db,
       cfg,
       logger,
+      transporterOverride: {
+        sendMail: vi.fn().mockResolvedValue({ messageId: '<test@slotly.test>' }),
+      } as never,
       payload: {
         emailLogId: 'elog_2',
         to: 'user@example.com',

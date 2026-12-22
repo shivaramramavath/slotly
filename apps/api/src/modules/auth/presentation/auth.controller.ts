@@ -176,6 +176,24 @@ export class AuthController {
   }
 
   @AllowUnverified()
+  @Get('auth/session-check')
+  sessionCheck(@CurrentPrincipal() principal: AuthPrincipal) {
+    return {
+      authenticated: true,
+      emailVerified: principal.emailVerified,
+      accountStatus: principal.accountStatus,
+      platformRole: principal.platformRole,
+      role: principal.role,
+      membershipStatus:
+        principal.platformRole === 'SUPER_ADMIN'
+          ? 'ACTIVE'
+          : principal.institutionId
+            ? 'ACTIVE'
+            : null,
+    };
+  }
+
+  @AllowUnverified()
   @Get('me')
   async getMe(@CurrentPrincipal() principal: AuthPrincipal) {
     return this.auth.getMe(principal);

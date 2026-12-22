@@ -73,4 +73,62 @@ describe('@slotly/config', () => {
     expect(webCfg.apiUrl).toBe('http://localhost:3001');
     expect(renderEnvExample()).toContain('MONGO_URI=');
   });
+
+  it('rejects matching access/refresh secrets, sameSite=none without secure, and fake email provider', () => {
+    expect(() =>
+      parseAppConfig({
+        ...validBaseEnv,
+        JWT_ACCESS_SECRET: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        JWT_REFRESH_SECRET: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      }),
+    ).toThrow(ConfigValidationError);
+
+    expect(() =>
+      parseAppConfig({
+        ...validBaseEnv,
+        COOKIE_SAME_SITE: 'none',
+        COOKIE_SECURE: 'false',
+      }),
+    ).toThrow(ConfigValidationError);
+
+    expect(() =>
+      parseAppConfig({
+        ...validBaseEnv,
+        EMAIL_PROVIDER: 'fake',
+      }),
+    ).toThrow(ConfigValidationError);
+  });
+
+  it('rejects smtp in production, unpaired SMTP_USER, and non-32-byte TOTP_ENCRYPTION_KEY', () => {
+    expect(() =>
+      parseAppConfig({
+        ...validBaseEnv,
+        SMTP_USER: 'user',
+      }),
+    ).toThrow(ConfigValidationError);
+
+    expect(() =>
+      parseAppConfig({
+        ...validBaseEnv,
+        FEATURE_TWO_FACTOR: 'true',
+        TOTP_ENCRYPTION_KEY: 'too-short',
+      }),
+    ).toThrow(ConfigValidationError);
+
+    try {
+      parseAppConfig({
+        ...validBaseEnv,
+        NODE_ENV: 'production',
+        APP_URL: 'http://slotly.app',
+        CORS_ORIGINS: '*',
+        EMAIL_PROVIDER: 'smtp',
+      });
+      expect.unreachable('should have thrown');
+    } catch (err) {
+      const msg = (err as Error).message;
+      expect(msg).toContain('EMAIL_PROVIDER');
+      expect(msg).toContain('APP_URL');
+      expect(msg).toContain('CORS_ORIGINS');
+    }
+  });
 });

@@ -11,7 +11,7 @@ import { REDIS_CLIENT } from '../presentation/health.controller.js';
 import { CACHE_PORT } from '../presentation/idempotency.interceptor.js';
 import { RedisCache } from './adapters/cache-redis.adapter.js';
 import { BrevoEmailAdapter } from './adapters/email-brevo.adapter.js';
-import { MailpitSmtpAdapter } from './adapters/email-mailpit-smtp.adapter.js';
+import { NodemailerEmailAdapter } from './adapters/email-nodemailer.adapter.js';
 import { BullMqJobQueue } from './adapters/job-queue-bullmq.adapter.js';
 import { MinioObjectStorageAdapter } from './adapters/object-storage-minio.adapter.js';
 import { HttpSolverAdapter } from './adapters/solver-http.adapter.js';
@@ -47,9 +47,12 @@ export class EmailModule {
               provide: CORE_TOKENS.EMAIL_PROVIDER,
               useFactory: (config: AppConfigService): IEmailProvider => {
                 if (config.app.nodeEnv !== 'production' && config.mail.transport === 'smtp') {
-                  return new MailpitSmtpAdapter({
+                  return new NodemailerEmailAdapter({
                     host: config.mail.smtpHost,
                     port: config.mail.smtpPort,
+                    secure: config.mail.smtpSecure,
+                    user: config.mail.smtpUser,
+                    pass: config.mail.smtpPass,
                     senderEmail: config.mail.senderEmail,
                     senderName: config.mail.senderName,
                   });

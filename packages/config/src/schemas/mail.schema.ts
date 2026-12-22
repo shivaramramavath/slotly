@@ -8,6 +8,12 @@ export const mailSchema = z.object({
   webhookToken: z.string().min(8).default('dev-brevo-webhook-token'),
   smtpHost: z.string().min(1).default('127.0.0.1'),
   smtpPort: z.coerce.number().int().min(1).max(65535).default(1025),
+  smtpUser: z.string().optional(),
+  smtpPass: z.string().optional(),
+  smtpSecure: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   templates: z.object({
     verifyEmail: z.coerce.number().int().positive().default(1),
     invitation: z.coerce.number().int().positive().default(2),

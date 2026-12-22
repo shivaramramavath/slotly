@@ -30,6 +30,7 @@ const EXPECTED_ROUTES = [
   '/availability',
   '/dashboard',
   '/faculty',
+  '/forbidden',
   '/forgot-password',
   '/invitations/[token]',
   '/login',

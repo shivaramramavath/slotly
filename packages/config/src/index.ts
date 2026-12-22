@@ -87,11 +87,55 @@ function isWeakSecret(val: string | undefined): boolean {
   return (
     val.length < 32 ||
     lower.includes('dev-') ||
-    lower.includes('change-in-production') ||
+    lower.includes('change') ||
+    lower.includes('example') ||
     lower.includes('placeholder') ||
+    lower.includes('your-') ||
+    lower.includes('password') ||
     lower.includes('minioadmin') ||
     lower === 'secret'
   );
+}
+
+function validateCorsOrigins(origins: string[], nodeEnv: string, ctx: z.RefinementCtx) {
+  for (const origin of origins) {
+    if (origin === '*') {
+      if (nodeEnv === 'production') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['app', 'CORS_ORIGINS'],
+          message: 'Wildcard CORS origin (*) is forbidden in production',
+        });
+      }
+      continue;
+    }
+    try {
+      const parsed = new URL(origin);
+      if (parsed.pathname !== '/' && parsed.pathname !== '') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['app', 'CORS_ORIGINS'],
+          message: `CORS origin must not include a path (${origin})`,
+        });
+      }
+    } catch {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['app', 'CORS_ORIGINS'],
+        message: `Invalid CORS origin URL: ${origin}`,
+      });
+    }
+  }
+}
+
+function decodeKeyBytes(raw: string): number {
+  const hexMatch = /^[0-9a-fA-F]{64}$/.test(raw);
+  if (hexMatch) return 32;
+  try {
+    return Buffer.from(raw, 'base64').length;
+  } catch {
+    return Buffer.byteLength(raw, 'utf8');
+  }
 }
 
 const appConfigRawSchema = z
@@ -111,8 +155,97 @@ const appConfigRawSchema = z
     observability: observabilitySchema,
   })
   .superRefine((cfg, ctx) => {
+    validateCorsOrigins(cfg.app.corsOrigins, cfg.app.nodeEnv, ctx);
+
+    if (cfg.auth.jwtAccessSecret === cfg.auth.jwtRefreshSecret) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['auth', 'JWT_REFRESH_SECRET'],
+        message: 'JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ',
+      });
+    }
+    if (cfg.auth.cookieSameSite === 'none' && !cfg.auth.cookieSecure) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['auth', 'COOKIE_SAME_SITE'],
+        message: 'COOKIE_SAME_SITE=none requires COOKIE_SECURE=true',
+      });
+    }
+    if (Boolean(cfg.mail.smtpUser) !== Boolean(cfg.mail.smtpPass)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['mail', 'SMTP_USER'],
+        message: 'SMTP_USER and SMTP_PASS must be set together or both omitted',
+      });
+    }
+    if (cfg.auth.featureGoogleOauth) {
+      if (!cfg.auth.googleClientId || !cfg.auth.googleClientSecret || !cfg.auth.googleRedirectUri) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['auth', 'GOOGLE_CLIENT_ID'],
+          message: 'GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REDIRECT_URI are required when FEATURE_GOOGLE_OAUTH=true',
+        });
+      }
+    }
+    if (cfg.auth.featureTwoFactor && decodeKeyBytes(cfg.auth.totpEncryptionKey) !== 32) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['auth', 'TOTP_ENCRYPTION_KEY'],
+        message: 'TOTP_ENCRYPTION_KEY must decode to 32 bytes when FEATURE_TWO_FACTOR=true',
+      });
+    }
+    if (cfg.observability.otelEnabled && !cfg.observability.otelEndpoint) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['observability', 'OTEL_EXPORTER_OTLP_ENDPOINT'],
+        message: 'OTEL_EXPORTER_OTLP_ENDPOINT is required when OTEL_ENABLED=true',
+      });
+    }
+    if (cfg.mail.transport === 'brevo' && !cfg.mail.brevoApiKey) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['mail', 'BREVO_API_KEY'],
+        message: 'BREVO_API_KEY is required when EMAIL_PROVIDER/MAIL_TRANSPORT=brevo',
+      });
+    }
+
     if (cfg.app.nodeEnv !== 'production') return;
 
+    if (!cfg.app.baseUrl.startsWith('https://')) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['app', 'APP_URL'],
+        message: 'Production requires an HTTPS public URL',
+      });
+    }
+    if (!cfg.auth.cookieSecure) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['auth', 'COOKIE_SECURE'],
+        message: 'Production requires COOKIE_SECURE=true',
+      });
+    }
+    if (cfg.app.logLevel === 'debug' || cfg.app.logLevel === 'trace') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['app', 'LOG_LEVEL'],
+        message: 'Production log level cannot be debug or trace',
+      });
+    }
+    if (cfg.mail.transport !== 'brevo') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['mail', 'EMAIL_PROVIDER'],
+        message: 'Production requires EMAIL_PROVIDER=brevo (smtp dev transport is rejected)',
+      });
+    }
+    if (cfg.ai.enabled && !cfg.ai.groqApiKey) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ai', 'GROQ_API_KEY'],
+        message: 'GROQ_API_KEY is required when AI_ENABLED=true in production',
+      });
+    }
     if (isWeakSecret(cfg.auth.jwtAccessSecret)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -132,13 +265,6 @@ const appConfigRawSchema = z
         code: z.ZodIssueCode.custom,
         path: ['auth', 'CSRF_SECRET'],
         message: 'Production requires a strong 32+ char CSRF_SECRET',
-      });
-    }
-    if (cfg.mail.transport === 'brevo' && !cfg.mail.brevoApiKey) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['mail', 'BREVO_API_KEY'],
-        message: 'BREVO_API_KEY is required when MAIL_TRANSPORT=brevo in production',
       });
     }
     if (isWeakSecret(cfg.storage.secretKey)) {
@@ -162,12 +288,26 @@ const workerConfigRawSchema = z
     observability: observabilitySchema,
   })
   .superRefine((cfg, ctx) => {
+    if (Boolean(cfg.mail.smtpUser) !== Boolean(cfg.mail.smtpPass)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['mail', 'SMTP_USER'],
+        message: 'SMTP_USER and SMTP_PASS must be set together or both omitted',
+      });
+    }
     if (cfg.app.nodeEnv !== 'production') return;
-    if (cfg.mail.transport === 'brevo' && !cfg.mail.brevoApiKey) {
+    if (cfg.mail.transport !== 'brevo') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['mail', 'EMAIL_PROVIDER'],
+        message: 'Production requires EMAIL_PROVIDER=brevo',
+      });
+    }
+    if (!cfg.mail.brevoApiKey) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['mail', 'BREVO_API_KEY'],
-        message: 'BREVO_API_KEY is required when MAIL_TRANSPORT=brevo in production',
+        message: 'BREVO_API_KEY is required when EMAIL_PROVIDER=brevo in production',
       });
     }
   });
@@ -239,6 +379,9 @@ function mapRawEnvToSections(rawEnv: Record<string, string | undefined>) {
       webhookToken: env.BREVO_WEBHOOK_TOKEN,
       smtpHost: env.SMTP_HOST,
       smtpPort: env.SMTP_PORT,
+      smtpUser: env.SMTP_USER,
+      smtpPass: env.SMTP_PASS,
+      smtpSecure: env.SMTP_SECURE,
       templates: {
         verifyEmail: env.BREVO_TEMPLATE_VERIFY_EMAIL,
         invitation: env.BREVO_TEMPLATE_INVITATION,
@@ -399,6 +542,8 @@ export function parseWebClientConfig(
     apiUrl: env.NEXT_PUBLIC_API_URL,
     wsUrl: env.NEXT_PUBLIC_WS_URL ?? env.NEXT_PUBLIC_API_URL,
     appName: env.NEXT_PUBLIC_APP_NAME,
+    featureGoogleOauth: env.NEXT_PUBLIC_FEATURE_GOOGLE_OAUTH,
+    featureAiAssistant: env.NEXT_PUBLIC_FEATURE_AI_ASSISTANT,
   });
   if (!result.success) {
     throw new ConfigValidationError(
@@ -416,7 +561,11 @@ export function parseWebServerConfig(
     apiUrl: env.NEXT_PUBLIC_API_URL,
     wsUrl: env.NEXT_PUBLIC_WS_URL ?? env.NEXT_PUBLIC_API_URL,
     appName: env.NEXT_PUBLIC_APP_NAME,
+    featureGoogleOauth: env.NEXT_PUBLIC_FEATURE_GOOGLE_OAUTH,
+    featureAiAssistant: env.NEXT_PUBLIC_FEATURE_AI_ASSISTANT,
     internalApiUrl: env.INTERNAL_API_URL,
+    cookieName: env.SESSION_COOKIE_NAME ?? env.COOKIE_NAME,
+    sessionCheckTimeoutMs: env.SESSION_CHECK_TIMEOUT_MS,
   });
   if (!result.success) {
     throw new ConfigValidationError(
