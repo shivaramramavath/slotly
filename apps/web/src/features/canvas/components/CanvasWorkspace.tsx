@@ -16,7 +16,8 @@ import { canDropUnderParent, type BlueprintDocumentState, type HierarchyLevelKey
 import { useToast } from '@/components/ui/toast';
 import { routes } from '@/config/routes';
 import { apiFetch } from '@/lib/api-client';
-import { useBlueprintStore } from '@/stores/blueprint-store';
+import type { ResourceRowDto } from '@/features/resources/api/resources.api';
+import { useBlueprintStore, type AiProposalState } from '@/stores/blueprint-store';
 import {
   fetchCanvasGraph,
   saveCanvasAsTemplate,
@@ -56,9 +57,13 @@ function CanvasWorkspaceInner() {
   const [searchQuery, setSearchQuery] = React.useState('');
 
   const [aiAvailable, setAiAvailable] = React.useState(true);
-  const [aiInput, setAiInput] = React.useState('Add three sections under CSE 5th Semester.');
+  const [aiInput, setAiInput] = React.useState('');
   const [aiBusy, setAiBusy] = React.useState(false);
   const [aiError, setAiError] = React.useState<string | null>(null);
+  const [autoAssignBusy, setAutoAssignBusy] = React.useState(false);
+  const [facultyList, setFacultyList] = React.useState<ResourceRowDto[]>([]);
+  const [subjectList, setSubjectList] = React.useState<ResourceRowDto[]>([]);
+  const [roomList, setRoomList] = React.useState<ResourceRowDto[]>([]);
 
   const containerRef = React.useRef<HTMLDivElement>(null);
 
@@ -75,6 +80,19 @@ function CanvasWorkspaceInner() {
     apiFetch<{ available: boolean }>('/ai/status')
       .then((s) => active && setAiAvailable(s.available))
       .catch(() => active && setAiAvailable(false));
+
+    Promise.all([
+      apiFetch<ResourceRowDto[]>('/resources/faculty'),
+      apiFetch<ResourceRowDto[]>('/resources/subject'),
+      apiFetch<ResourceRowDto[]>('/resources/room'),
+    ])
+      .then(([fac, sub, rm]) => {
+        if (!active) return;
+        setFacultyList(fac);
+        setSubjectList(sub);
+        setRoomList(rm);
+      })
+      .catch(() => undefined);
 
     apiFetch<{ project: { _id: string; blueprintId: string } }>(`/projects/${params.id}`)
       .then(async (res) => {
@@ -499,20 +517,94 @@ function CanvasWorkspaceInner() {
           aiInput={aiInput}
           aiBusy={aiBusy}
           aiError={aiError}
+          facultyList={facultyList}
+          subjectList={subjectList}
+          roomList={roomList}
+          autoAssignBusy={autoAssignBusy}
           onToggleCollapse={() => {
             setPanelCollapsed((c) => !c);
             setTimeout(() => void rf.fitView({ padding: 0.2, duration: 200 }), 120);
           }}
           onSelectTab={setInspectorTab}
+          onEnqueueOp={(op) => store.enqueueOp(op)}
+          onAutoAssign={() => {
+            setAutoAssignBusy(true);
+            void apiFetch<{ rev?: number }>(`/blueprints/${graph.blueprintId}/auto-assign`, {
+              method: 'POST',
+              body: {},
+            })
+              .then(async () => {
+                const [bp] = await Promise.all([
+                  apiFetch<{ rev: number; state: BlueprintDocumentState }>(
+                    `/blueprints/${graph.blueprintId}`,
+                  ),
+                  reloadGraph(graph.blueprintId),
+                ]);
+                useBlueprintStore.getState().init(graph.blueprintId, bp.state, bp.rev);
+                pushToast('Auto-assigned qualified faculty', 'success');
+              })
+              .catch((err) => {
+                pushToast(err instanceof Error ? err.message : 'Auto-assign failed', 'error');
+              })
+              .finally(() => setAutoAssignBusy(false));
+          }}
           onAiInputChange={setAiInput}
           onAiPrompt={() => {
+            if (!aiInput.trim()) return;
             setAiError(null);
             setAiBusy(true);
-            store.sendAiPrompt(aiInput, selectedNodeId ?? undefined);
-            setTimeout(() => setAiBusy(false), 600);
+            void apiFetch<AiProposalState & { dryRunIssues?: string[] }>(
+              `/ai/projects/${graph.projectId}/propose`,
+              {
+                method: 'POST',
+                body: {
+                  prompt: aiInput.trim(),
+                  selectedNodeId: selectedNodeId ?? undefined,
+                },
+              },
+            )
+              .then((res) => {
+                store.setProposal({
+                  proposalId: res.proposalId,
+                  summary: res.summary,
+                  checks: [...(res.checks ?? []), ...(res.dryRunIssues ?? [])],
+                  ops: res.ops ?? [],
+                });
+                store.setPreviewEnabled(true);
+              })
+              .catch((err) => {
+                setAiError(err instanceof Error ? err.message : 'Slotly AI request failed');
+              })
+              .finally(() => setAiBusy(false));
           }}
-          onAiAccept={() => store.acceptAiProposal()}
-          onAiReject={() => store.rejectAiProposal()}
+          onAiAccept={() => {
+            const prop = store.proposal;
+            if (!prop) return;
+            setAiBusy(true);
+            void apiFetch(`/ai/proposals/${prop.proposalId}/accept`, { method: 'POST' })
+              .then(async () => {
+                store.setProposal(null);
+                const [bp] = await Promise.all([
+                  apiFetch<{ rev: number; state: BlueprintDocumentState }>(
+                    `/blueprints/${graph.blueprintId}`,
+                  ),
+                  reloadGraph(graph.blueprintId),
+                ]);
+                useBlueprintStore.getState().init(graph.blueprintId, bp.state, bp.rev);
+                pushToast('AI proposal applied', 'success');
+              })
+              .catch((err) => {
+                setAiError(err instanceof Error ? err.message : 'Unable to apply proposal');
+              })
+              .finally(() => setAiBusy(false));
+          }}
+          onAiReject={() => {
+            const prop = store.proposal;
+            if (!prop) return;
+            void apiFetch(`/ai/proposals/${prop.proposalId}/reject`, { method: 'POST' })
+              .catch(() => undefined)
+              .finally(() => store.setProposal(null));
+          }}
         />
       </div>
     </div>

@@ -72,14 +72,27 @@ export class LangGraphBlueprintPlanner implements IBlueprintPlannerGraph {
         return { context, baseRev: params.bpState.rev };
       })
       .addNode('planOps', async (st) => {
-        const plan = await this.llm.plan({
-          actorId: st.actorId,
-          prompt: st.prompt,
-          context: st.context!,
-          repairIssues: st.repairIssues,
-        });
-        const validatedOps = validateAndCapProposedOps(plan.ops, st.actorId, params.maxOps);
-        return { proposal: { ...plan, ops: validatedOps } };
+        try {
+          const plan = await this.llm.plan({
+            actorId: st.actorId,
+            prompt: st.prompt,
+            context: st.context!,
+            repairIssues: st.repairIssues,
+          });
+          const validatedOps = validateAndCapProposedOps(plan.ops, st.actorId, params.maxOps);
+          return { proposal: { ...plan, ops: validatedOps } };
+        } catch (err) {
+          return {
+            proposal: {
+              proposalId: `prop_${Date.now()}`,
+              summary: 'Could not generate valid operations yet.',
+              checks: [],
+              ops: [],
+              estimatedTokens: 300,
+            },
+            repairIssues: [err instanceof Error ? err.message : 'Invalid operation format'],
+          };
+        }
       })
       .addNode('dryRunValidate', async (st) => {
         if (!st.proposal || st.proposal.ops.length === 0) {
