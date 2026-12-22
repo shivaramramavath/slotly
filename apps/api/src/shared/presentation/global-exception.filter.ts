@@ -7,11 +7,13 @@ import {
 } from '@nestjs/common';
 import type { ErrorCode, ErrorResponse } from '@slotly/contracts';
 import type { Response } from 'express';
-import { DomainError } from '../../common/errors/domain.error.js';
+import { DomainError, DomainRateLimitError } from '../../common/errors/domain.error.js';
 import type { RequestWithId } from './request-id.middleware.js';
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
+  constructor(private readonly isProd = false) {}
+
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const res = ctx.getResponse<Response>();
@@ -28,6 +30,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       code = exception.code as ErrorCode;
       message = exception.message;
       details = exception.details;
+      if (exception instanceof DomainRateLimitError) {
+        res.setHeader('Retry-After', '900');
+      }
     } else if (exception instanceof HttpException) {
       status = exception.getStatus();
       const body = exception.getResponse();
@@ -51,7 +56,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         }
       }
     } else if (exception instanceof Error) {
-      message = exception.message;
+      if (!this.isProd) {
+        details = { hint: exception.message };
+      }
+      message = this.isProd ? 'An unexpected error occurred' : exception.message;
     }
 
     const payload: ErrorResponse = {

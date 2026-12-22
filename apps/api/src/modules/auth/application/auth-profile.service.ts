@@ -30,7 +30,7 @@ export class AuthProfileService {
 
   async enableTwoFactor(userId: string, code: string) {
     const user = await this.users.findById(userId);
-    if (!user?.twoFactor.secret) {
+    if (!user?.twoFactor?.secret) {
       throw new DomainValidationError('Two-factor setup has not been started');
     }
     const ok = authenticator.verify({ token: code, secret: user.twoFactor.secret });

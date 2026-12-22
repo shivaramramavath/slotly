@@ -20,11 +20,12 @@ function LoginPageInner() {
   const [error, setError] = React.useState<string | null>(
     oauthError ? (GOOGLE_ERROR_MESSAGES[oauthError] ?? 'Sign-in failed. Please try again.') : null,
   );
+  const [canRetry, setCanRetry] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submitLogin() {
     setError(null);
+    setCanRetry(false);
     setLoading(true);
     try {
       const res = await apiFetch<{
@@ -50,19 +51,34 @@ function LoginPageInner() {
         if (err.code === 'TOTP_REQUIRED') {
           setNeedsTotp(true);
           setError('Enter your 6-digit two-factor authentication code.');
+        } else if (err.code === 'EMAIL_NOT_VERIFIED') {
+          router.push(`/verify-email?email=${encodeURIComponent(email)}`);
         } else if (err.code === 'ACCOUNT_SUSPENDED') {
           router.push('/account-status?state=suspended');
         } else if (err.code === 'ACCOUNT_DEACTIVATED') {
           router.push('/account-status?state=deactivated');
+        } else if (err.code === 'RATE_LIMITED') {
+          setError('Too many login attempts. Please wait a few minutes and try again.');
+        } else if (err.code === 'INVALID_CREDENTIALS') {
+          setError('Invalid email or password.');
+        } else if (err.status >= 500 || err.code === 'INTERNAL_ERROR') {
+          setError(`Unable to log in right now. (Ref: ${err.requestId})`);
+          setCanRetry(true);
         } else {
           setError(err.message);
         }
       } else {
-        setError('Unable to log in right now.');
+        setError('Unable to reach the server. Please check your connection and try again.');
+        setCanRetry(true);
       }
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    void submitLogin();
   }
 
   return (
@@ -138,9 +154,18 @@ function LoginPageInner() {
           ) : null}
 
           {error ? (
-            <p role="alert" className="text-xs text-red-400">
-              {error}
-            </p>
+            <div role="alert" className="flex items-center justify-between gap-2 text-xs text-red-400">
+              <span>{error}</span>
+              {canRetry ? (
+                <button
+                  type="button"
+                  onClick={() => void submitLogin()}
+                  className="underline hover:text-red-300"
+                >
+                  Retry
+                </button>
+              ) : null}
+            </div>
           ) : null}
 
           <div className="flex items-center justify-between pt-2">

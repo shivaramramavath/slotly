@@ -71,7 +71,7 @@ export class AuthPasswordService {
       throw new DomainForbiddenError('This account is deactivated', 'ACCOUNT_DEACTIVATED');
     }
 
-    if (user.twoFactor.enabled && user.twoFactor.secret) {
+    if (user.twoFactor?.enabled && user.twoFactor?.secret) {
       if (!dto.totpCode) {
         throw new DomainUnauthorizedError('Two-factor authentication code required', 'TOTP_REQUIRED');
       }

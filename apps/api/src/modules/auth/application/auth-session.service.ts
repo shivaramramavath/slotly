@@ -116,7 +116,7 @@ export class AuthSessionService {
         accountStatus: user.accountStatus,
         platformRole: user.platformRole,
         emailVerifiedAt: user.emailVerifiedAt ? user.emailVerifiedAt.toISOString() : null,
-        twoFactorEnabled: user.twoFactor.enabled,
+        twoFactorEnabled: Boolean(user.twoFactor?.enabled),
         googleLinked: Boolean(user.googleId),
         locale: user.locale,
         timezone: user.timezone,

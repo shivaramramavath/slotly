@@ -76,6 +76,7 @@ async function seed() {
         platformRole: u.platformRole,
         mfaEnabled: false,
         mfaSecretEnc: null,
+        twoFactor: { enabled: false },
         permVersion: 1,
         v: 1,
         deletedAt: null,

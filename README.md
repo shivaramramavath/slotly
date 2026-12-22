@@ -31,3 +31,12 @@ Multi-tenant timetable planning, validation, solver generation, and publishing p
 | Faculty (`FACULTY`) | Dr. Anand Rao | `rao@aditya.edu` | `SlotlyDemo!2026` |
 | Student (`STUDENT`) | Meena S. | `meena@aditya.edu` | `SlotlyDemo!2026` |
 | Viewer (`VIEWER`) | Suresh B. | `viewer@aditya.edu` | `SlotlyDemo!2026` |
+
+## Login Troubleshooting
+
+If the login screen shows **"Unable to reach the server"** or **"Unable to log in right now"**:
+
+1. **Check API health**: `curl http://localhost:3001/health` and `curl http://localhost:3001/ready`. If unreachable, check `apps/api` startup logs for `ConfigValidationError` (for example, `EMAIL_PROVIDER=fake` is rejected; use `EMAIL_PROVIDER=smtp` in development).
+2. **Check CORS & URLs**: Ensure `apps/web/.env.local` `NEXT_PUBLIC_API_URL` matches the API port (`http://localhost:3001`) and `apps/api/.env` `CORS_ORIGINS` includes the web origin (`http://localhost:3000`).
+3. **Ensure users exist**: Run `pnpm seed:demo` (or sign up via `/signup`) to populate verified accounts in your configured MongoDB database.
+4. **Rate limiting (`429`)**: Repeated failed logins lock the account/IP for `LOGIN_LOCKOUT_MINUTES` (default 15 minutes).
