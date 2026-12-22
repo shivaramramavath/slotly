@@ -978,6 +978,7 @@ function CanvasWorkspaceInner() {
             collapsed={panelCollapsed}
             activeTab={inspectorTab}
             selectedNode={selectedNode}
+            allNodes={graph.nodes}
             state={store.state}
             issueCount={(selectedNode?.blockingCount ?? 0) + (selectedNode?.warningCount ?? 0)}
             facultyList={facultyList}
@@ -990,6 +991,7 @@ function CanvasWorkspaceInner() {
             }}
             onSelectTab={setInspectorTab}
             onEnqueueOp={(op) => store.enqueueOp(op)}
+            onUndo={() => void handleUndo()}
             onAutoAssign={() => {
               setAutoAssignBusy(true);
               void apiFetch<{ rev?: number }>(`/blueprints/${graph.blueprintId}/auto-assign`, {

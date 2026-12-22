@@ -6,11 +6,12 @@ import type { BlueprintDocumentState, BlueprintOp } from '@slotly/ops';
 import {
   AlertTriangle,
   BookOpen,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Plus,
   Sliders,
   Trash2,
+  Undo2,
   Wand2,
   Wrench,
 } from 'lucide-react';
@@ -20,6 +21,17 @@ import { routes } from '@/config/routes';
 import type { ResourceRowDto } from '@/features/resources/api/resources.api';
 import type { CanvasGraphNode } from '../api/canvas.api';
 import { formatRoomType } from '../model/drop-rules';
+import {
+  computeAutoFillOps,
+  computeResourceCoverageWarnings,
+  FacultyPickerAdapter,
+  getAncestorInheritedIds,
+  getNodeOverrideSelection,
+  RoomsPickerAdapter,
+  SubjectsPickerAdapter,
+  type ResourceSubTab,
+} from '../model/resource-picker';
+import { ResourcePickerList } from './ResourcePickerList';
 
 export type InspectorTab = 'General' | 'Resources' | 'Constraints' | 'Checks';
 
@@ -30,6 +42,7 @@ export function RightInspector({
   collapsed,
   activeTab,
   selectedNode,
+  allNodes = [],
   state,
   issueCount,
   facultyList,
@@ -40,11 +53,13 @@ export function RightInspector({
   onSelectTab,
   onEnqueueOp,
   onAutoAssign,
+  onUndo,
 }: {
   projectId: string;
   collapsed: boolean;
   activeTab: InspectorTab;
   selectedNode: CanvasGraphNode | null;
+  allNodes?: CanvasGraphNode[];
   state: BlueprintDocumentState;
   issueCount: number;
   facultyList: ResourceRowDto[];
@@ -55,8 +70,11 @@ export function RightInspector({
   onSelectTab: (tab: InspectorTab) => void;
   onEnqueueOp: EnqueueOpFn;
   onAutoAssign: () => void;
+  onUndo?: () => void;
 }) {
-  const [subjectToAdd, setSubjectToAdd] = React.useState('');
+  const [resourceSubTab, setResourceSubTab] = React.useState<ResourceSubTab>('subjects');
+  const [assignBySubjectOpen, setAssignBySubjectOpen] = React.useState(false);
+  const [autoAssignResult, setAutoAssignResult] = React.useState<string | null>(null);
   const [labelDraft, setLabelDraft] = React.useState('');
   const [strengthDraft, setStrengthDraft] = React.useState(60);
 
@@ -78,21 +96,79 @@ export function RightInspector({
     [roomList],
   );
 
-  const addedSubjectIds = React.useMemo(
-    () => new Set(state.subjects.map((s) => s.subjectId)),
-    [state.subjects],
+  const nodeId = selectedNode?.id ?? 'inst';
+  const inherited = React.useMemo(
+    () => getAncestorInheritedIds(nodeId, allNodes, state.overrides),
+    [nodeId, allNodes, state.overrides],
   );
 
-  const availableSubjectsToAdd = React.useMemo(
-    () => subjectList.filter((s) => !s.archivedAt && !addedSubjectIds.has(s._id)),
-    [subjectList, addedSubjectIds],
+  const subjectsAdapter = React.useMemo(
+    () =>
+      new SubjectsPickerAdapter(
+        subjectList,
+        state,
+        inherited.isChildNode,
+        (op) => onEnqueueOp(op as never),
+      ),
+    [subjectList, state, inherited.isChildNode, onEnqueueOp],
   );
+
+  const facultyAdapter = React.useMemo(
+    () =>
+      new FacultyPickerAdapter(
+        facultyList,
+        state,
+        nodeId,
+        inherited.facultyIds,
+        (op) => onEnqueueOp(op as never),
+      ),
+    [facultyList, state, nodeId, inherited.facultyIds, onEnqueueOp],
+  );
+
+  const roomsAdapter = React.useMemo(
+    () =>
+      new RoomsPickerAdapter(
+        roomList,
+        state,
+        nodeId,
+        inherited.roomIds,
+        (op) => onEnqueueOp(op as never),
+      ),
+    [roomList, state, nodeId, inherited.roomIds, onEnqueueOp],
+  );
+
+  const activeResourceAdapter =
+    resourceSubTab === 'subjects'
+      ? subjectsAdapter
+      : resourceSubTab === 'faculty'
+        ? facultyAdapter
+        : roomsAdapter;
+
+  const nodeSelection = getNodeOverrideSelection(state.overrides, nodeId);
+  const coverageWarnings = React.useMemo(
+    () =>
+      computeResourceCoverageWarnings(
+        state,
+        [...(nodeSelection.facultyIds ?? []), ...Array.from(inherited.facultyIds)],
+        [...(nodeSelection.roomIds ?? []), ...Array.from(inherited.roomIds)],
+        facultyList,
+        roomList,
+      ),
+    [state, nodeSelection.facultyIds, nodeSelection.roomIds, inherited.facultyIds, inherited.roomIds, facultyList, roomList],
+  );
+
+  const totalIssueCount = issueCount + coverageWarnings.length;
 
   const tabs: Array<{ id: InspectorTab; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'General', label: 'General', icon: <Wrench className="h-4 w-4" /> },
     { id: 'Resources', label: 'Resources', icon: <BookOpen className="h-4 w-4" /> },
     { id: 'Constraints', label: 'Constraints', icon: <Sliders className="h-4 w-4" /> },
-    { id: 'Checks', label: 'Checks', icon: <AlertTriangle className="h-4 w-4" />, badge: issueCount },
+    {
+      id: 'Checks',
+      label: 'Checks',
+      icon: <AlertTriangle className="h-4 w-4" />,
+      badge: totalIssueCount,
+    },
   ];
 
   if (collapsed) {
@@ -179,7 +255,7 @@ export function RightInspector({
         ))}
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto p-3.5 text-xs">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3.5 text-xs">
         {activeTab === 'General' && (
           <div className="space-y-3 text-zinc-300">
             {selectedNode && selectedNode.id !== 'inst' ? (
@@ -301,185 +377,246 @@ export function RightInspector({
         )}
 
         {activeTab === 'Resources' && (
-          <div className="space-y-3">
-            {/* Add Subject from Library */}
-            <div className="space-y-1.5 rounded-xl border border-white/10 bg-zinc-950/70 p-2.5">
-              <div className="flex items-center justify-between">
-                <span className="mono-label text-[10px] text-zinc-400">ADD SUBJECT FROM LIBRARY</span>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={autoAssignBusy || state.subjects.length === 0}
-                  onClick={onAutoAssign}
-                  className="h-6 px-2 text-[11px]"
-                >
-                  <Wand2 className="mr-1 h-3 w-3" />
-                  {autoAssignBusy ? 'Assigning...' : 'Auto-assign'}
-                </Button>
+          <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+            {/* Fixed Sub-tabs + Auto-assign */}
+            <div className="flex shrink-0 items-center justify-between gap-2">
+              <div role="tablist" aria-label="Resource categories" className="flex gap-1">
+                {(
+                  [
+                    { id: 'subjects', label: 'Subjects', count: subjectsAdapter.getSelectedCount() },
+                    { id: 'faculty', label: 'Faculty', count: facultyAdapter.getSelectedCount() },
+                    { id: 'rooms', label: 'Rooms', count: roomsAdapter.getSelectedCount() },
+                  ] as const
+                ).map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={resourceSubTab === sub.id}
+                    onClick={() => setResourceSubTab(sub.id)}
+                    className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                      resourceSubTab === sub.id
+                        ? 'border-white/35 bg-white/10 text-white'
+                        : 'border-white/10 bg-zinc-950 text-zinc-400 hover:border-white/25 hover:text-zinc-200'
+                    }`}
+                  >
+                    {sub.label}{' '}
+                    <span className="font-mono text-[10px] text-zinc-400">({sub.count})</span>
+                  </button>
+                ))}
               </div>
-              <div className="flex gap-1.5">
-                <div className="min-w-0 flex-1">
-                  <Combobox
-                    aria-label="Choose subject to add"
-                    value={subjectToAdd}
-                    onChange={setSubjectToAdd}
-                    placeholder={
-                      availableSubjectsToAdd.length === 0
-                        ? 'All library subjects added'
-                        : 'Select subject...'
+
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={autoAssignBusy || state.subjects.length === 0}
+                onClick={() => {
+                  const preferredDept = selectedNode?.label;
+                  const localOps = computeAutoFillOps(state, facultyList, roomList, preferredDept);
+                  if (localOps.length > 0) {
+                    for (const op of localOps) {
+                      onEnqueueOp(
+                        op.type === 'assignFaculty'
+                          ? ({
+                              type: 'assignFaculty',
+                              subjectId: op.subjectId,
+                              facultyId: op.id,
+                              source: 'auto',
+                            } as never)
+                          : ({
+                              type: 'assignRoom',
+                              subjectId: op.subjectId,
+                              roomId: op.id,
+                              source: 'auto',
+                            } as never),
+                      );
                     }
-                    searchPlaceholder="Search subjects..."
-                    disabled={availableSubjectsToAdd.length === 0}
-                    options={availableSubjectsToAdd.map((sub): ComboboxOption => ({
-                      value: sub._id,
-                      label: `${sub.code ?? ''} · ${sub.name}`,
-                      subtitle: formatRoomType(sub.requiredRoomType),
-                      meta: `${sub.periodsPerWeek ?? 0}p/wk`,
-                    }))}
-                  />
-                </div>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={!subjectToAdd}
-                  onClick={() => {
-                    const sub = subjectList.find((s) => s._id === subjectToAdd);
-                    if (!sub) return;
-                    onEnqueueOp({
-                      type: 'addSubject',
-                      subjectId: sub._id,
-                      code: sub.code ?? sub.name.slice(0, 6).toUpperCase(),
-                      name: sub.name,
-                      periodsPerWeek: sub.periodsPerWeek ?? 3,
-                      consecutivePeriods: sub.consecutivePeriods ?? 1,
-                      requiredRoomType: sub.requiredRoomType ?? 'classroom',
-                      requiredEquipment: sub.requiredEquipment ?? [],
-                      isRequired: true,
-                    } as never);
-                    setSubjectToAdd('');
-                  }}
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </Button>
-              </div>
+                    setAutoAssignResult(`Auto-filled ${localOps.length} assignment(s).`);
+                  } else {
+                    onAutoAssign();
+                    setAutoAssignResult('Auto-assign completed.');
+                  }
+                }}
+                className="h-7 shrink-0 px-2 text-[11px]"
+              >
+                <Wand2 className="mr-1 h-3 w-3" />
+                {autoAssignBusy ? 'Assigning...' : 'Auto-assign'}
+              </Button>
             </div>
 
-            <div className="flex items-center justify-between">
-              <span className="mono-label text-[10px] text-zinc-400">
-                BLUEPRINT SUBJECTS ({state.subjects.length})
-              </span>
-            </div>
-
-            {state.subjects.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-white/10 p-3 text-center text-zinc-400">
-                No subjects added yet. Pick a subject above to assign faculty and rooms.
-              </p>
-            ) : (
-              state.subjects.map((sub) => (
-                <div
-                  key={sub.subjectId}
-                  className="space-y-2 rounded-xl border border-white/10 bg-zinc-950 p-2.5"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="truncate font-medium text-zinc-100">
-                        {sub.code} · {sub.name}
-                      </div>
-                      <div className="text-[11px] text-zinc-400">
-                        {sub.periodsPerWeek} periods/wk · {formatRoomType(sub.requiredRoomType)}
-                      </div>
-                    </div>
+            {autoAssignResult ? (
+              <div className="flex shrink-0 items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] text-emerald-300">
+                <span>{autoAssignResult}</span>
+                <div className="flex items-center gap-1.5">
+                  {onUndo ? (
                     <button
                       type="button"
-                      title={`Remove ${sub.name}`}
-                      onClick={() =>
-                        onEnqueueOp({
-                          type: 'removeSubject',
-                          subjectId: sub.subjectId,
-                        } as never)
-                      }
-                      className="rounded p-1 text-zinc-500 hover:bg-white/5 hover:text-red-400"
+                      onClick={() => {
+                        onUndo();
+                        setAutoAssignResult(null);
+                      }}
+                      className="inline-flex items-center gap-1 rounded border border-emerald-400/40 px-1.5 py-0.5 text-[10px] hover:bg-emerald-500/20"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Undo2 className="h-2.5 w-2.5" />
+                      Undo
                     </button>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div>
-                      <span className="mono-label mb-1 block text-[9px] text-zinc-400">FACULTY</span>
-                      <Combobox
-                        aria-label={`Faculty for ${sub.name}`}
-                        value={sub.assignedFacultyId ?? ''}
-                        allowClear
-                        clearLabel="Unassign faculty"
-                        placeholder="Unassigned"
-                        searchPlaceholder="Search faculty..."
-                        options={[
-                          ...facultyList
-                            .filter((f) => !f.archivedAt && f.qualifiedSubjectIds?.includes(sub.subjectId))
-                            .map((f): ComboboxOption => ({
-                              value: f._id,
-                              label: f.name,
-                              subtitle: f.department ?? 'Faculty',
-                              meta: `${f.workload?.maxPeriods ?? 20}p max`,
-                              group: 'Qualified',
-                            })),
-                          ...facultyList
-                            .filter((f) => !f.archivedAt && !f.qualifiedSubjectIds?.includes(sub.subjectId))
-                            .map((f): ComboboxOption => ({
-                              value: f._id,
-                              label: f.name,
-                              subtitle: f.department ?? 'Faculty',
-                              group: 'Not eligible',
-                              disabled: true,
-                              disabledReason: 'Not qualified',
-                            })),
-                        ]}
-                        onChange={(val) =>
-                          onEnqueueOp({
-                            type: 'assignFaculty',
-                            subjectId: sub.subjectId,
-                            facultyId: val || null,
-                          } as never)
-                        }
-                      />
-                    </div>
-
-                    <div>
-                      <span className="mono-label mb-1 block text-[9px] text-zinc-400">ROOM</span>
-                      <Combobox
-                        aria-label={`Room for ${sub.name}`}
-                        value={sub.assignedRoomId ?? ''}
-                        allowClear
-                        clearLabel="Auto / shared pool"
-                        placeholder="Auto / Pool"
-                        searchPlaceholder="Search rooms..."
-                        options={teachableRooms.map((r): ComboboxOption => {
-                          const reqType = (sub.requiredRoomType ?? 'classroom').toLowerCase();
-                          const rType = (r.type ?? 'classroom').toLowerCase();
-                          const typeMatch = reqType === 'classroom' || rType === reqType;
-                          return {
-                            value: r._id,
-                            label: r.name,
-                            subtitle: `${formatRoomType(r.type)} · Cap ${r.capacity ?? 0}`,
-                            group: typeMatch ? 'Compatible' : 'Other rooms',
-                            disabled: !typeMatch,
-                            disabledReason: !typeMatch ? 'Type mismatch' : undefined,
-                          };
-                        })}
-                        onChange={(val) =>
-                          onEnqueueOp({
-                            type: 'assignRoom',
-                            subjectId: sub.subjectId,
-                            roomId: val || null,
-                          } as never)
-                        }
-                      />
-                    </div>
-                  </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setAutoAssignResult(null)}
+                    className="text-[10px] text-emerald-400 hover:underline"
+                  >
+                    Dismiss
+                  </button>
                 </div>
-              ))
-            )}
+              </div>
+            ) : null}
+
+            {coverageWarnings.length > 0 ? (
+              <div
+                role="alert"
+                className="shrink-0 space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-300"
+              >
+                {coverageWarnings.map((w, i) => (
+                  <div key={i} className="flex items-start gap-1.5">
+                    <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+                    <span>{w}</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {/* Scrollable Reusable Picker */}
+            <ResourcePickerList adapter={activeResourceAdapter} />
+
+            {/* Collapsed Optional Assign by Subject */}
+            <div className="shrink-0 rounded-lg border border-white/10 bg-zinc-950/70">
+              <button
+                type="button"
+                aria-expanded={assignBySubjectOpen}
+                onClick={() => setAssignBySubjectOpen((v) => !v)}
+                className="flex w-full items-center justify-between px-2.5 py-2 text-left text-[11px] font-medium text-zinc-300 hover:text-white"
+              >
+                <span>Assign by subject (optional · {state.subjects.length})</span>
+                {assignBySubjectOpen ? (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5" />
+                )}
+              </button>
+
+              {assignBySubjectOpen ? (
+                <div className="max-h-56 space-y-2 overflow-y-auto border-t border-white/10 p-2.5">
+                  {state.subjects.length === 0 ? (
+                    <p className="text-center text-[11px] text-zinc-500">
+                      Select subjects above to pin faculty or rooms.
+                    </p>
+                  ) : (
+                    state.subjects.map((sub) => (
+                      <div
+                        key={sub.subjectId}
+                        className="space-y-1.5 rounded-lg border border-white/10 bg-zinc-950 p-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="truncate text-[11px] font-medium text-zinc-100">
+                              {sub.code} · {sub.name}
+                            </div>
+                            <div className="text-[10px] text-zinc-400">
+                              {sub.periodsPerWeek}p/wk · {formatRoomType(sub.requiredRoomType)}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            title={`Remove ${sub.name}`}
+                            onClick={() => subjectsAdapter.toggleItem(sub.subjectId, false)}
+                            className="rounded p-1 text-zinc-500 hover:bg-white/5 hover:text-red-400"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-1.5">
+                          <Combobox
+                            aria-label={`Faculty for ${sub.name}`}
+                            value={sub.assignedFacultyId ?? ''}
+                            allowClear
+                            clearLabel="Unassign faculty"
+                            placeholder="Faculty: Auto"
+                            searchPlaceholder="Search faculty..."
+                            options={[
+                              ...facultyList
+                                .filter(
+                                  (f) =>
+                                    !f.archivedAt &&
+                                    f.qualifiedSubjectIds?.includes(sub.subjectId),
+                                )
+                                .map((f): ComboboxOption => ({
+                                  value: f._id,
+                                  label: f.name,
+                                  subtitle: f.department ?? 'Faculty',
+                                  meta: `${f.workload?.maxPeriods ?? 20}p max`,
+                                  group: 'Qualified',
+                                })),
+                              ...facultyList
+                                .filter(
+                                  (f) =>
+                                    !f.archivedAt &&
+                                    !f.qualifiedSubjectIds?.includes(sub.subjectId),
+                                )
+                                .map((f): ComboboxOption => ({
+                                  value: f._id,
+                                  label: f.name,
+                                  subtitle: f.department ?? 'Faculty',
+                                  group: 'Not eligible',
+                                  disabled: true,
+                                  disabledReason: 'Not qualified',
+                                })),
+                            ]}
+                            onChange={(val) =>
+                              onEnqueueOp({
+                                type: 'assignFaculty',
+                                subjectId: sub.subjectId,
+                                facultyId: val || null,
+                              } as never)
+                            }
+                          />
+
+                          <Combobox
+                            aria-label={`Room for ${sub.name}`}
+                            value={sub.assignedRoomId ?? ''}
+                            allowClear
+                            clearLabel="Auto / shared pool"
+                            placeholder="Room: Auto"
+                            searchPlaceholder="Search rooms..."
+                            options={teachableRooms.map((r): ComboboxOption => {
+                              const reqType = (sub.requiredRoomType ?? 'classroom').toLowerCase();
+                              const rType = (r.type ?? 'classroom').toLowerCase();
+                              const typeMatch = reqType === 'classroom' || rType === reqType;
+                              return {
+                                value: r._id,
+                                label: r.name,
+                                subtitle: `${formatRoomType(r.type)} · Cap ${r.capacity ?? 0}`,
+                                group: typeMatch ? 'Compatible' : 'Other rooms',
+                                disabled: !typeMatch,
+                                disabledReason: !typeMatch ? 'Type mismatch' : undefined,
+                              };
+                            })}
+                            onChange={(val) =>
+                              onEnqueueOp({
+                                type: 'assignRoom',
+                                subjectId: sub.subjectId,
+                                roomId: val || null,
+                              } as never)
+                            }
+                          />
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              ) : null}
+            </div>
           </div>
         )}
 
@@ -503,9 +640,21 @@ export function RightInspector({
             {selectedNode ? (
               <p className="text-zinc-400">
                 Blocking: <strong className="text-red-400">{selectedNode.blockingCount}</strong> ·
-                Warnings: <strong className="text-amber-400">{selectedNode.warningCount}</strong>
+                Warnings:{' '}
+                <strong className="text-amber-400">
+                  {selectedNode.warningCount + coverageWarnings.length}
+                </strong>
               </p>
             ) : null}
+            {coverageWarnings.map((w, i) => (
+              <div
+                key={i}
+                className="flex items-start gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-300"
+              >
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>{w}</span>
+              </div>
+            ))}
             <Link href={routes.project(projectId).validate()} className="block">
               <Button variant="secondary" size="sm" className="w-full">
                 Open full validation

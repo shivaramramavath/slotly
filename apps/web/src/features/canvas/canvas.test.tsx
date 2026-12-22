@@ -182,7 +182,18 @@ describe('canvas UI components', () => {
             v: 1,
           },
         ]}
-        subjectList={[]}
+        subjectList={[
+          {
+            _id: 'sub_1',
+            kind: 'subject',
+            code: 'CS301',
+            name: 'Operating Systems Lab',
+            department: 'CSE',
+            periodsPerWeek: 2,
+            requiredRoomType: 'computer_lab',
+            v: 1,
+          },
+        ]}
         roomList={[
           {
             _id: 'room_1',
@@ -203,7 +214,10 @@ describe('canvas UI components', () => {
 
     expect(html).not.toContain('<select');
     expect(html).not.toContain('Slotly AI');
-    expect(html).toContain('Computer lab');
+    expect(html).toContain('Subjects');
+    expect(html).toContain('Faculty');
+    expect(html).toContain('Rooms');
+    expect(html).toContain('Assign by subject (optional');
     expect(html).toContain('role="combobox"');
     expect(html).not.toContain('text-yellow-400');
 
