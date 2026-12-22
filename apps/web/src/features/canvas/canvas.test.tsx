@@ -223,6 +223,7 @@ describe('canvas UI components', () => {
       />,
     );
     expect(aiHtml).toContain('Slotly AI');
-    expect(aiHtml).toContain('Propose changes');
+    expect(aiHtml).toContain('Schedule Assistant');
+    expect(aiHtml).toContain('Enter to send');
   });
 });
