@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export * from './types.js';
+export * from './hierarchy.js';
 export * from './reducer.js';
 export * from './timetable-ops.js';
 

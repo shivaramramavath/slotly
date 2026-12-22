@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   applyBlueprintOps,
@@ -20,6 +21,7 @@ import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/domain
 import {
   BLUEPRINT_TOKENS,
   type BlueprintOpLogEntry,
+  type IBlueprintCache,
   type IBlueprintRepository,
 } from '../domain/ports.js';
 import { BlueprintAssistService } from './blueprint-assist.service.js';
@@ -34,6 +36,7 @@ export class BlueprintService implements IBlueprintInitializer {
     @Inject(CORE_TOKENS.ID_GEN) private readonly idGen: IIdGenerator,
     @Inject(CORE_TOKENS.CLOCK) private readonly clock: IClock,
     @Inject(BlueprintAssistService) private readonly assist: BlueprintAssistService,
+    @Optional() @Inject(BLUEPRINT_TOKENS.BLUEPRINT_CACHE) private readonly bpCache?: IBlueprintCache,
   ) {}
 
   private enqueuePerBlueprint<T>(blueprintId: string, task: () => Promise<T>): Promise<T> {
@@ -166,6 +169,9 @@ export class BlueprintService implements IBlueprintInitializer {
         undoStacks,
         redoStacks,
       );
+      await this.bpCache
+        ?.updateHotCopy(institutionId, blueprintId, meta.rev, applied.state, applied.touchedNodeIds)
+        .catch(() => undefined);
 
       return {
         rev: applied.state.rev,
@@ -216,6 +222,9 @@ export class BlueprintService implements IBlueprintInitializer {
         undoStacks,
         redoStacks,
       );
+      await this.bpCache
+        ?.updateHotCopy(institutionId, blueprintId, meta.rev, applied.state, applied.touchedNodeIds)
+        .catch(() => undefined);
       return { rev: applied.state.rev, state: applied.state, touchedNodeIds: applied.touchedNodeIds };
     });
   }

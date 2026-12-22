@@ -210,9 +210,16 @@ export class BlueprintGateway
         actorId: principal.userId,
         state: result.state,
       });
+      client.to(`bp:${body.blueprintId}`).emit('bp:patch', {
+        blueprintId: body.blueprintId,
+        rev: result.rev,
+        changedNodeIds: result.touchedNodeIds,
+        ops: body.ops,
+        actorId: principal.userId,
+      });
 
       this.scheduleValidationPush(principal.institutionId, body.blueprintId);
-      return { ok: true, rev: result.rev, state: result.state };
+      return { ok: true, rev: result.rev, state: result.state, touchedNodeIds: result.touchedNodeIds };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error';
       const isStale = msg.includes('Stale blueprint revision');

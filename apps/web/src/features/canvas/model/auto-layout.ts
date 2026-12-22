@@ -1,0 +1,79 @@
+import { LEVEL_ORDER, type HierarchyLevelKey } from '@slotly/ops';
+import type { CanvasGraphEdge, CanvasGraphNode } from '../api/canvas.api';
+
+const ROW_HEIGHT = 138;
+const COL_WIDTH = 250;
+
+export function computeTidyTreePositions(
+  nodes: readonly CanvasGraphNode[],
+): Record<string, { x: number; y: number }> {
+  const byParent = new Map<string | null, CanvasGraphNode[]>();
+  for (const n of nodes) {
+    const arr = byParent.get(n.parentId) ?? [];
+    arr.push(n);
+    byParent.set(n.parentId, arr);
+  }
+
+  const positions: Record<string, { x: number; y: number }> = {};
+  const levelRow = new Map<HierarchyLevelKey, number>();
+  LEVEL_ORDER.forEach((lvl, idx) => levelRow.set(lvl, idx));
+
+  let leafX = 60;
+
+  function place(node: CanvasGraphNode): number {
+    const children = byParent.get(node.id) ?? [];
+    const y = (levelRow.get(node.level) ?? 0) * ROW_HEIGHT + 28;
+    if (children.length === 0) {
+      const x = leafX;
+      leafX += COL_WIDTH;
+      positions[node.id] = { x, y };
+      return x;
+    }
+    const childXs = children.map((c) => place(c));
+    const avgX = Math.round((childXs[0]! + childXs[childXs.length - 1]!) / 2);
+    positions[node.id] = { x: avgX, y };
+    return avgX;
+  }
+
+  const roots = byParent.get(null) ?? nodes.filter((n) => n.id === 'inst');
+  for (const root of roots) {
+    place(root);
+  }
+  return positions;
+}
+
+export function filterCollapsedSubtrees(
+  nodes: readonly CanvasGraphNode[],
+  edges: readonly CanvasGraphEdge[],
+  collapsedIds: ReadonlySet<string>,
+): { visibleNodes: CanvasGraphNode[]; visibleEdges: CanvasGraphEdge[] } {
+  if (collapsedIds.size === 0) {
+    return { visibleNodes: [...nodes], visibleEdges: [...edges] };
+  }
+
+  const byParent = new Map<string, string[]>();
+  for (const n of nodes) {
+    if (n.parentId) {
+      const list = byParent.get(n.parentId) ?? [];
+      list.push(n.id);
+      byParent.set(n.parentId, list);
+    }
+  }
+
+  const hidden = new Set<string>();
+  const stack = [...collapsedIds];
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
+    for (const childId of byParent.get(cur) ?? []) {
+      if (!hidden.has(childId)) {
+        hidden.add(childId);
+        stack.push(childId);
+      }
+    }
+  }
+
+  return {
+    visibleNodes: nodes.filter((n) => !hidden.has(n.id)),
+    visibleEdges: edges.filter((e) => !hidden.has(e.source) && !hidden.has(e.target)),
+  };
+}

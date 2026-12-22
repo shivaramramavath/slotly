@@ -9,22 +9,76 @@ import {
   Post,
   Put,
   Query,
+  Req,
+  Res,
 } from '@nestjs/common';
 import { SubmitBlueprintOpsSchema, type SubmitBlueprintOpsInput } from '@slotly/contracts';
+import type { Request, Response } from 'express';
 import { ZodValidationPipe } from '../../../shared/presentation/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import { CurrentPrincipal, RequireRole } from '../../auth/presentation/decorators.js';
+import { BlueprintGraphService } from '../application/blueprint-graph.service.js';
 import { BlueprintService } from '../application/blueprint.service.js';
+import { BlueprintCacheService } from '../infrastructure/blueprint-cache.service.js';
 
 @Controller('blueprints')
 export class BlueprintController {
-  constructor(@Inject(BlueprintService) private readonly blueprint: BlueprintService) {}
+  constructor(
+    @Inject(BlueprintService) private readonly blueprint: BlueprintService,
+    @Inject(BlueprintGraphService) private readonly graph: BlueprintGraphService,
+    @Inject(BlueprintCacheService) private readonly bpCache: BlueprintCacheService,
+  ) {}
 
   private requireInst(principal: AuthPrincipal): string {
     if (!principal.institutionId) {
       throw new ForbiddenException({ code: 'TENANT_FORBIDDEN', message: 'No active institution' });
     }
     return principal.institutionId;
+  }
+
+  @RequireRole('DESIGNER')
+  @Get(':id/graph')
+  async getGraph(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const graph = await this.graph.getCanvasGraph(this.requireInst(principal), id);
+    res.setHeader('ETag', graph.etag);
+    const ifNoneMatch = req.headers['if-none-match'];
+    if (ifNoneMatch && ifNoneMatch === graph.etag) {
+      res.status(304);
+      return;
+    }
+    return graph;
+  }
+
+  @RequireRole('DESIGNER')
+  @Get(':id/nodes/:nodeId')
+  getNodeDetail(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Param('nodeId') nodeId: string,
+  ) {
+    return this.graph.getNodeDetail(this.requireInst(principal), id, nodeId);
+  }
+
+  @RequireRole('DESIGNER')
+  @Get(':id/search')
+  searchNodes(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Query('q') q = '',
+    @Query('level') level?: string,
+  ) {
+    return this.graph.searchNodes(this.requireInst(principal), id, q, level);
+  }
+
+  @RequireRole('DESIGNER')
+  @Get(':id/cache-metrics')
+  getCacheMetrics() {
+    return this.bpCache.metrics;
   }
 
   @RequireRole('DESIGNER')

@@ -1,0 +1,131 @@
+'use client';
+
+import * as React from 'react';
+import {
+  Hand,
+  LayoutGrid,
+  Maximize2,
+  MoreHorizontal,
+  MousePointer2,
+  Redo2,
+  Scan,
+  Search,
+  Undo2,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+
+export function BottomToolbar({
+  mode,
+  zoomPercent,
+  onModeChange,
+  onUndo,
+  onRedo,
+  onSearchOpen,
+  onZoomOut,
+  onZoomIn,
+  onFitView,
+  onAutoLayout,
+  onFullscreen,
+  onResetLayout,
+}: {
+  mode: 'select' | 'pan';
+  zoomPercent: number;
+  onModeChange: (m: 'select' | 'pan') => void;
+  onUndo: () => void;
+  onRedo: () => void;
+  onSearchOpen: () => void;
+  onZoomOut: () => void;
+  onZoomIn: () => void;
+  onFitView: () => void;
+  onAutoLayout: () => void;
+  onFullscreen: () => void;
+  onResetLayout: () => void;
+}) {
+  const [menuOpen, setMenuOpen] = React.useState(false);
+
+  return (
+    <div
+      role="toolbar"
+      aria-label="Canvas controls"
+      className="relative flex items-center gap-1 rounded-xl border border-white/15 bg-zinc-950/95 px-2 py-1.5 text-xs text-zinc-300 shadow-2xl backdrop-blur"
+    >
+      <button type="button" title="Undo (Ctrl+Z)" onClick={onUndo} className="rounded p-1.5 hover:bg-white/10">
+        <Undo2 className="h-3.5 w-3.5" />
+      </button>
+      <button type="button" title="Redo (Ctrl+Y)" onClick={onRedo} className="rounded p-1.5 hover:bg-white/10">
+        <Redo2 className="h-3.5 w-3.5" />
+      </button>
+
+      <span className="mx-1 h-4 w-px bg-white/10" />
+
+      <button
+        type="button"
+        title="Select"
+        onClick={() => onModeChange('select')}
+        className={`rounded p-1.5 ${mode === 'select' ? 'bg-white/15 text-white' : 'hover:bg-white/10'}`}
+      >
+        <MousePointer2 className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        title="Pan"
+        onClick={() => onModeChange('pan')}
+        className={`rounded p-1.5 ${mode === 'pan' ? 'bg-white/15 text-white' : 'hover:bg-white/10'}`}
+      >
+        <Hand className="h-3.5 w-3.5" />
+      </button>
+      <button type="button" title="Search nodes (/)" onClick={onSearchOpen} className="rounded p-1.5 hover:bg-white/10">
+        <Search className="h-3.5 w-3.5" />
+      </button>
+
+      <span className="mx-1 h-4 w-px bg-white/10" />
+
+      <button type="button" title="Zoom out" onClick={onZoomOut} className="rounded p-1.5 hover:bg-white/10">
+        <ZoomOut className="h-3.5 w-3.5" />
+      </button>
+      <span className="min-w-[42px] text-center font-mono text-[11px] text-zinc-200">
+        {zoomPercent}%
+      </span>
+      <button type="button" title="Zoom in" onClick={onZoomIn} className="rounded p-1.5 hover:bg-white/10">
+        <ZoomIn className="h-3.5 w-3.5" />
+      </button>
+
+      <span className="mx-1 h-4 w-px bg-white/10" />
+
+      <button type="button" title="Fit view" onClick={onFitView} className="rounded p-1.5 hover:bg-white/10">
+        <Scan className="h-3.5 w-3.5" />
+      </button>
+      <button type="button" title="Auto layout" onClick={onAutoLayout} className="rounded p-1.5 hover:bg-white/10">
+        <LayoutGrid className="h-3.5 w-3.5" />
+      </button>
+      <button type="button" title="Fullscreen" onClick={onFullscreen} className="rounded p-1.5 hover:bg-white/10">
+        <Maximize2 className="h-3.5 w-3.5" />
+      </button>
+
+      <button
+        type="button"
+        title="More options"
+        onClick={() => setMenuOpen((o) => !o)}
+        className="rounded p-1.5 hover:bg-white/10"
+      >
+        <MoreHorizontal className="h-3.5 w-3.5" />
+      </button>
+
+      {menuOpen ? (
+        <div className="absolute bottom-12 right-0 w-44 rounded-lg border border-white/15 bg-zinc-950 p-1 shadow-xl">
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              onResetLayout();
+            }}
+            className="w-full rounded px-2.5 py-1.5 text-left text-xs text-zinc-300 hover:bg-white/10"
+          >
+            Reset auto layout
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

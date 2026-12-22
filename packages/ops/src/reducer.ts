@@ -23,6 +23,7 @@ export function createEmptyBlueprintState(): BlueprintDocumentState {
       term: 'Autumn 2026',
     },
     sections: [],
+    hierarchyNodes: [],
     curriculumSource: 'existing',
     subjects: [],
     missingRequiredSubjects: [],
@@ -370,6 +371,150 @@ export function applyBlueprintOps(
         }
         state.layoutPositions[op.nodeId] = { x: op.x, y: op.y };
         touched.add(op.nodeId);
+        break;
+      }
+      case 'addHierarchyNode': {
+        const nodes = (state.hierarchyNodes ??= []);
+        if (!nodes.some((n) => n.id === op.nodeId)) {
+          nodes.push({
+            id: op.nodeId,
+            level: op.level,
+            label: op.label,
+            parentId: op.parentId,
+            ...(op.strength !== undefined ? { strength: op.strength } : {}),
+          });
+          if (op.level === 'section' && !state.sections.some((s) => s.sectionId === op.nodeId)) {
+            state.sections.push({
+              sectionId: op.nodeId,
+              name: op.label,
+              strength: op.strength ?? 60,
+              fixedRoomId: null,
+              batches: [],
+            });
+          }
+          inverseOps.unshift({ ...invMeta, type: 'removeHierarchyNode', nodeId: op.nodeId });
+          touched.add(op.nodeId);
+          touched.add(op.parentId);
+        }
+        break;
+      }
+      case 'renameHierarchyNode': {
+        const nodes = (state.hierarchyNodes ??= []);
+        const node = nodes.find((n) => n.id === op.nodeId);
+        if (node) {
+          inverseOps.unshift({
+            ...invMeta,
+            type: 'renameHierarchyNode',
+            nodeId: node.id,
+            label: node.label,
+          });
+          node.label = op.label;
+          if (node.level === 'section') {
+            const sec = state.sections.find((s) => s.sectionId === op.nodeId);
+            if (sec) sec.name = op.label;
+          }
+          touched.add(node.id);
+        } else {
+          const sec = state.sections.find((s) => s.sectionId === op.nodeId);
+          if (sec) {
+            inverseOps.unshift({
+              ...invMeta,
+              type: 'renameHierarchyNode',
+              nodeId: sec.sectionId,
+              label: sec.name,
+            });
+            sec.name = op.label;
+            touched.add(sec.sectionId);
+          }
+        }
+        break;
+      }
+      case 'moveHierarchyNode': {
+        const nodes = (state.hierarchyNodes ??= []);
+        const node = nodes.find((n) => n.id === op.nodeId);
+        if (node && node.parentId) {
+          inverseOps.unshift({
+            ...invMeta,
+            type: 'moveHierarchyNode',
+            nodeId: node.id,
+            newParentId: node.parentId,
+          });
+          touched.add(node.parentId);
+          node.parentId = op.newParentId;
+          touched.add(node.id);
+          touched.add(op.newParentId);
+        }
+        break;
+      }
+      case 'duplicateHierarchyNode': {
+        const nodes = (state.hierarchyNodes ??= []);
+        const src = nodes.find((n) => n.id === op.sourceNodeId);
+        if (src && !nodes.some((n) => n.id === op.newNodeId)) {
+          nodes.push({
+            id: op.newNodeId,
+            level: src.level,
+            label: op.newLabel,
+            parentId: src.parentId,
+            ...(src.strength !== undefined ? { strength: src.strength } : {}),
+          });
+          if (src.level === 'section') {
+            const srcSec = state.sections.find((s) => s.sectionId === src.id);
+            state.sections.push({
+              sectionId: op.newNodeId,
+              name: op.newLabel,
+              strength: srcSec?.strength ?? src.strength ?? 60,
+              fixedRoomId: srcSec?.fixedRoomId ?? null,
+              batches: [],
+            });
+          }
+          inverseOps.unshift({ ...invMeta, type: 'removeHierarchyNode', nodeId: op.newNodeId });
+          touched.add(op.newNodeId);
+        } else {
+          const srcSec = state.sections.find((s) => s.sectionId === op.sourceNodeId);
+          if (srcSec && !state.sections.some((s) => s.sectionId === op.newNodeId)) {
+            state.sections.push({
+              sectionId: op.newNodeId,
+              name: op.newLabel,
+              strength: srcSec.strength,
+              fixedRoomId: srcSec.fixedRoomId,
+              batches: [],
+            });
+            inverseOps.unshift({ ...invMeta, type: 'removeSection', sectionId: op.newNodeId });
+            touched.add(op.newNodeId);
+          }
+        }
+        break;
+      }
+      case 'removeHierarchyNode': {
+        const nodes = (state.hierarchyNodes ??= []);
+        const toRemove = new Set<string>([op.nodeId]);
+        let added = true;
+        while (added) {
+          added = false;
+          for (const n of nodes) {
+            if (n.parentId && toRemove.has(n.parentId) && !toRemove.has(n.id)) {
+              toRemove.add(n.id);
+              added = true;
+            }
+          }
+        }
+        const removedNodes = nodes.filter((n) => toRemove.has(n.id));
+        state.hierarchyNodes = nodes.filter((n) => !toRemove.has(n.id));
+        state.sections = state.sections.filter((s) => !toRemove.has(s.sectionId));
+        for (const rn of removedNodes) {
+          if (rn.parentId) {
+            inverseOps.unshift({
+              ...invMeta,
+              type: 'addHierarchyNode',
+              nodeId: rn.id,
+              level: rn.level as 'department' | 'program' | 'year' | 'semester' | 'section' | 'batch',
+              label: rn.label,
+              parentId: rn.parentId,
+              strength: rn.strength,
+            });
+          }
+          touched.add(rn.id);
+        }
         break;
       }
     }

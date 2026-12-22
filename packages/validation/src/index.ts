@@ -4,6 +4,7 @@ export * from './types.js';
 export * from './blueprint-rules.js';
 export * from './candidate-rules.js';
 export * from './engine.js';
+export * from './node-status.js';
 
 export const SeveritySchema = z.enum(['BLOCKING', 'WARNING', 'INFO']);
 export type Severity = z.infer<typeof SeveritySchema>;

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { BlueprintHierarchyNode } from './hierarchy.js';
 
 export const CURRENT_OP_SCHEMA_VERSION = 1;
 
@@ -127,6 +128,34 @@ export const BlueprintOpSchema = z.discriminatedUnion('type', [
     x: z.number(),
     y: z.number(),
   }),
+  OpMetaSchema.extend({
+    type: z.literal('addHierarchyNode'),
+    nodeId: z.string().min(1),
+    level: z.enum(['department', 'program', 'year', 'semester', 'section', 'batch']),
+    label: z.string().trim().min(1).max(120),
+    parentId: z.string().min(1),
+    strength: z.number().int().positive().max(1000).optional(),
+  }),
+  OpMetaSchema.extend({
+    type: z.literal('renameHierarchyNode'),
+    nodeId: z.string().min(1),
+    label: z.string().trim().min(1).max(120),
+  }),
+  OpMetaSchema.extend({
+    type: z.literal('moveHierarchyNode'),
+    nodeId: z.string().min(1),
+    newParentId: z.string().min(1),
+  }),
+  OpMetaSchema.extend({
+    type: z.literal('duplicateHierarchyNode'),
+    sourceNodeId: z.string().min(1),
+    newNodeId: z.string().min(1),
+    newLabel: z.string().trim().min(1).max(120),
+  }),
+  OpMetaSchema.extend({
+    type: z.literal('removeHierarchyNode'),
+    nodeId: z.string().min(1),
+  }),
 ]);
 
 export type BlueprintOp = z.infer<typeof BlueprintOpSchema>;
@@ -167,6 +196,7 @@ export interface BlueprintDocumentState {
     term: string;
   };
   sections: BlueprintSection[];
+  hierarchyNodes?: BlueprintHierarchyNode[];
   curriculumSource: 'existing' | 'past_term' | 'new';
   subjects: BlueprintSubjectEntry[];
   missingRequiredSubjects: string[];

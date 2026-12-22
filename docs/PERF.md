@@ -14,3 +14,9 @@
   - Reads / health / auth checks: p95 `< 300 ms`
   - Timetable generation (150 sections): `< 15,000 ms` (measured `884.0 ms`)
   - MongoDB indexes: Every tenant-scoped index is prefixed with `institutionId` to keep tenant queries index-backed.
+
+
+## Blueprint Canvas & Caching Targets
+- **Cached Graph Read (`GET /blueprints/:id/graph`)**: Serves from `BlueprintCacheService` with ETag (`"bp-<id>-rev-<rev>"` -> `304 Not Modified`) avoiding Mongo reads on cache hits.
+- **Single-Flight Protection**: Concurrent requests for a stale revision share one graph recomputation (`singleFlightSaved` metric).
+- **Socket Node Patches (`bp:patch`)**: Broadcasts `{ blueprintId, rev, changedNodeIds, ops }` over `/blueprint` so peer browsers update without full reloads.

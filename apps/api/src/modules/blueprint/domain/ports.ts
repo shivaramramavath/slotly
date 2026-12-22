@@ -3,7 +3,36 @@ import type { BlueprintValidationReport } from '@slotly/validation';
 
 export const BLUEPRINT_TOKENS = {
   BLUEPRINT_REPO: Symbol('BLUEPRINT_REPO'),
+  BLUEPRINT_CACHE: Symbol('BLUEPRINT_CACHE'),
 } as const;
+
+export interface IBlueprintCache {
+  readonly metrics: {
+    hits: number;
+    misses: number;
+    casRejections: number;
+    singleFlightSaved: number;
+    recomputes: number;
+    negativeHits: number;
+  };
+  getOrRebuildHotState(
+    institutionId: string,
+    blueprintId: string,
+  ): Promise<BlueprintDocumentState | null>;
+  updateHotCopy(
+    institutionId: string,
+    blueprintId: string,
+    expectedRev: number,
+    nextState: BlueprintDocumentState,
+    changedNodeIds?: readonly string[],
+  ): Promise<void>;
+  getOrComputeGraph<T extends { rev: number }>(
+    institutionId: string,
+    blueprintId: string,
+    expectedRev: number,
+    compute: () => Promise<T>,
+  ): Promise<T>;
+}
 
 export interface BlueprintMetaEntity {
   _id: string;

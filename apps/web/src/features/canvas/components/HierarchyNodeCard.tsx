@@ -1,0 +1,224 @@
+'use client';
+
+import * as React from 'react';
+import { Handle, Position, type NodeProps } from '@xyflow/react';
+import type { HierarchyLevelKey } from '@slotly/ops';
+import { AlertTriangle, ChevronDown, ChevronRight, Copy, Plus, Trash2 } from 'lucide-react';
+
+export interface HierarchyNodeData {
+  id: string;
+  level: HierarchyLevelKey;
+  label: string;
+  summary: string;
+  status: 'complete' | 'attention' | 'blocked';
+  progress: number | null;
+  blockingCount: number;
+  warningCount: number;
+  childCount: number;
+  optional: boolean;
+  collapsed?: boolean;
+  ghost?: boolean;
+  readOnly?: boolean;
+  dropHighlight?: 'valid' | 'invalid' | null;
+  onAddChild?: (parentId: string, level: HierarchyLevelKey) => void;
+  onDuplicate?: (nodeId: string) => void;
+  onToggleCollapse?: (nodeId: string) => void;
+  onDelete?: (nodeId: string) => void;
+  onRename?: (nodeId: string, nextLabel: string) => void;
+}
+
+const STATUS_DOT: Record<HierarchyNodeData['status'], { dot: string; label: string }> = {
+  complete: { dot: 'bg-emerald-400', label: 'Complete' },
+  attention: { dot: 'bg-amber-400', label: 'Attention' },
+  blocked: { dot: 'bg-red-400', label: 'Blocked' },
+};
+
+export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
+  data,
+  selected,
+}: NodeProps) {
+  const d = data as unknown as HierarchyNodeData;
+  const [editing, setEditing] = React.useState(false);
+  const [draftLabel, setDraftLabel] = React.useState(d.label);
+
+  React.useEffect(() => {
+    setDraftLabel(d.label);
+  }, [d.label]);
+
+  const statusMeta = STATUS_DOT[d.status];
+  const isRoot = d.id === 'inst';
+  const issueTotal = d.blockingCount + d.warningCount;
+
+  return (
+    <div
+      className="relative"
+      aria-label={`${d.level} ${d.label}, ${statusMeta.label}`}
+      onDoubleClick={() => {
+        if (!d.readOnly && !isRoot) setEditing(true);
+      }}
+    >
+      {selected && !d.ghost && !d.readOnly ? (
+        <div
+          role="toolbar"
+          aria-label="Node actions"
+          className="absolute -top-10 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-lg border border-white/15 bg-zinc-950 px-1.5 py-1 shadow-xl"
+        >
+          <button
+            type="button"
+            title="Add child"
+            onClick={(e) => {
+              e.stopPropagation();
+              d.onAddChild?.(d.id, d.level);
+            }}
+            className="rounded p-1 text-zinc-300 hover:bg-white/10 hover:text-white"
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </button>
+          {!isRoot ? (
+            <button
+              type="button"
+              title="Duplicate"
+              onClick={(e) => {
+                e.stopPropagation();
+                d.onDuplicate?.(d.id);
+              }}
+              className="rounded p-1 text-zinc-300 hover:bg-white/10 hover:text-white"
+            >
+              <Copy className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+          {d.childCount > 0 ? (
+            <button
+              type="button"
+              title={d.collapsed ? 'Expand branch' : 'Collapse branch'}
+              onClick={(e) => {
+                e.stopPropagation();
+                d.onToggleCollapse?.(d.id);
+              }}
+              className="rounded p-1 text-zinc-300 hover:bg-white/10 hover:text-white"
+            >
+              {d.collapsed ? (
+                <ChevronRight className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
+          ) : null}
+          {!isRoot ? (
+            <button
+              type="button"
+              title="Delete"
+              onClick={(e) => {
+                e.stopPropagation();
+                d.onDelete?.(d.id);
+              }}
+              className="rounded p-1 text-red-400 hover:bg-red-500/15"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-0 !bg-zinc-600" />
+
+      <div
+        className={`w-56 rounded-xl px-3.5 py-2.5 shadow-lg transition ${
+          d.ghost
+            ? 'border border-dashed border-yellow-400/70 bg-yellow-400/10'
+            : d.dropHighlight === 'valid'
+              ? 'border-2 border-emerald-400 bg-emerald-500/10'
+              : d.dropHighlight === 'invalid'
+                ? 'border-2 border-red-400 bg-red-500/10'
+                : selected
+                  ? 'border-2 border-yellow-400 bg-[#121216] ring-2 ring-yellow-400/20'
+                  : d.optional
+                    ? 'border border-dashed border-white/20 bg-[#111114] hover:border-white/35'
+                    : 'border border-white/15 bg-[#111114] hover:border-white/35'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+            {d.level}
+          </span>
+          <div className="flex items-center gap-1.5">
+            {issueTotal > 0 ? (
+              <span
+                className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                  d.blockingCount > 0
+                    ? 'bg-red-500/15 text-red-400'
+                    : 'bg-amber-500/15 text-amber-400'
+                }`}
+              >
+                <AlertTriangle className="h-2.5 w-2.5" />
+                {issueTotal}
+              </span>
+            ) : null}
+            <span
+              className={`h-2 w-2 rounded-full ${statusMeta.dot}`}
+              title={statusMeta.label}
+            />
+          </div>
+        </div>
+
+        {editing ? (
+          <input
+            autoFocus
+            value={draftLabel}
+            onChange={(e) => setDraftLabel(e.target.value)}
+            onBlur={() => {
+              setEditing(false);
+              if (draftLabel.trim() && draftLabel.trim() !== d.label) {
+                d.onRename?.(d.id, draftLabel.trim());
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                setEditing(false);
+                if (draftLabel.trim() && draftLabel.trim() !== d.label) {
+                  d.onRename?.(d.id, draftLabel.trim());
+                }
+              } else if (e.key === 'Escape') {
+                setEditing(false);
+                setDraftLabel(d.label);
+              }
+            }}
+            className="mt-1 w-full rounded border border-yellow-400/60 bg-zinc-950 px-1.5 py-0.5 text-sm font-medium text-zinc-100 focus:outline-none"
+          />
+        ) : (
+          <div className="mt-0.5 truncate text-sm font-semibold text-zinc-100">{d.label}</div>
+        )}
+
+        <div className="mt-0.5 truncate text-[11px] text-zinc-400">{d.summary}</div>
+
+        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-zinc-800">
+          <div
+            className={`h-full transition-all ${
+              d.status === 'blocked'
+                ? 'bg-red-400'
+                : d.status === 'attention'
+                  ? 'bg-amber-400'
+                  : 'bg-emerald-400'
+            }`}
+            style={{ width: `${d.progress ?? 0}%` }}
+          />
+        </div>
+      </div>
+
+      {d.collapsed && d.childCount > 0 ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            d.onToggleCollapse?.(d.id);
+          }}
+          className="mt-1.5 flex w-full items-center justify-center rounded-full border border-white/15 bg-zinc-900 px-2.5 py-0.5 font-mono text-[10px] text-zinc-300 hover:border-yellow-400/60 hover:text-white"
+        >
+          +{d.childCount} children
+        </button>
+      ) : null}
+
+      <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-0 !bg-zinc-600" />
+    </div>
+  );
+});
