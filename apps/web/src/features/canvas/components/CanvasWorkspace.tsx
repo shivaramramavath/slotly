@@ -34,6 +34,8 @@ import {
   saveCanvasAsTemplate,
   saveCanvasLayout,
   validateCanvasBlueprint,
+  type CanvasGraphEdge,
+  type CanvasGraphNode,
   type CanvasGraphResponse,
 } from '../api/canvas.api';
 import { computeTidyTreePositions, filterCollapsedSubtrees } from '../model/auto-layout';
@@ -270,15 +272,24 @@ function CanvasWorkspaceInner() {
     }
   }, []);
 
-  const { derivedNodes, rfEdges } = React.useMemo(() => {
-    if (!graph) return { derivedNodes: [] as Node[], rfEdges: [] as Edge[] };
-    const { visibleNodes, visibleEdges } = filterCollapsedSubtrees(
-      graph.nodes,
-      graph.edges,
-      collapsedIds,
-    );
-    const fallbackPos = computeTidyTreePositions(visibleNodes);
+  const { visibleNodes, visibleEdges, fallbackPos } = React.useMemo(() => {
+    if (!graph) {
+      return {
+        visibleNodes: [] as CanvasGraphNode[],
+        visibleEdges: [] as CanvasGraphEdge[],
+        fallbackPos: {} as Record<string, { x: number; y: number }>,
+      };
+    }
+    const filtered = filterCollapsedSubtrees(graph.nodes, graph.edges, collapsedIds);
+    return {
+      visibleNodes: filtered.visibleNodes,
+      visibleEdges: filtered.visibleEdges,
+      fallbackPos: computeTidyTreePositions(filtered.visibleNodes),
+    };
+  }, [graph, collapsedIds]);
 
+  const derivedNodes = React.useMemo(() => {
+    if (!graph) return [] as Node[];
     const nodes: Node[] = visibleNodes.map((n) => ({
       id: n.id,
       type: 'hierarchyNode',
@@ -325,6 +336,25 @@ function CanvasWorkspaceInner() {
       });
     }
 
+    return nodes;
+  }, [
+    graph,
+    visibleNodes,
+    fallbackPos,
+    collapsedIds,
+    selectedNodeId,
+    draggingLevel,
+    store.proposal,
+    store.previewEnabled,
+    handleAddChild,
+    handleDuplicate,
+    handleToggleCollapse,
+    handleDelete,
+    handleRename,
+  ]);
+
+  const rfEdges = React.useMemo(() => {
+    if (!graph) return [] as Edge[];
     const nodeById = new Map(visibleNodes.map((n) => [n.id, n]));
     const selectedPathIds = computeSelectedPathEdgeIds(visibleEdges, visibleNodes, selectedNodeId);
     const livePosMap = new Map(rfNodesState.map((n) => [n.id, n.position]));
@@ -410,23 +440,19 @@ function CanvasWorkspaceInner() {
       });
     }
 
-    return { derivedNodes: nodes, rfEdges: edges };
+    return edges;
   }, [
     graph,
-    collapsedIds,
+    visibleNodes,
+    visibleEdges,
+    fallbackPos,
     selectedNodeId,
-    draggingLevel,
     edgeMode,
     zoomPercent,
     rfNodesState,
     store.proposal,
     store.previewEnabled,
-    handleAddChild,
     handleAddNode,
-    handleDuplicate,
-    handleToggleCollapse,
-    handleDelete,
-    handleRename,
   ]);
 
   React.useEffect(() => {
