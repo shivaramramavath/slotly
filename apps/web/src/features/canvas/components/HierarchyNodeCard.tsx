@@ -51,8 +51,10 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
 
   return (
     <div
-      className="relative"
-      aria-label={`${d.level} ${d.label}, ${statusMeta.label}`}
+      className="group/node relative"
+      aria-label={`${d.level} ${d.label}, ${statusMeta.label}${
+        d.childCount > 0 ? `, ${d.childCount} children` : ''
+      }`}
       onDoubleClick={() => {
         if (!d.readOnly && !isRoot) setEditing(true);
       }}
@@ -120,7 +122,17 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
         </div>
       ) : null}
 
-      <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-0 !bg-zinc-600" />
+      {!d.readOnly ? (
+        <Handle
+          type="target"
+          position={Position.Top}
+          tabIndex={0}
+          aria-label={`Incoming connection for ${d.label}`}
+          className={`!h-2.5 !w-2.5 !rounded-full !border-2 !border-[var(--edge-handle-border)] !bg-[var(--edge-handle-bg)] transition-opacity before:absolute before:-inset-2 before:content-[''] focus:!border-[var(--edge-handle-active)] focus:!opacity-100 ${
+            selected ? '!opacity-100' : '!opacity-0 group-hover/node:!opacity-100'
+          }`}
+        />
+      ) : null}
 
       <div
         className={`w-56 select-none rounded-xl px-3.5 py-2.5 shadow-lg transition ${
@@ -220,7 +232,17 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
         </button>
       ) : null}
 
-      <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-0 !bg-zinc-600" />
+      {!d.readOnly ? (
+        <Handle
+          type="source"
+          position={Position.Bottom}
+          tabIndex={0}
+          aria-label={`Outgoing connection from ${d.label}`}
+          className={`!h-2.5 !w-2.5 !rounded-full !border-2 !border-[var(--edge-handle-border)] !bg-[var(--edge-handle-bg)] transition-opacity before:absolute before:-inset-2 before:content-[''] focus:!border-[var(--edge-handle-active)] focus:!opacity-100 ${
+            selected ? '!opacity-100' : '!opacity-0 group-hover/node:!opacity-100'
+          }`}
+        />
+      ) : null}
     </div>
   );
 });

@@ -15,8 +15,15 @@ export function computeTidyTreePositions(
   }
 
   const positions: Record<string, { x: number; y: number }> = {};
+  const presentLevels = new Set(nodes.map((n) => n.level));
   const levelRow = new Map<HierarchyLevelKey, number>();
-  LEVEL_ORDER.forEach((lvl, idx) => levelRow.set(lvl, idx));
+  let activeRow = 0;
+  for (const lvl of LEVEL_ORDER) {
+    if (presentLevels.has(lvl)) {
+      levelRow.set(lvl, activeRow);
+      activeRow += 1;
+    }
+  }
 
   let leafX = 60;
 

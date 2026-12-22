@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import {
+  Check,
   Hand,
   LayoutGrid,
   Lock,
@@ -16,13 +17,16 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import type { EdgeStyleMode } from '../model/edge-path';
 
 export function BottomToolbar({
   mode,
   lockRows,
+  edgeMode,
   zoomPercent,
   onModeChange,
   onToggleLockRows,
+  onEdgeModeChange,
   onUndo,
   onRedo,
   onSearchOpen,
@@ -35,9 +39,11 @@ export function BottomToolbar({
 }: {
   mode: 'select' | 'pan';
   lockRows: boolean;
+  edgeMode: EdgeStyleMode;
   zoomPercent: number;
   onModeChange: (m: 'select' | 'pan') => void;
   onToggleLockRows: () => void;
+  onEdgeModeChange: (m: EdgeStyleMode) => void;
   onUndo: () => void;
   onRedo: () => void;
   onSearchOpen: () => void;
@@ -128,7 +134,31 @@ export function BottomToolbar({
       </button>
 
       {menuOpen ? (
-        <div className="absolute bottom-12 right-0 w-44 rounded-lg border border-white/15 bg-zinc-950 p-1 shadow-xl">
+        <div className="absolute bottom-12 right-0 w-48 rounded-lg border border-white/15 bg-zinc-950 p-1 shadow-xl">
+          <div className="px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+            Edge style
+          </div>
+          {(
+            [
+              { id: 'rounded-tree', label: 'Rounded tree' },
+              { id: 'straight', label: 'Straight' },
+              { id: 'curved', label: 'Curved' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => {
+                onEdgeModeChange(opt.id);
+                setMenuOpen(false);
+              }}
+              className="flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs text-zinc-300 hover:bg-white/10"
+            >
+              <span>{opt.label}</span>
+              {edgeMode === opt.id ? <Check className="h-3.5 w-3.5 text-zinc-100" /> : null}
+            </button>
+          ))}
+          <div className="my-1 h-px bg-white/10" />
           <button
             type="button"
             onClick={() => {

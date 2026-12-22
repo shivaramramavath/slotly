@@ -6,6 +6,44 @@
   color-scheme: dark;
   --bg-page: #09090b;
   --fg-page: #f4f4f5;
+
+  /* Canvas edge tokens */
+  --edge-width: 1.5px;
+  --edge-width-highlight: 2px;
+  --edge-radius: 14px;
+  --edge-dash-optional: 6 4;
+  --edge-dash-skipped: 2 4;
+  --edge-color-required: rgba(228, 228, 231, 0.42);
+  --edge-color-optional: rgba(212, 212, 216, 0.32);
+  --edge-color-skipped: rgba(161, 161, 170, 0.45);
+  --edge-color-highlight: rgba(244, 244, 245, 0.88);
+  --edge-color-dimmed: rgba(161, 161, 170, 0.16);
+  --edge-color-ghost: rgba(161, 161, 170, 0.42);
+  --edge-status-complete: #34d399;
+  --edge-status-attention: #fbbf24;
+  --edge-status-blocked: #f87171;
+  --edge-handle-bg: #18181b;
+  --edge-handle-border: #a1a1aa;
+  --edge-handle-active: #f4f4f5;
+}
+
+@keyframes slotly-edge-flow {
+  from {
+    stroke-dashoffset: 20;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.slotly-edge-animated {
+  animation: slotly-edge-flow 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slotly-edge-animated {
+    animation: none;
+  }
 }
 
 body {

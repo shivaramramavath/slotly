@@ -16,6 +16,12 @@ import {
 import '@xyflow/react/dist/style.css';
 import { canDropUnderParent, type BlueprintDocumentState, type HierarchyLevelKey } from '@slotly/ops';
 import { getFirstValidParent, resolveDropParent } from '../model/drop-rules';
+import {
+  computeSelectedPathEdgeIds,
+  computeSkippedLevels,
+  type EdgeStyleMode,
+} from '../model/edge-path';
+import type { HierarchyEdgeData } from './HierarchyEdge';
 import { useToast } from '@/components/ui/toast';
 import { routes } from '@/config/routes';
 import { apiFetch } from '@/lib/api-client';
@@ -58,6 +64,7 @@ function CanvasWorkspaceInner() {
   const [inspectorTab, setInspectorTab] = React.useState<InspectorTab>('Resources');
   const [toolMode, setToolMode] = React.useState<'select' | 'pan'>('select');
   const [lockRows, setLockRows] = React.useState(false);
+  const [edgeMode, setEdgeMode] = React.useState<EdgeStyleMode>('rounded-tree');
   const [draggingLevel, setDraggingLevel] = React.useState<HierarchyLevelKey | null>(null);
   const [zoomPercent, setZoomPercent] = React.useState(100);
   const [rfNodesState, setRfNodesState] = React.useState<Node[]>([]);
@@ -243,6 +250,26 @@ function CanvasWorkspaceInner() {
     useBlueprintStore.getState().init(store.blueprintId, res.state, res.rev);
   }, [store.blueprintId]);
 
+  React.useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('slotly:canvas-edge-mode');
+      if (saved === 'rounded-tree' || saved === 'straight' || saved === 'curved') {
+        setEdgeMode(saved);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleEdgeModeChange = React.useCallback((next: EdgeStyleMode) => {
+    setEdgeMode(next);
+    try {
+      window.localStorage.setItem('slotly:canvas-edge-mode', next);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const { derivedNodes, rfEdges } = React.useMemo(() => {
     if (!graph) return { derivedNodes: [] as Node[], rfEdges: [] as Edge[] };
     const { visibleNodes, visibleEdges } = filterCollapsedSubtrees(
@@ -298,13 +325,90 @@ function CanvasWorkspaceInner() {
       });
     }
 
-    const edges: Edge[] = visibleEdges.map((e) => ({
-      id: e.id,
-      source: e.source,
-      target: e.target,
-      type: 'hierarchyEdge',
-      data: { optional: e.optional },
-    }));
+    const nodeById = new Map(visibleNodes.map((n) => [n.id, n]));
+    const selectedPathIds = computeSelectedPathEdgeIds(visibleEdges, visibleNodes, selectedNodeId);
+    const livePosMap = new Map(rfNodesState.map((n) => [n.id, n.position]));
+    const getNodePos = (id: string) =>
+      livePosMap.get(id) ?? graph.positions[id] ?? fallbackPos[id] ?? { x: 80, y: 40 };
+
+    // Shared sibling bus Y per parent so sibling branches align horizontally
+    const busYByParent = new Map<string, number>();
+    const childrenByParent = new Map<string, string[]>();
+    for (const e of visibleEdges) {
+      const arr = childrenByParent.get(e.source) ?? [];
+      arr.push(e.target);
+      childrenByParent.set(e.source, arr);
+    }
+    for (const [parentId, childIds] of childrenByParent.entries()) {
+      const parentBottom = getNodePos(parentId).y + 96;
+      const minChildTop = Math.min(...childIds.map((cid) => getNodePos(cid).y));
+      if (minChildTop > parentBottom + 12) {
+        busYByParent.set(parentId, parentBottom + (minChildTop - parentBottom) * 0.5);
+      }
+    }
+
+    const simplified = visibleEdges.length > 60 || zoomPercent < 55;
+
+    const edges: Edge[] = visibleEdges.map((e) => {
+      const parentNode = nodeById.get(e.source);
+      const childNode = nodeById.get(e.target);
+      const skippedLevels =
+        parentNode && childNode
+          ? computeSkippedLevels(parentNode.level, childNode.level, graph.levels).map((l) => ({
+              key: l.key,
+              label: l.label,
+            }))
+          : [];
+      const isSelectedPath = selectedPathIds.has(e.id);
+      const isDimmed = Boolean(selectedNodeId && selectedPathIds.size > 0 && !isSelectedPath);
+
+      return {
+        id: e.id,
+        source: e.source,
+        target: e.target,
+        type: 'hierarchyEdge',
+        data: {
+          optional: e.optional,
+          skippedLevels,
+          childStatus: childNode?.status,
+          parentLabel: parentNode?.label,
+          childLabel: childNode?.label,
+          relationshipText: e.optional
+            ? 'Optional level · inherits scope & defaults'
+            : 'Required · inherits scope & defaults',
+          isSelectedPath,
+          isDimmed,
+          simplified,
+          busY: busYByParent.get(e.source),
+          edgeMode,
+          onOpenAddSkipped: (parentId, levelKey) =>
+            handleAddNode(levelKey as HierarchyLevelKey, parentId),
+        } satisfies HierarchyEdgeData as unknown as Record<string, unknown>,
+      };
+    });
+
+    if (store.proposal && store.previewEnabled) {
+      const anchorId = selectedNodeId ?? 'inst';
+      const anchorNode = nodeById.get(anchorId);
+      store.proposal.ops.forEach((op) => {
+        if (op.type === 'addSection') {
+          edges.push({
+            id: `ghost_edge_${op.sectionId}`,
+            source: anchorId,
+            target: `ghost_${op.sectionId}`,
+            type: 'hierarchyEdge',
+            data: {
+              isGhost: true,
+              optional: false,
+              parentLabel: anchorNode?.label ?? 'Institution',
+              childLabel: op.name,
+              relationshipText: 'AI proposal preview',
+              edgeMode,
+            } satisfies HierarchyEdgeData as unknown as Record<string, unknown>,
+          });
+        }
+      });
+    }
 
     return { derivedNodes: nodes, rfEdges: edges };
   }, [
@@ -312,9 +416,13 @@ function CanvasWorkspaceInner() {
     collapsedIds,
     selectedNodeId,
     draggingLevel,
+    edgeMode,
+    zoomPercent,
+    rfNodesState,
     store.proposal,
     store.previewEnabled,
     handleAddChild,
+    handleAddNode,
     handleDuplicate,
     handleToggleCollapse,
     handleDelete,
@@ -549,6 +657,12 @@ function CanvasWorkspaceInner() {
               setGraph((g) => (g ? { ...g, positions: nextPos } : g));
               void saveCanvasLayout(graph.blueprintId, nextPos).catch(() => undefined);
             }}
+            onConnect={() => {
+              pushToast(
+                'Hierarchy connections are rule-driven. Drag a level from the left panel onto a valid parent.',
+                'warning',
+              );
+            }}
             onDoubleClick={(e) => {
               if ((e.target as HTMLElement).classList.contains('react-flow__pane')) {
                 void rf.fitView({ padding: 0.25, duration: 200 });
@@ -589,9 +703,11 @@ function CanvasWorkspaceInner() {
             <BottomToolbar
               mode={toolMode}
               lockRows={lockRows}
+              edgeMode={edgeMode}
               zoomPercent={zoomPercent}
               onModeChange={setToolMode}
               onToggleLockRows={() => setLockRows((v) => !v)}
+              onEdgeModeChange={handleEdgeModeChange}
               onUndo={() => void handleUndo()}
               onRedo={() => void handleRedo()}
               onSearchOpen={() => setSearchOpen((s) => !s)}
