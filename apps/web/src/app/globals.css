@@ -4,15 +4,13 @@
 
 :root {
   color-scheme: dark;
+  --bg-page: #09090b;
+  --fg-page: #f4f4f5;
 }
 
 body {
-  background-color: #09090b;
-  color: #f4f4f5;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 48px 48px;
+  background-color: var(--bg-page);
+  color: var(--fg-page);
   min-height: 100vh;
 }
 
