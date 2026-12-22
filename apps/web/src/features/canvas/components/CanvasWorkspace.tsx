@@ -475,7 +475,7 @@ function CanvasWorkspaceInner() {
     if (!graph || didInitialFitRef.current || derivedNodes.length === 0) return;
     didInitialFitRef.current = true;
     const id = window.setTimeout(() => {
-      void rf.fitView({ padding: 0.25, duration: 150 });
+      void rf.fitView({ padding: 0.28, duration: 150 });
     }, 30);
     return () => window.clearTimeout(id);
   }, [graph, derivedNodes.length, rf]);

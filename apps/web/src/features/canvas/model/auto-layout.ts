@@ -1,8 +1,8 @@
 import { LEVEL_ORDER, type HierarchyLevelKey } from '@slotly/ops';
 import type { CanvasGraphEdge, CanvasGraphNode } from '../api/canvas.api';
 
-const ROW_HEIGHT = 138;
-const COL_WIDTH = 250;
+const ROW_HEIGHT = 156;
+const COL_WIDTH = 280;
 
 export function computeTidyTreePositions(
   nodes: readonly CanvasGraphNode[],
@@ -12,6 +12,12 @@ export function computeTidyTreePositions(
     const arr = byParent.get(n.parentId) ?? [];
     arr.push(n);
     byParent.set(n.parentId, arr);
+  }
+  for (const arr of byParent.values()) {
+    arr.sort((a, b) => {
+      const levelDiff = LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level);
+      return levelDiff !== 0 ? levelDiff : a.label.localeCompare(b.label);
+    });
   }
 
   const positions: Record<string, { x: number; y: number }> = {};

@@ -63,7 +63,7 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
         <div
           role="toolbar"
           aria-label="Node actions"
-          className="nodrag nopan absolute -top-10 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-lg border border-white/15 bg-zinc-950 px-1.5 py-1 shadow-xl"
+          className="nodrag nopan absolute -top-9 right-0 z-20 flex items-center gap-1 rounded-lg border border-white/15 bg-zinc-950 px-1.5 py-1 shadow-xl"
         >
           <button
             type="button"

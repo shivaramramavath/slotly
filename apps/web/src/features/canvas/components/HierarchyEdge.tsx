@@ -189,7 +189,11 @@ export const HierarchyEdge = React.memo(function HierarchyEdge({
               className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-zinc-950/95 px-2 py-0.5 font-mono text-[10px] text-zinc-400 shadow-md transition hover:border-white/35 hover:text-zinc-100"
             >
               <Plus className="h-2.5 w-2.5" />
-              <span>skips {d.skippedLevels.map((s) => s.label).join(', ')}</span>
+              <span>
+                {d.skippedLevels.length === 1
+                  ? `skips ${d.skippedLevels[0]!.label}`
+                  : `skips ${d.skippedLevels.length} levels`}
+              </span>
             </button>
           </div>
         </EdgeLabelRenderer>

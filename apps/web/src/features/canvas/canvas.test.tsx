@@ -91,8 +91,8 @@ describe('canvas drop rules and formatting', () => {
   });
 
   it('places new child near parent without shifting siblings', () => {
-    const pos = computeNewChildPosition({ x: 200, y: 100 }, [{ x: 200, y: 238 }]);
-    expect(pos).toEqual({ x: 450, y: 238 });
+    const pos = computeNewChildPosition({ x: 200, y: 100 }, [{ x: 200, y: 256 }]);
+    expect(pos).toEqual({ x: 480, y: 256 });
   });
 });
 

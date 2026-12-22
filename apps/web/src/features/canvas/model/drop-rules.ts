@@ -107,10 +107,10 @@ export function computeNewChildPosition(
   parentPos: { x: number; y: number },
   siblingPositions: readonly { x: number; y: number }[],
 ): { x: number; y: number } {
-  const y = parentPos.y + 138;
+  const y = parentPos.y + 156;
   if (siblingPositions.length === 0) {
     return { x: parentPos.x, y };
   }
   const maxX = Math.max(...siblingPositions.map((p) => p.x));
-  return { x: maxX + 250, y };
+  return { x: maxX + 280, y };
 }
