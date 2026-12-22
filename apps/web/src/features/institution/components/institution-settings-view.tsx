@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
+import { LoadingState } from '@/shared/data-states/LoadingState';
 
 interface InstSettingsData {
   _id: string;
@@ -106,7 +107,9 @@ export function InstitutionSettingsView() {
     return (
       <div className="min-h-screen">
         <TopNav role="DESIGNER" />
-        <main className="mx-auto max-w-4xl px-4 py-8 text-sm text-zinc-400">Loading...</main>
+        <main className="mx-auto max-w-4xl px-4 py-8">
+          <LoadingState message="Data is loading..." />
+        </main>
       </div>
     );
   }

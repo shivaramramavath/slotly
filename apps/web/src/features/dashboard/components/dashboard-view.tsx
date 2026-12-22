@@ -12,6 +12,7 @@ import { WorkflowBar, type WorkflowStage } from '@/components/ui/workflow-bar';
 import { routes } from '@/config/routes';
 import { cn } from '@/lib/cn';
 import { formatRelativeDate } from '@/shared/lib/date';
+import { LoadingState } from '@/shared/data-states/LoadingState';
 import { useDashboard } from '../hooks/use-dashboard';
 
 function getGreeting(): string {
@@ -43,7 +44,7 @@ function formatProjectStatus(status: string): string {
 }
 
 export function DashboardView() {
-  const { me, progress, dash, activeRuns, cancelRun } = useDashboard();
+  const { me, progress, dash, activeRuns, isLoading, cancelRun } = useDashboard();
 
   const activeInst = me?.memberships.find((m) => m.institutionId === me.activeInstitutionId);
   const firstName = me?.user.fullName ? me.user.fullName.split(' ')[0] : '';
@@ -93,6 +94,10 @@ export function DashboardView() {
         institutionName={activeInst?.institutionName ?? ''}
       />
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+        {isLoading ? (
+          <LoadingState message="Data is loading..." />
+        ) : (
+          <>
         <PageHeader
           eyebrow="DASHBOARD"
           title={`${getGreeting()}${firstName ? `, ${firstName}` : ''}.`}
@@ -313,6 +318,8 @@ export function DashboardView() {
             </CardContent>
           </Card>
         </div>
+          </>
+        )}
       </main>
     </div>
   );

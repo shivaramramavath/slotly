@@ -17,6 +17,7 @@ import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
 import { cn } from '@/lib/cn';
+import { LoadingState } from '@/shared/data-states/LoadingState';
 
 const TYPES: InstitutionType[] = [
   'University',
@@ -147,7 +148,9 @@ export function InstitutionStructureView() {
     return (
       <div className="min-h-screen">
         <TopNav role="DESIGNER" />
-        <main className="mx-auto max-w-6xl px-4 py-8 text-sm text-zinc-400">Loading structure...</main>
+        <main className="mx-auto max-w-6xl px-4 py-8">
+          <LoadingState message="Data is loading..." />
+        </main>
       </div>
     );
   }

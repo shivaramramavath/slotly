@@ -20,6 +20,7 @@ import { ProgressBar } from '@/components/ui/progress-bar';
 import { StatusChip } from '@/components/ui/status-chip';
 import { Stepper, type StepItem } from '@/components/ui/stepper';
 import { ApiClientError } from '@/lib/api-client';
+import { LoadingState } from '@/shared/data-states/LoadingState';
 import { notifyError, notifySuccess } from '@/shared/ui/sonner-toast';
 import {
   fetchResourceCounts,
@@ -323,16 +324,8 @@ export function SetupWizardView() {
 
   if (wizardQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-6xl space-y-6 px-6 py-12">
-        <div className="h-6 w-40 animate-pulse rounded bg-white/10" />
-        <div className="grid gap-8 lg:grid-cols-[290px_1fr]">
-          <div className="space-y-3">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-[68px] animate-pulse rounded-xl bg-white/5" />
-            ))}
-          </div>
-          <div className="h-[520px] animate-pulse rounded-xl border border-white/10 bg-white/[0.03]" />
-        </div>
+      <div className="mx-auto max-w-6xl px-6 py-12">
+        <LoadingState message="Data is loading..." fullPage />
       </div>
     );
   }

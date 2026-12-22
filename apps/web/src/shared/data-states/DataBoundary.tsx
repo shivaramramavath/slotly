@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { Button } from '@/shared/ui/button';
+import { LoadingState } from './LoadingState';
 
 export function DataBoundary<T>({
   isLoading,
@@ -23,16 +24,7 @@ export function DataBoundary<T>({
   children: (data: T) => React.ReactNode;
 }) {
   if (isLoading) {
-    return (
-      <>
-        {loadingFallback ?? (
-          <div className="space-y-3 rounded-xl border border-white/10 bg-zinc-950/60 p-6">
-            <div className="h-4 w-1/3 animate-pulse rounded bg-zinc-800" />
-            <div className="h-24 w-full animate-pulse rounded bg-zinc-900" />
-          </div>
-        )}
-      </>
-    );
+    return <>{loadingFallback ?? <LoadingState message="Data is loading..." />}</>;
   }
 
   if (error) {
