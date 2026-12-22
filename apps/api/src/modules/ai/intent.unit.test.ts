@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyAiIntent,
+  isInstitutionResourceRequest,
   isSubjectRoomAssignmentRequest,
   parseStructuredAttachment,
   stripPiiFromText,
@@ -40,5 +41,8 @@ describe('AI intent classification and attachment safety', () => {
     expect(isSubjectRoomAssignmentRequest('Assign Room 201 and Room 202 to Semester 2')).toBe(true);
     expect(isSubjectRoomAssignmentRequest('Assign Room 201 and 202 to Section 1')).toBe(false);
     expect(isSubjectRoomAssignmentRequest('Assign Room 301 to Batch 1')).toBe(false);
+    expect(isInstitutionResourceRequest('Add Room 201 to Institution')).toBe(true);
+    expect(isInstitutionResourceRequest('Assign Dr. Rao to Institution')).toBe(true);
+    expect(isInstitutionResourceRequest('Add Room 201 to CSE Department')).toBe(false);
   });
 });

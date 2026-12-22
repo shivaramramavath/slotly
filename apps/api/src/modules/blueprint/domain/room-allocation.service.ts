@@ -219,17 +219,35 @@ export class RoomAllocationService implements IRoomAllocationService {
 
     if (type === 'setProjectOverride') {
       const key = (op as { key?: string }).key ?? '';
-      const val = (op as { value?: unknown }).value as { roomIds?: unknown } | undefined;
-      if (key.startsWith('nodeResources:') && Array.isArray(val?.roomIds) && val.roomIds.length > 0) {
+      const val = (op as { value?: unknown }).value as
+        | { facultyIds?: unknown; subjectIds?: unknown; roomIds?: unknown }
+        | undefined;
+      if (key.startsWith('nodeResources:') && val && typeof val === 'object') {
         const targetNodeId = key.slice('nodeResources:'.length);
         const level = this.resolveNodeLevel(state, targetNodeId);
-        if (level !== 'department' && !this.isRoomEligibleLevel(level)) {
+        if (
+          level === 'institution' &&
+          ((Array.isArray(val.facultyIds) && val.facultyIds.length > 0) ||
+            (Array.isArray(val.subjectIds) && val.subjectIds.length > 0) ||
+            (Array.isArray(val.roomIds) && val.roomIds.length > 0))
+        ) {
           return {
             allowed: false,
-            code: 'ROOM_ASSIGNMENT_RESTRICTED',
-            reason: `Cannot assign rooms to ${level ?? 'this'} node. Rooms can only be configured at Department (inventory) or assigned to Section and Batch nodes.`,
+            code: 'INSTITUTION_RESOURCES_FORBIDDEN',
+            reason:
+              'Institution nodes do not manage resources. Faculty, subjects, and rooms are managed by the Department.',
             warnings,
           };
+        }
+        if (Array.isArray(val.roomIds) && val.roomIds.length > 0) {
+          if (level !== 'department' && !this.isRoomEligibleLevel(level)) {
+            return {
+              allowed: false,
+              code: 'ROOM_ASSIGNMENT_RESTRICTED',
+              reason: `Cannot assign rooms to ${level ?? 'this'} node. Rooms can only be configured at Department (inventory) or assigned to Section and Batch nodes.`,
+              warnings,
+            };
+          }
         }
       }
     }

@@ -116,7 +116,23 @@ export class ResourceValidationService implements IResourceValidationService {
     resourceId: string,
     action: 'add' | 'remove' | 'disable' | 'override',
   ): { valid: boolean; reason?: string; warnings: string[] } {
+    if (nodeId === 'inst') {
+      return {
+        valid: false,
+        reason:
+          'Institution nodes do not manage resources. Faculty, subjects, and rooms are managed by the Department and inherited by its academic descendants.',
+        warnings: [],
+      };
+    }
     const resolved = resolveNodeResources(state, nodeId);
+    if (resolved.nodeLevel === 'institution') {
+      return {
+        valid: false,
+        reason:
+          'Institution nodes do not manage resources. Resources are managed by the Department and inherited by its academic descendants.',
+        warnings: [],
+      };
+    }
     if (resolved.hasCircularRef) {
       return { valid: false, reason: 'Circular hierarchy reference detected.', warnings: [] };
     }

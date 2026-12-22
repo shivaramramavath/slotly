@@ -106,6 +106,7 @@ function resolveKindForChain(
         : 'disabledRoomIds';
 
   for (const step of chain) {
+    if (step.level === 'institution') continue;
     const cfg = readNodeOverride(state, step.id);
     const isTarget = step.id === targetNodeId;
     const added = Array.isArray(cfg[addKey]) ? (cfg[addKey] as string[]) : [];
@@ -160,6 +161,16 @@ export function resolveNodeResources(
   state: BlueprintDocumentState,
   nodeId: string,
 ): ResolvedNodeResources {
+  if (nodeId === 'inst') {
+    return {
+      nodeId,
+      nodeLevel: 'institution',
+      faculty: [],
+      subjects: [],
+      rooms: [],
+      hasCircularRef: false,
+    };
+  }
   const { chain, hasCircularRef } = buildAncestorChain(state, nodeId);
   const target = chain[chain.length - 1];
   return {
@@ -241,15 +252,15 @@ export function computePropagationImpact(
 }
 
 export function hasNodeResourceOverrides(state: BlueprintDocumentState, nodeId: string): boolean {
+  if (nodeId === 'inst') return false;
   const cfg = readNodeOverride(state, nodeId);
   return Boolean(
     (cfg.disabledFacultyIds?.length ?? 0) > 0 ||
       (cfg.disabledSubjectIds?.length ?? 0) > 0 ||
       (cfg.disabledRoomIds?.length ?? 0) > 0 ||
       (cfg.localOverrides && Object.keys(cfg.localOverrides).length > 0) ||
-      (nodeId !== 'inst' &&
-        ((cfg.facultyIds?.length ?? 0) > 0 ||
-          (cfg.subjectIds?.length ?? 0) > 0 ||
-          (cfg.roomIds?.length ?? 0) > 0)),
+      (cfg.facultyIds?.length ?? 0) > 0 ||
+      (cfg.subjectIds?.length ?? 0) > 0 ||
+      (cfg.roomIds?.length ?? 0) > 0,
   );
 }

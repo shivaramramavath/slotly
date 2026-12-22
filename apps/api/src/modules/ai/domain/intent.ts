@@ -26,6 +26,13 @@ export function isSubjectRoomAssignmentRequest(prompt: string): boolean {
   return PROHIBITED_ROOM_ASSIGN_RE.test(trimmed);
 }
 
+const INSTITUTION_RESOURCE_RE =
+  /\b(add|assign|allocate|remove|link|map)\b.*\b(to|for|from|on)\b.*\binstitution\b/i;
+
+export function isInstitutionResourceRequest(prompt: string): boolean {
+  return INSTITUTION_RESOURCE_RE.test(prompt.trim());
+}
+
 const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 const PHONE_RE = /(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}|\d{5}[\s.-]?\d{5})/g;
 

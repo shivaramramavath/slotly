@@ -371,15 +371,19 @@ export function applyBlueprintOps(
           const targetNodeId = op.key.slice('nodeResources:'.length);
           const node = (state.hierarchyNodes ?? []).find((n) => n.id === targetNodeId);
           const isSection = state.sections.some((s) => s.sectionId === targetNodeId);
-          const isRoomCapable =
-            isSection ||
-            node?.level === 'department' ||
-            node?.level === 'section' ||
-            node?.level === 'batch';
-          if (!isRoomCapable) {
-            const obj = nextValue as Record<string, unknown>;
-            if (Array.isArray(obj.roomIds) && obj.roomIds.length > 0) {
-              nextValue = { ...obj, roomIds: [] };
+          if (targetNodeId === 'inst' || node?.level === 'institution') {
+            nextValue = {};
+          } else {
+            const isRoomCapable =
+              isSection ||
+              node?.level === 'department' ||
+              node?.level === 'section' ||
+              node?.level === 'batch';
+            if (!isRoomCapable) {
+              const obj = nextValue as Record<string, unknown>;
+              if (Array.isArray(obj.roomIds) && obj.roomIds.length > 0) {
+                nextValue = { ...obj, roomIds: [] };
+              }
             }
           }
         }

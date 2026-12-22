@@ -1023,9 +1023,22 @@ function CanvasWorkspaceInner() {
         onToggleAi={() => setAiOpen((v) => !v)}
         onSelectStep={(stepKey) => {
           setPanelCollapsed(false);
-          if (stepKey === 'academic' || stepKey === 'setup') setInspectorTab('General');
-          else if (stepKey === 'review') setInspectorTab('Checks');
-          else setInspectorTab('Resources');
+          if (stepKey === 'academic' || stepKey === 'setup') {
+            setInspectorTab('General');
+          } else if (stepKey === 'review') {
+            setInspectorTab('Checks');
+          } else {
+            const targetId =
+              selectedNodeId === 'inst'
+                ? graph.nodes.find((n) => n.level === 'department')?.id ?? selectedNodeId
+                : selectedNodeId;
+            if (targetId && targetId !== selectedNodeId) {
+              setSelectedNodeId(targetId);
+              setInspectorTab('Resources');
+            } else {
+              setInspectorTab(selectedNodeId === 'inst' ? 'General' : 'Resources');
+            }
+          }
         }}
         onRenameProject={(nextName) => {
           setGraph((g) => (g ? { ...g, projectName: nextName } : g));

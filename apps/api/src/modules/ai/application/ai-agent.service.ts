@@ -20,6 +20,7 @@ import {
 } from '../domain/guardrails.js';
 import {
   classifyAiIntent,
+  isInstitutionResourceRequest,
   isSubjectRoomAssignmentRequest,
   parseStructuredAttachment,
   stripPiiFromText,
@@ -449,6 +450,23 @@ export class AiAgentService {
         }),
         selectedNodeId: params.selectedNodeId,
       };
+
+      if (isInstitutionResourceRequest(cleanPrompt)) {
+        const guidance =
+          'Institution nodes do not manage resources. **Faculty**, **subjects**, and **rooms** are managed by the **Department** and inherited by its academic descendants.';
+        params.emit('token', { seq: 1, text: guidance });
+        await this.store.saveMessage?.({
+          _id: assistantMsgId,
+          threadId,
+          institutionId: params.institutionId,
+          role: 'assistant',
+          content: guidance,
+          createdAt: this.clock.now(),
+        });
+        const usage = await this.getBudgetUsage(params.institutionId);
+        params.emit('done', { messageId: assistantMsgId, budget: usage });
+        return;
+      }
 
       if (isSubjectRoomAssignmentRequest(cleanPrompt)) {
         const guidance =

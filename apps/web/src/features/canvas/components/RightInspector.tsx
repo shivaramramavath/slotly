@@ -116,10 +116,12 @@ export function RightInspector({
   }, [selectedNode, selectedSection]);
 
   const nodeId = selectedNode?.id ?? 'inst';
+  const isInstitutionNode = !selectedNode || selectedNode.level === 'institution';
+  const effectiveActiveTab: InspectorTab =
+    isInstitutionNode && activeTab === 'Resources' ? 'General' : activeTab;
   const isRoomEligibleNode =
     selectedNode?.level === 'section' || selectedNode?.level === 'batch';
-  const showRoomInventoryTab =
-    isRoomEligibleNode || selectedNode?.level === 'department';
+  const showRoomInventoryTab = !isInstitutionNode;
   const effectiveResourceSubTab: ResourceSubTab =
     !showRoomInventoryTab && resourceSubTab === 'rooms' ? 'subjects' : resourceSubTab;
 
@@ -233,7 +235,9 @@ export function RightInspector({
 
   const tabs: Array<{ id: InspectorTab; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'General', label: 'General', icon: <Wrench className="h-4 w-4" /> },
-    { id: 'Resources', label: 'Resources', icon: <BookOpen className="h-4 w-4" /> },
+    ...(!isInstitutionNode
+      ? [{ id: 'Resources' as const, label: 'Resources', icon: <BookOpen className="h-4 w-4" /> }]
+      : []),
     { id: 'Constraints', label: 'Constraints', icon: <Sliders className="h-4 w-4" /> },
     {
       id: 'Checks',
@@ -260,7 +264,7 @@ export function RightInspector({
         </button>
         <span className="h-px w-6 bg-white/10" />
         {tabs.map((t) => {
-          const isActive = activeTab === t.id;
+          const isActive = effectiveActiveTab === t.id;
           return (
             <button
               key={t.id}
@@ -322,7 +326,7 @@ export function RightInspector({
             type="button"
             onClick={() => onSelectTab(t.id)}
             className={`relative px-2.5 py-2 text-[11px] font-medium transition ${
-              activeTab === t.id
+              effectiveActiveTab === t.id
                 ? 'border-b-2 border-white/70 text-zinc-100'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
@@ -338,7 +342,7 @@ export function RightInspector({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3.5 text-xs">
-        {activeTab === 'General' && (
+        {effectiveActiveTab === 'General' && (
           <div className="space-y-3 text-zinc-300">
             {selectedNode && selectedNode.id !== 'inst' ? (
               <div className="space-y-1.5">
@@ -496,22 +500,32 @@ export function RightInspector({
                     value: state.sections.length,
                     onClick: () => onSelectTab('Checks'),
                   },
-                  {
-                    label: pluralize(state.subjects.length, 'subject'),
-                    value: state.subjects.length,
-                    onClick: () => {
-                      setResourceSubTab('subjects');
-                      onSelectTab('Resources');
-                    },
-                  },
-                  {
-                    label: 'Faculty selected',
-                    value: facultyAdapter.getSelectedCount(),
-                    onClick: () => {
-                      setResourceSubTab('faculty');
-                      onSelectTab('Resources');
-                    },
-                  },
+                  ...(!isInstitutionNode
+                    ? [
+                        {
+                          label: pluralize(state.subjects.length, 'subject'),
+                          value: state.subjects.length,
+                          onClick: () => {
+                            setResourceSubTab('subjects');
+                            onSelectTab('Resources');
+                          },
+                        },
+                        {
+                          label: 'Faculty selected',
+                          value: facultyAdapter.getSelectedCount(),
+                          onClick: () => {
+                            setResourceSubTab('faculty');
+                            onSelectTab('Resources');
+                          },
+                        },
+                      ]
+                    : [
+                        {
+                          label: 'Departments',
+                          value: allNodes.filter((n) => n.level === 'department').length,
+                          onClick: () => onSelectTab('General'),
+                        },
+                      ]),
                   ...(isRoomEligibleNode
                     ? [
                         {
@@ -569,8 +583,17 @@ export function RightInspector({
           </div>
         )}
 
-        {activeTab === 'Resources' && (
+        {effectiveActiveTab === 'Resources' && !isInstitutionNode && (
           <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+            {selectedNode?.level === 'department' ? (
+              <div className="shrink-0 rounded-lg border border-white/10 bg-zinc-950/70 px-2.5 py-1.5 text-[11px] text-zinc-400">
+                Department owns Faculty, Subjects, and Room inventory inherited by descendants.
+              </div>
+            ) : effectiveResourceSubTab === 'rooms' && !isRoomEligibleNode ? (
+              <div className="shrink-0 rounded-lg border border-white/10 bg-zinc-950/70 px-2.5 py-1.5 text-[11px] text-zinc-400">
+                Inherited room availability. Actual room allocation is configured on Section &amp; Batch nodes.
+              </div>
+            ) : null}
             {/* Fixed Sub-tabs + Auto-assign */}
             <div className="flex shrink-0 items-center justify-between gap-2">
               <div role="tablist" aria-label="Resource categories" className="flex gap-1">
@@ -777,7 +800,7 @@ export function RightInspector({
           </div>
         )}
 
-        {activeTab === 'Constraints' && (
+        {effectiveActiveTab === 'Constraints' && (
           <div className="space-y-2.5">
             {constraintConflicts.length > 0 ? (
               <div
@@ -891,7 +914,7 @@ export function RightInspector({
           </div>
         )}
 
-        {activeTab === 'Checks' && (
+        {effectiveActiveTab === 'Checks' && (
           <div className="flex min-h-0 flex-1 flex-col gap-2.5">
             <div className="flex shrink-0 items-center justify-between gap-2">
               <div className="text-[11px] text-zinc-400">

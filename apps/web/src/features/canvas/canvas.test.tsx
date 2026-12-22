@@ -164,12 +164,48 @@ describe('canvas UI components', () => {
       hierarchyNodes: [],
     };
 
-    const html = renderToStaticMarkup(
+    const instHtml = renderToStaticMarkup(
       <RightInspector
         projectId="proj_1"
         collapsed={false}
         activeTab="Resources"
         selectedNode={sampleNodes[0]!}
+        allNodes={sampleNodes}
+        state={state}
+        issueCount={0}
+        facultyList={[]}
+        subjectList={[]}
+        roomList={[]}
+        autoAssignBusy={false}
+        onToggleCollapse={vi.fn()}
+        onSelectTab={vi.fn()}
+        onEnqueueOp={vi.fn()}
+        onAutoAssign={vi.fn()}
+      />,
+    );
+    // Institution node has NO Resources tab and falls back to General
+    expect(instHtml).not.toContain('>Resources<');
+    expect(instHtml).toContain('Departments');
+
+    const html = renderToStaticMarkup(
+      <RightInspector
+        projectId="proj_1"
+        collapsed={false}
+        activeTab="Resources"
+        selectedNode={{
+          id: 'dept_cse',
+          level: 'department',
+          parentId: 'inst',
+          label: 'CSE Department',
+          summary: '',
+          status: 'complete',
+          progress: 100,
+          blockingCount: 0,
+          warningCount: 0,
+          childCount: 1,
+          optional: true,
+        }}
+        allNodes={sampleNodes}
         state={state}
         issueCount={0}
         facultyList={[
@@ -217,8 +253,7 @@ describe('canvas UI components', () => {
     expect(html).not.toContain('Slotly AI');
     expect(html).toContain('Subjects');
     expect(html).toContain('Faculty');
-    // Institution node must NOT show Rooms tab
-    expect(html).not.toContain('>Rooms ');
+    expect(html).toContain('Rooms');
     expect(html).toContain('Assign by subject (optional');
     expect(html).toContain('role="combobox"');
     expect(html).not.toContain('text-yellow-400');
@@ -255,7 +290,7 @@ describe('canvas UI components', () => {
         onAutoAssign={vi.fn()}
       />,
     );
-    expect(semHtml).not.toContain('>Rooms ');
+    expect(semHtml).toContain('Rooms');
 
     // Section node DOES show Rooms tab
     const secHtml = renderToStaticMarkup(

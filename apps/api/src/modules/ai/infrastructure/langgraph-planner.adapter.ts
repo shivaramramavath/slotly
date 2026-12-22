@@ -9,7 +9,7 @@ import {
 } from '@slotly/ops';
 import { evaluateBlueprint, type ValidationSnapshot } from '@slotly/validation';
 import { validateAndCapProposedOps } from '../domain/guardrails.js';
-import { isSubjectRoomAssignmentRequest } from '../domain/intent.js';
+import { isInstitutionResourceRequest, isSubjectRoomAssignmentRequest } from '../domain/intent.js';
 import {
   AI_TOKENS,
   type AiContextSummary,
@@ -131,6 +131,18 @@ export class LangGraphBlueprintPlanner implements IBlueprintPlannerGraph {
         return { context, baseRev: params.bpState.rev };
       })
       .addNode('planOps', async (st) => {
+        if (isInstitutionResourceRequest(st.prompt)) {
+          return {
+            proposal: {
+              proposalId: `prop_${Date.now()}`,
+              summary:
+                'Institution nodes do not manage resources. Faculty, subjects, and rooms are managed by the Department and inherited by its academic descendants.',
+              checks: ['Institution has no resource ownership; Department is the resource root'],
+              ops: [],
+              estimatedTokens: 0,
+            },
+          };
+        }
         if (isSubjectRoomAssignmentRequest(st.prompt)) {
           return {
             proposal: {

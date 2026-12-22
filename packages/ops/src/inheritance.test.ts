@@ -72,4 +72,24 @@ describe('Hierarchical resource inheritance and propagation', () => {
     const res = resolveNodeResources(state, 'n1');
     expect(res.hasCircularRef).toBe(true);
   });
+
+  it('ensures Institution node never owns or inherits resources', () => {
+    const state = createEmptyBlueprintState();
+    state.hierarchyNodes = [
+      { id: 'dept_cse', level: 'department', label: 'CSE Dept', parentId: 'inst' },
+    ];
+    state.overrides = {
+      'nodeResources:inst': { facultyIds: ['fac_1'], roomIds: ['room_1'] },
+      'nodeResources:dept_cse': { facultyIds: ['fac_2'], roomIds: ['room_2'] },
+    };
+    const instRes = resolveNodeResources(state, 'inst');
+    expect(instRes.faculty).toEqual([]);
+    expect(instRes.subjects).toEqual([]);
+    expect(instRes.rooms).toEqual([]);
+    expect(hasNodeResourceOverrides(state, 'inst')).toBe(false);
+
+    const deptRes = resolveNodeResources(state, 'dept_cse');
+    expect(deptRes.faculty.map((f) => f.id)).toEqual(['fac_2']);
+    expect(deptRes.rooms.map((r) => r.id)).toEqual(['room_2']);
+  });
 });
