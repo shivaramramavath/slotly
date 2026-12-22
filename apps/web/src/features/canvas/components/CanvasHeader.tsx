@@ -14,7 +14,7 @@ export interface WorkflowStepItem {
 }
 
 export function CanvasHeader({
-  projectId,
+  projectId: _projectId,
   projectName,
   projectStatus,
   workflow,
@@ -79,18 +79,6 @@ export function CanvasHeader({
         </nav>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center rounded-lg border border-white/15 bg-zinc-900 p-0.5 text-xs">
-            <Link
-              href={routes.project(projectId).blueprint()}
-              className="rounded px-2.5 py-1 text-zinc-400 hover:text-zinc-200"
-            >
-              Guided
-            </Link>
-            <span className="rounded bg-zinc-800 px-2.5 py-1 font-medium text-zinc-100">
-              Canvas
-            </span>
-          </div>
-          <span className="hidden text-[11px] text-zinc-500 xl:inline">Same data as Guided</span>
           <span className="font-mono text-[11px] text-zinc-400">
             {syncStatus === 'Saved' ? 'Autosaved' : syncStatus}
           </span>

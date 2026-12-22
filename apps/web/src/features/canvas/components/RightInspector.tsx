@@ -170,12 +170,6 @@ export function RightInspector({
               <span className="mono-label text-[10px] text-zinc-500">
                 SUBJECTS ({state.subjects.length})
               </span>
-              <Link
-                href={routes.project(projectId).blueprint()}
-                className="text-[11px] text-yellow-400 hover:underline"
-              >
-                Edit in Guided
-              </Link>
             </div>
             {state.subjects.length === 0 ? (
               <p className="text-zinc-500">No subjects added yet.</p>
