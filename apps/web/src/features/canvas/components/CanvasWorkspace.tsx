@@ -17,6 +17,7 @@ import { useToast } from '@/components/ui/toast';
 import { routes } from '@/config/routes';
 import { apiFetch } from '@/lib/api-client';
 import { LoadingState } from '@/shared/data-states/LoadingState';
+import { CanvasSkeleton } from '@/shared/ui/skeletons';
 import type { ResourceRowDto } from '@/features/resources/api/resources.api';
 import { useBlueprintStore, type AiProposalState } from '@/stores/blueprint-store';
 import {
@@ -320,9 +321,9 @@ function CanvasWorkspaceInner() {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#09090b]">
-        <LoadingState message="Data is loading..." fullPage />
-      </div>
+      <LoadingState message="Loading blueprint canvas...">
+        <CanvasSkeleton />
+      </LoadingState>
     );
   }
 

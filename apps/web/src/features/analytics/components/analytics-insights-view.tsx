@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import {
   Area,
@@ -21,6 +21,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { TopNav } from '@/components/ui/top-nav';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
 import { DataBoundary } from '@/shared/data-states/DataBoundary';
+import { CardSkeleton, ChartSkeleton, StatCardSkeleton } from '@/shared/ui/skeletons';
 
 interface InsightsDto {
   term: string;
@@ -48,6 +49,7 @@ export function AnalyticsInsightsView() {
   const query = useQuery({
     queryKey: ['analytics', 'insights', term],
     queryFn: () => apiFetch<InsightsDto>(`/analytics/insights?term=${term}`),
+    placeholderData: keepPreviousData,
   });
 
   const errObj = query.error as ApiClientError | undefined;
@@ -85,6 +87,26 @@ export function AnalyticsInsightsView() {
 
         <DataBoundary
           isLoading={query.isLoading}
+          isFetching={query.isFetching}
+          loadingLabel="Loading timetable analytics..."
+          loadingFallback={
+            <div className="space-y-6">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <StatCardSkeleton />
+                <StatCardSkeleton />
+                <StatCardSkeleton />
+                <StatCardSkeleton />
+              </div>
+              <div className="grid gap-6 lg:grid-cols-2">
+                <ChartSkeleton />
+                <ChartSkeleton />
+              </div>
+              <div className="grid gap-6 lg:grid-cols-2">
+                <ChartSkeleton heightClass="h-64" />
+                <CardSkeleton rows={4} />
+              </div>
+            </div>
+          }
           error={query.isError ? (errObj ?? new Error('Failed to load analytics')) : null}
           data={query.data}
           onRetry={() => void query.refetch()}

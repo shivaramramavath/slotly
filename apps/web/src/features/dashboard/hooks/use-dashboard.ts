@@ -62,6 +62,8 @@ export function useDashboard() {
     dash: summaryQuery.data ?? null,
     activeRuns: activeRunsQuery.data ?? [],
     isLoading: meQuery.isLoading || summaryQuery.isLoading,
+    isSummaryLoading: summaryQuery.isLoading,
+    isWizardLoading: wizardQuery.isLoading,
     cancelRun: (projectId: string, runId: string) =>
       cancelRunMutation.mutateAsync({ projectId, runId }),
   };

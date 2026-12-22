@@ -12,7 +12,7 @@ import { WorkflowBar, type WorkflowStage } from '@/components/ui/workflow-bar';
 import { routes } from '@/config/routes';
 import { cn } from '@/lib/cn';
 import { formatRelativeDate } from '@/shared/lib/date';
-import { LoadingState } from '@/shared/data-states/LoadingState';
+import { CardSkeleton, StatCardSkeleton } from '@/shared/ui/skeletons';
 import { useDashboard } from '../hooks/use-dashboard';
 
 function getGreeting(): string {
@@ -44,7 +44,15 @@ function formatProjectStatus(status: string): string {
 }
 
 export function DashboardView() {
-  const { me, progress, dash, activeRuns, isLoading, cancelRun } = useDashboard();
+  const {
+    me,
+    progress,
+    dash,
+    activeRuns,
+    isSummaryLoading,
+    isWizardLoading,
+    cancelRun,
+  } = useDashboard();
 
   const activeInst = me?.memberships.find((m) => m.institutionId === me.activeInstitutionId);
   const firstName = me?.user.fullName ? me.user.fullName.split(' ')[0] : '';
@@ -94,10 +102,6 @@ export function DashboardView() {
         institutionName={activeInst?.institutionName ?? ''}
       />
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-        {isLoading ? (
-          <LoadingState message="Data is loading..." />
-        ) : (
-          <>
         <PageHeader
           eyebrow="DASHBOARD"
           title={`${getGreeting()}${firstName ? `, ${firstName}` : ''}.`}
@@ -156,22 +160,27 @@ export function DashboardView() {
         })}
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {statCards.map((s) => (
-            <Link key={s.label} href={s.href} className="group block">
-              <Card className="transition-colors group-hover:border-white/25">
-                <CardContent className="p-5">
-                  <p className="mono-label text-zinc-400">{s.label}</p>
-                  <p className="mt-1.5 text-3xl font-semibold tracking-tight text-zinc-100">
-                    {s.value}
-                  </p>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
+          {isSummaryLoading
+            ? [1, 2, 3, 4].map((i) => <StatCardSkeleton key={i} />)
+            : statCards.map((s) => (
+                <Link key={s.label} href={s.href} className="group block">
+                  <Card className="transition-colors group-hover:border-white/25">
+                    <CardContent className="p-5">
+                      <p className="mono-label text-zinc-400">{s.label}</p>
+                      <p className="mt-1.5 text-3xl font-semibold tracking-tight text-zinc-100">
+                        {s.value}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.45fr_1fr]">
-          <Card>
+          {isSummaryLoading ? (
+            <CardSkeleton rows={4} />
+          ) : (
+            <Card>
             <CardContent className="flex h-full flex-col justify-between space-y-5 p-6">
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
@@ -209,7 +218,11 @@ export function DashboardView() {
               )}
             </CardContent>
           </Card>
+          )}
 
+          {isWizardLoading ? (
+            <CardSkeleton rows={5} />
+          ) : (
           <Card>
             <CardHeader
               title="Setup checklist"
@@ -254,9 +267,17 @@ export function DashboardView() {
               </Link>
             </CardContent>
           </Card>
+          )}
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
+          {isSummaryLoading ? (
+            <>
+              <CardSkeleton rows={4} />
+              <CardSkeleton rows={4} />
+            </>
+          ) : (
+            <>
           <Card>
             <CardHeader title="Recent activity" />
             <CardContent className="space-y-3 text-xs">
@@ -317,9 +338,9 @@ export function DashboardView() {
               ) : null}
             </CardContent>
           </Card>
+            </>
+          )}
         </div>
-          </>
-        )}
       </main>
     </div>
   );

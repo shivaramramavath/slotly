@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ResourceKind } from '@slotly/contracts';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useDebounce } from 'use-debounce';
@@ -17,6 +17,7 @@ import { TopNav } from '@/components/ui/top-nav';
 import { ApiClientError } from '@/lib/api-client';
 import { DataBoundary } from '@/shared/data-states/DataBoundary';
 import { notifyError, notifySuccess, notifyWarning } from '@/shared/ui/sonner-toast';
+import { TableSkeleton } from '@/shared/ui/skeletons';
 import { TanStackDataTable } from '@/shared/ui/tanstack-table';
 import {
   archiveResource,
@@ -69,6 +70,7 @@ export function ResourcesLibraryView() {
   const listQuery = useQuery({
     queryKey: resourcesQueryKeys.list(kind, listParams),
     queryFn: () => fetchResourcesPaged(kind, listParams),
+    placeholderData: keepPreviousData,
   });
 
   const items = listQuery.data?.items ?? [];
@@ -420,6 +422,9 @@ export function ResourcesLibraryView() {
 
         <DataBoundary
           isLoading={listQuery.isLoading}
+          isFetching={listQuery.isFetching}
+          loadingLabel={`Loading ${kind} list...`}
+          loadingFallback={<TableSkeleton rows={6} columns={4} />}
           error={listQuery.isError ? (errObj ?? new Error('Failed to load resources')) : null}
           data={items}
           isEmpty={(d) => d.length === 0}

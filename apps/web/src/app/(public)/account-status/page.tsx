@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AuthShell } from '@/components/auth/auth-shell';
+import { CardSkeleton } from '@/shared/ui/skeletons';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusChip } from '@/components/ui/status-chip';
@@ -97,7 +98,7 @@ export default function AccountStatusPage() {
         </Link>
       }
     >
-      <React.Suspense fallback={<div className="text-sm text-zinc-400">Loading...</div>}>
+      <React.Suspense fallback={<CardSkeleton rows={3} />}>
         <AccountStatusInner />
       </React.Suspense>
     </AuthShell>

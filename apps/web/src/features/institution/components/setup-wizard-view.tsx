@@ -21,6 +21,7 @@ import { StatusChip } from '@/components/ui/status-chip';
 import { Stepper, type StepItem } from '@/components/ui/stepper';
 import { ApiClientError } from '@/lib/api-client';
 import { LoadingState } from '@/shared/data-states/LoadingState';
+import { WizardSkeleton } from '@/shared/ui/skeletons';
 import { notifyError, notifySuccess } from '@/shared/ui/sonner-toast';
 import {
   fetchResourceCounts,
@@ -324,9 +325,9 @@ export function SetupWizardView() {
 
   if (wizardQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-6xl px-6 py-12">
-        <LoadingState message="Data is loading..." fullPage />
-      </div>
+      <LoadingState message="Loading setup wizard...">
+        <WizardSkeleton />
+      </LoadingState>
     );
   }
 

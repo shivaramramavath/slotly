@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import * as React from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PeopleTab, Role } from '@slotly/contracts';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Search } from 'lucide-react';
@@ -18,6 +18,7 @@ import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
 import { DataBoundary } from '@/shared/data-states/DataBoundary';
+import { TableSkeleton } from '@/shared/ui/skeletons';
 import { TanStackDataTable } from '@/shared/ui/tanstack-table';
 
 interface PersonRow {
@@ -80,6 +81,7 @@ export function ManagePeopleView() {
       if (debouncedSearch.trim()) qs.set('search', debouncedSearch.trim());
       return apiFetch<PersonRow[]>(`/people?${qs.toString()}`);
     },
+    placeholderData: keepPreviousData,
   });
 
   const loadPeople = React.useCallback(() => {
@@ -180,6 +182,9 @@ export function ManagePeopleView() {
 
         <DataBoundary
           isLoading={peopleQuery.isLoading}
+          isFetching={peopleQuery.isFetching}
+          loadingLabel="Loading people list..."
+          loadingFallback={<TableSkeleton rows={5} columns={4} />}
           error={
             peopleQuery.isError
               ? ((peopleQuery.error as ApiClientError) ?? new Error('Failed to load people'))

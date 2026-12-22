@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Mail } from 'lucide-react';
 import { AuthShell } from '@/components/auth/auth-shell';
+import { CardSkeleton } from '@/shared/ui/skeletons';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FormField, inputClassName } from '@/components/ui/form-field';
@@ -167,7 +168,7 @@ export default function VerifyEmailPage() {
         </button>
       }
     >
-      <React.Suspense fallback={<div className="text-sm text-zinc-400">Loading...</div>}>
+      <React.Suspense fallback={<CardSkeleton rows={3} />}>
         <VerifyEmailInner />
       </React.Suspense>
     </AuthShell>

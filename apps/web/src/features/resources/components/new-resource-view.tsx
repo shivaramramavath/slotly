@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
+import { FormSkeleton } from '@/shared/ui/skeletons';
 
 function NewResourceInner() {
   const router = useRouter();
@@ -410,7 +411,13 @@ export function NewResourceView() {
   return (
     <div className="min-h-screen pb-16">
       <TopNav role="DESIGNER" />
-      <React.Suspense fallback={<div className="p-8 text-sm text-zinc-400">Loading...</div>}>
+      <React.Suspense
+        fallback={
+          <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+            <FormSkeleton fields={6} />
+          </main>
+        }
+      >
         <NewResourceInner />
       </React.Suspense>
     </div>

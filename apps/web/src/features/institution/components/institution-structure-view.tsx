@@ -18,6 +18,7 @@ import { useToast } from '@/components/ui/toast';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
 import { cn } from '@/lib/cn';
 import { LoadingState } from '@/shared/data-states/LoadingState';
+import { FormSkeleton } from '@/shared/ui/skeletons';
 
 const TYPES: InstitutionType[] = [
   'University',
@@ -149,7 +150,9 @@ export function InstitutionStructureView() {
       <div className="min-h-screen">
         <TopNav role="DESIGNER" />
         <main className="mx-auto max-w-6xl px-4 py-8">
-          <LoadingState message="Data is loading..." />
+          <LoadingState message="Loading institution structure...">
+            <FormSkeleton fields={6} />
+          </LoadingState>
         </main>
       </div>
     );

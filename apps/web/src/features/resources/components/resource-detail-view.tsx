@@ -14,6 +14,7 @@ import { StatusChip } from '@/components/ui/status-chip';
 import { TopNav } from '@/components/ui/top-nav';
 import { ApiClientError } from '@/lib/api-client';
 import { DataBoundary } from '@/shared/data-states/DataBoundary';
+import { DetailHeaderSkeleton } from '@/shared/ui/skeletons';
 import { notifyError, notifySuccess, notifyWarning } from '@/shared/ui/sonner-toast';
 import {
   archiveResource,
@@ -194,6 +195,8 @@ export function ResourceDetailView() {
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
         <DataBoundary
           isLoading={detailQuery.isLoading}
+          loadingLabel={`Loading ${params.kind} details...`}
+          loadingFallback={<DetailHeaderSkeleton />}
           error={detailQuery.isError ? (errObj ?? new Error('Unable to load resource')) : null}
           data={currentItem}
           onRetry={() => void detailQuery.refetch()}

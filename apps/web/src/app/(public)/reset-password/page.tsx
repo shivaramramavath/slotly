@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthShell } from '@/components/auth/auth-shell';
+import { FormSkeleton } from '@/shared/ui/skeletons';
 import { Button } from '@/components/ui/button';
 import { FormField, inputClassName } from '@/components/ui/form-field';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
@@ -121,7 +122,7 @@ export default function ResetPasswordPage() {
         </Link>
       }
     >
-      <React.Suspense fallback={<div className="text-sm text-zinc-400">Loading...</div>}>
+      <React.Suspense fallback={<FormSkeleton fields={2} />}>
         <ResetPasswordInner />
       </React.Suspense>
     </AuthShell>

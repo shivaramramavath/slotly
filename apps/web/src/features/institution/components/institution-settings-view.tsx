@@ -13,6 +13,7 @@ import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
 import { LoadingState } from '@/shared/data-states/LoadingState';
+import { FormSkeleton } from '@/shared/ui/skeletons';
 
 interface InstSettingsData {
   _id: string;
@@ -108,7 +109,9 @@ export function InstitutionSettingsView() {
       <div className="min-h-screen">
         <TopNav role="DESIGNER" />
         <main className="mx-auto max-w-4xl px-4 py-8">
-          <LoadingState message="Data is loading..." />
+          <LoadingState message="Loading institution settings...">
+            <FormSkeleton fields={6} />
+          </LoadingState>
         </main>
       </div>
     );
