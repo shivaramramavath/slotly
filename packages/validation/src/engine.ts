@@ -23,12 +23,15 @@ export function evaluateBlueprint(
   const warningCount = issues.filter((i) => i.severity === 'warning').length;
   const optionalCount = issues.filter((i) => i.severity === 'info').length;
 
+  const missingCount = Array.isArray(state.missingRequiredSubjects)
+    ? state.missingRequiredSubjects.length
+    : 0;
   // Weighted share of valid required items
   const totalRequiredItems =
     1 + // scope
     state.sections.length +
     state.subjects.length +
-    state.missingRequiredSubjects.length;
+    missingCount;
 
   const invalidRequiredItems = Math.min(totalRequiredItems, blockingCount);
   const rawScore =

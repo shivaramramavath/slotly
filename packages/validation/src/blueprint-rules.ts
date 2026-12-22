@@ -82,7 +82,10 @@ export const BLUEPRINT_RULES: BlueprintRule[] = [
     severity: 'error',
     stage: 'blueprint',
     evaluate(_snapshot, state) {
-      return state.missingRequiredSubjects.map((name) => ({
+      const missing = Array.isArray(state.missingRequiredSubjects)
+        ? state.missingRequiredSubjects
+        : [];
+      return missing.map((name) => ({
         ruleId: 'BP_MISSING_REQUIRED_SUBJECT',
         severity: 'error' as const,
         stage: 'blueprint' as const,

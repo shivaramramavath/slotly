@@ -226,7 +226,10 @@ export function applyBlueprintOps(
             assignedRoomId: null,
             electiveGroup: null,
           });
-          state.missingRequiredSubjects = state.missingRequiredSubjects.filter(
+          const prevMissing = Array.isArray(state.missingRequiredSubjects)
+            ? state.missingRequiredSubjects
+            : [];
+          state.missingRequiredSubjects = prevMissing.filter(
             (m) => m.toLowerCase() !== op.name.toLowerCase() && m !== op.subjectId,
           );
           inverseOps.unshift({
