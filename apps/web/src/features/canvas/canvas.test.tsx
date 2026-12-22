@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_LEVEL_CONFIGS, type BlueprintDocumentState } from '@slotly/ops';
 import { Combobox } from '@/shared/ui/combobox';
 import type { CanvasGraphNode, CanvasPaletteItem } from './api/canvas.api';
+import { AiAssistantDrawer } from './components/AiAssistantDrawer';
 import { LevelRail } from './components/LevelRail';
 import { RightInspector } from './components/RightInspector';
 import {
@@ -170,11 +171,6 @@ describe('canvas UI components', () => {
         selectedNode={sampleNodes[0]!}
         state={state}
         issueCount={0}
-        proposal={null}
-        aiAvailable={true}
-        aiInput=""
-        aiBusy={false}
-        aiError={null}
         facultyList={[
           {
             _id: 'fac_1',
@@ -202,16 +198,31 @@ describe('canvas UI components', () => {
         onSelectTab={vi.fn()}
         onEnqueueOp={vi.fn()}
         onAutoAssign={vi.fn()}
+      />,
+    );
+
+    expect(html).not.toContain('<select');
+    expect(html).not.toContain('Slotly AI');
+    expect(html).toContain('Computer lab');
+    expect(html).toContain('role="combobox"');
+    expect(html).not.toContain('text-yellow-400');
+
+    const aiHtml = renderToStaticMarkup(
+      <AiAssistantDrawer
+        open={true}
+        aiAvailable={true}
+        aiInput=""
+        aiBusy={false}
+        aiError={null}
+        proposal={null}
+        onClose={vi.fn()}
         onAiInputChange={vi.fn()}
         onAiPrompt={vi.fn()}
         onAiAccept={vi.fn()}
         onAiReject={vi.fn()}
       />,
     );
-
-    expect(html).not.toContain('<select');
-    expect(html).toContain('Computer lab');
-    expect(html).toContain('role="combobox"');
-    expect(html).not.toContain('text-yellow-400');
+    expect(aiHtml).toContain('Slotly AI');
+    expect(aiHtml).toContain('Propose changes');
   });
 });

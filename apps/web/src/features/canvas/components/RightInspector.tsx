@@ -6,12 +6,10 @@ import type { BlueprintDocumentState, BlueprintOp } from '@slotly/ops';
 import {
   AlertTriangle,
   BookOpen,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Plus,
   Sliders,
-  Sparkles,
   Trash2,
   Wand2,
   Wrench,
@@ -19,12 +17,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { Combobox, type ComboboxOption } from '@/shared/ui/combobox';
 import { routes } from '@/config/routes';
-import type { AiProposalState } from '@/stores/blueprint-store';
 import type { ResourceRowDto } from '@/features/resources/api/resources.api';
 import type { CanvasGraphNode } from '../api/canvas.api';
 import { formatRoomType } from '../model/drop-rules';
 
-export type InspectorTab = 'General' | 'Resources' | 'Constraints' | 'Checks' | 'AI';
+export type InspectorTab = 'General' | 'Resources' | 'Constraints' | 'Checks';
 
 type EnqueueOpFn = (op: Omit<BlueprintOp, 'opId' | 'schemaVersion' | 'actorId'>) => void;
 
@@ -35,11 +32,6 @@ export function RightInspector({
   selectedNode,
   state,
   issueCount,
-  proposal,
-  aiAvailable,
-  aiInput,
-  aiBusy,
-  aiError,
   facultyList,
   subjectList,
   roomList,
@@ -48,10 +40,6 @@ export function RightInspector({
   onSelectTab,
   onEnqueueOp,
   onAutoAssign,
-  onAiInputChange,
-  onAiPrompt,
-  onAiAccept,
-  onAiReject,
 }: {
   projectId: string;
   collapsed: boolean;
@@ -59,11 +47,6 @@ export function RightInspector({
   selectedNode: CanvasGraphNode | null;
   state: BlueprintDocumentState;
   issueCount: number;
-  proposal: AiProposalState | null;
-  aiAvailable: boolean;
-  aiInput: string;
-  aiBusy: boolean;
-  aiError: string | null;
   facultyList: ResourceRowDto[];
   subjectList: ResourceRowDto[];
   roomList: ResourceRowDto[];
@@ -72,10 +55,6 @@ export function RightInspector({
   onSelectTab: (tab: InspectorTab) => void;
   onEnqueueOp: EnqueueOpFn;
   onAutoAssign: () => void;
-  onAiInputChange: (v: string) => void;
-  onAiPrompt: () => void;
-  onAiAccept: () => void;
-  onAiReject: () => void;
 }) {
   const [subjectToAdd, setSubjectToAdd] = React.useState('');
   const [labelDraft, setLabelDraft] = React.useState('');
@@ -114,7 +93,6 @@ export function RightInspector({
     { id: 'Resources', label: 'Resources', icon: <BookOpen className="h-4 w-4" /> },
     { id: 'Constraints', label: 'Constraints', icon: <Sliders className="h-4 w-4" /> },
     { id: 'Checks', label: 'Checks', icon: <AlertTriangle className="h-4 w-4" />, badge: issueCount },
-    { id: 'AI', label: 'Slotly AI', icon: <Sparkles className="h-4 w-4 text-yellow-400" /> },
   ];
 
   if (collapsed) {
@@ -191,7 +169,7 @@ export function RightInspector({
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            {t.id === 'AI' ? 'AI' : t.label}
+            {t.label}
             {t.badge ? (
               <span className="ml-1 rounded bg-amber-500/20 px-1 font-mono text-[9px] text-amber-300">
                 {t.badge}
@@ -533,91 +511,6 @@ export function RightInspector({
                 Open full validation
               </Button>
             </Link>
-          </div>
-        )}
-
-        {activeTab === 'AI' && (
-          <div className="space-y-3">
-            {!aiAvailable ? (
-              <p className="rounded-lg border border-white/10 bg-zinc-950 p-3 text-zinc-400">
-                Slotly AI is not configured on this environment.
-              </p>
-            ) : (
-              <>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    'Add 2 sections (Sec A, Sec B)',
-                    'Assign qualified faculty to subjects',
-                    'Assign rooms to subjects',
-                  ].map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      type="button"
-                      onClick={() => onAiInputChange(suggestion)}
-                      className="rounded-full border border-white/15 bg-zinc-950 px-2.5 py-1 text-[11px] text-zinc-300 hover:border-yellow-400/50 hover:text-white"
-                    >
-                      {suggestion}
-                    </button>
-                  ))}
-                </div>
-
-                <textarea
-                  rows={3}
-                  value={aiInput}
-                  placeholder="Ask Slotly AI to add sections, assign faculty or rooms, or adjust periods..."
-                  onChange={(e) => onAiInputChange(e.target.value)}
-                  onKeyDown={(e) => {
-                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && aiInput.trim() && !aiBusy) {
-                      e.preventDefault();
-                      onAiPrompt();
-                    }
-                  }}
-                  className="w-full rounded-lg border border-white/15 bg-zinc-950 p-2.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-yellow-400/60 focus:outline-none"
-                />
-                <Button
-                  variant="primary"
-                  size="sm"
-                  className="w-full"
-                  disabled={aiBusy || !aiInput.trim()}
-                  onClick={onAiPrompt}
-                >
-                  {aiBusy ? 'Thinking...' : 'Propose changes'}
-                </Button>
-                {aiError ? (
-                  <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-2 text-red-300">
-                    {aiError}
-                  </p>
-                ) : null}
-                {proposal ? (
-                  <div className="space-y-2.5 rounded-xl border border-yellow-400/40 bg-yellow-400/10 p-3">
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-yellow-400" />
-                      <div className="space-y-1">
-                        <p className="font-medium text-zinc-100">{proposal.summary}</p>
-                        <p className="font-mono text-[10px] text-zinc-300">
-                          {proposal.ops.length} proposed operation(s)
-                        </p>
-                      </div>
-                    </div>
-                    {proposal.checks.length > 0 ? (
-                      <ul className="space-y-0.5 pl-5 text-[11px] text-zinc-300 list-disc">
-                        {proposal.checks.map((c, i) => (
-                          <li key={i}>{c}</li>
-                        ))}
-                      </ul>
-                    ) : null}
-                    <div className="flex gap-2">
-                      <Button variant="primary" size="sm" disabled={aiBusy} onClick={onAiAccept}>
-                        Accept &amp; apply
-                      </Button>
-                      <Button variant="secondary" size="sm" disabled={aiBusy} onClick={onAiReject}>
-                        Reject
-                      </Button>
-                    </div>
-                  </div>
-                ) : null}
-              </>
-            )}
           </div>
         )}
       </div>

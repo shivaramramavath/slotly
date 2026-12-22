@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Check, BookmarkPlus, ShieldCheck } from 'lucide-react';
+import { Check, BookmarkPlus, ShieldCheck, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StatusChip } from '@/components/ui/status-chip';
 import { routes } from '@/config/routes';
@@ -19,6 +19,8 @@ export function CanvasHeader({
   projectStatus,
   workflow,
   syncStatus,
+  aiOpen,
+  onToggleAi,
   onSaveTemplate,
   onValidate,
 }: {
@@ -27,6 +29,8 @@ export function CanvasHeader({
   projectStatus: string;
   workflow: WorkflowStepItem[];
   syncStatus: SyncStatus;
+  aiOpen?: boolean;
+  onToggleAi?: () => void;
   onSaveTemplate: () => void;
   onValidate: () => void;
 }) {
@@ -82,6 +86,18 @@ export function CanvasHeader({
           <span className="font-mono text-[11px] text-zinc-400">
             {syncStatus === 'Saved' ? 'Autosaved' : syncStatus}
           </span>
+          {onToggleAi ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-pressed={aiOpen}
+              onClick={onToggleAi}
+              className={aiOpen ? 'border-white/35 bg-white/10' : undefined}
+            >
+              <Sparkles className="mr-1.5 h-3.5 w-3.5 text-yellow-400" />
+              Slotly AI
+            </Button>
+          ) : null}
           <Button variant="secondary" size="sm" onClick={onSaveTemplate}>
             <BookmarkPlus className="mr-1.5 h-3.5 w-3.5" />
             Save as template

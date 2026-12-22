@@ -41,6 +41,7 @@ import {
 } from '../api/canvas.api';
 import { computeTidyTreePositions, filterCollapsedSubtrees } from '../model/auto-layout';
 import { BottomToolbar } from './BottomToolbar';
+import { AiAssistantDrawer } from './AiAssistantDrawer';
 import { CanvasHeader } from './CanvasHeader';
 import { CanvasEmptyState, LegendPill, ReadinessCard } from './CanvasOverlays';
 import { HierarchyEdge } from './HierarchyEdge';
@@ -77,6 +78,7 @@ function CanvasWorkspaceInner() {
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
 
+  const [aiOpen, setAiOpen] = React.useState(false);
   const [aiAvailable, setAiAvailable] = React.useState(true);
   const [aiInput, setAiInput] = React.useState('');
   const [aiBusy, setAiBusy] = React.useState(false);
@@ -312,31 +314,6 @@ function CanvasWorkspaceInner() {
       } satisfies HierarchyNodeData as unknown as Record<string, unknown>,
     }));
 
-    if (store.proposal && store.previewEnabled) {
-      store.proposal.ops.forEach((op, idx) => {
-        if (op.type === 'addSection') {
-          nodes.push({
-            id: `ghost_${op.sectionId}`,
-            type: 'hierarchyNode',
-            position: { x: 100 + idx * 240, y: 420 },
-            data: {
-              id: `ghost_${op.sectionId}`,
-              level: 'section',
-              label: op.name,
-              summary: `${op.strength} students · AI proposal`,
-              status: 'attention',
-              progress: 50,
-              blockingCount: 0,
-              warningCount: 0,
-              childCount: 0,
-              optional: false,
-              ghost: true,
-            } satisfies HierarchyNodeData as unknown as Record<string, unknown>,
-          });
-        }
-      });
-    }
-
     return nodes;
   }, [
     graph,
@@ -345,8 +322,6 @@ function CanvasWorkspaceInner() {
     collapsedIds,
     selectedNodeId,
     draggingLevel,
-    store.proposal,
-    store.previewEnabled,
     handleAddChild,
     handleDuplicate,
     handleToggleCollapse,
@@ -418,29 +393,6 @@ function CanvasWorkspaceInner() {
       };
     });
 
-    if (store.proposal && store.previewEnabled) {
-      const anchorId = selectedNodeId ?? 'inst';
-      const anchorNode = nodeById.get(anchorId);
-      store.proposal.ops.forEach((op) => {
-        if (op.type === 'addSection') {
-          edges.push({
-            id: `ghost_edge_${op.sectionId}`,
-            source: anchorId,
-            target: `ghost_${op.sectionId}`,
-            type: 'hierarchyEdge',
-            data: {
-              isGhost: true,
-              optional: false,
-              parentLabel: anchorNode?.label ?? 'Institution',
-              childLabel: op.name,
-              relationshipText: 'AI proposal preview',
-              edgeMode,
-            } satisfies HierarchyEdgeData as unknown as Record<string, unknown>,
-          });
-        }
-      });
-    }
-
     return edges;
   }, [
     graph,
@@ -451,8 +403,6 @@ function CanvasWorkspaceInner() {
     edgeMode,
     zoomPercent,
     rfNodesState,
-    store.proposal,
-    store.previewEnabled,
     handleAddNode,
   ]);
 
@@ -565,6 +515,8 @@ function CanvasWorkspaceInner() {
         projectStatus={graph.projectStatus}
         workflow={graph.workflow}
         syncStatus={store.syncStatus}
+        aiOpen={aiOpen}
+        onToggleAi={() => setAiOpen((v) => !v)}
         onSaveTemplate={() => {
           void saveCanvasAsTemplate({
             name: `${graph.projectName} Template`,
@@ -626,6 +578,8 @@ function CanvasWorkspaceInner() {
             onNodeClick={(_e, node) => {
               setSelectedNodeId(node.id);
               store.selectNode(node.id);
+              setPanelCollapsed(false);
+              setAiOpen(false);
             }}
             onNodeDragStart={(_e, node, draggedNodes) => {
               const active = draggedNodes && draggedNodes.length > 0 ? draggedNodes : [node];
@@ -784,6 +738,8 @@ function CanvasWorkspaceInner() {
                       onClick={() => {
                         setSelectedNodeId(m.id);
                         setSearchOpen(false);
+                        setPanelCollapsed(false);
+                        setAiOpen(false);
                         const pos = graph.positions[m.id];
                         if (pos) void rf.setCenter(pos.x + 110, pos.y + 40, { zoom: 1, duration: 250 });
                       }}
@@ -808,11 +764,6 @@ function CanvasWorkspaceInner() {
           selectedNode={selectedNode}
           state={store.state}
           issueCount={(selectedNode?.blockingCount ?? 0) + (selectedNode?.warningCount ?? 0)}
-          proposal={store.proposal}
-          aiAvailable={aiAvailable}
-          aiInput={aiInput}
-          aiBusy={aiBusy}
-          aiError={aiError}
           facultyList={facultyList}
           subjectList={subjectList}
           roomList={roomList}
@@ -844,6 +795,16 @@ function CanvasWorkspaceInner() {
               })
               .finally(() => setAutoAssignBusy(false));
           }}
+        />
+
+        <AiAssistantDrawer
+          open={aiOpen}
+          aiAvailable={aiAvailable}
+          aiInput={aiInput}
+          aiBusy={aiBusy}
+          aiError={aiError}
+          proposal={store.proposal}
+          onClose={() => setAiOpen(false)}
           onAiInputChange={setAiInput}
           onAiPrompt={() => {
             if (!aiInput.trim()) return;
@@ -855,7 +816,6 @@ function CanvasWorkspaceInner() {
                 method: 'POST',
                 body: {
                   prompt: aiInput.trim(),
-                  selectedNodeId: selectedNodeId ?? undefined,
                 },
               },
             )
@@ -866,7 +826,6 @@ function CanvasWorkspaceInner() {
                   checks: [...(res.checks ?? []), ...(res.dryRunIssues ?? [])],
                   ops: res.ops ?? [],
                 });
-                store.setPreviewEnabled(true);
               })
               .catch((err) => {
                 setAiError(err instanceof Error ? err.message : 'Slotly AI request failed');
