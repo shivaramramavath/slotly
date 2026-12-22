@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import {
   applyNodeChanges,
   Background,
+  BackgroundVariant,
   MiniMap,
   ReactFlow,
   ReactFlowProvider,
@@ -581,7 +582,7 @@ function CanvasWorkspaceInner() {
 
       <div className="flex min-h-0 flex-1">
         <div
-          className="relative flex-1 bg-[#09090b]"
+          className="relative flex-1 bg-[#070709]"
           onDragOver={(e) => {
             if (e.dataTransfer.types.includes('application/slotly-level')) {
               e.preventDefault();
@@ -675,7 +676,12 @@ function CanvasWorkspaceInner() {
               }
             }}
           >
-            <Background color="transparent" />
+            <Background
+              variant={BackgroundVariant.Dots}
+              gap={22}
+              size={1}
+              color="rgba(255, 255, 255, 0.14)"
+            />
             <MiniMap
               pannable
               zoomable
