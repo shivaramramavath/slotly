@@ -231,6 +231,29 @@ export class ProjectsService implements IFirstProjectCreator {
     return { project: updated, snapshot };
   }
 
+  async renameProject(
+    principal: AuthPrincipal,
+    institutionId: string,
+    projectId: string,
+    name: string,
+  ) {
+    const trimmed = name.trim();
+    const updated = await this.projects.updateProject(institutionId, projectId, { name: trimmed });
+    if (!updated) {
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Project not found' });
+    }
+    await this.audit.record({
+      institutionId,
+      actorId: principal.userId,
+      actorRole: principal.role ?? 'DESIGNER',
+      action: 'project.renamed',
+      targetType: 'Project',
+      targetId: projectId,
+      metadata: { name: trimmed },
+    });
+    return updated;
+  }
+
   async duplicateProject(principal: AuthPrincipal, institutionId: string, projectId: string) {
     const { project } = await this.getProject(institutionId, projectId);
     return this.createProject(institutionId, principal.userId, {

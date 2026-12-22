@@ -242,7 +242,7 @@ export function AiAssistantDrawer({
           onFileUpload(file);
         }
       }}
-      className={`fixed bottom-0 right-0 top-[53px] z-40 flex flex-col border-l border-zinc-800 bg-[#0b0b0e] shadow-2xl transition-[width] duration-150 ${
+      className={`fixed bottom-0 right-0 top-14 z-40 flex flex-col border-l border-zinc-800 bg-[#0b0b0e] shadow-2xl transition-[width] duration-150 ${
         expanded ? 'w-full sm:w-[560px]' : 'w-full sm:w-96'
       }`}
     >

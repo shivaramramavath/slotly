@@ -11,6 +11,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { z } from 'zod';
 import {
   CreateProjectSchema,
   ProjectListQuerySchema,
@@ -66,6 +67,17 @@ export class ProjectsController {
   @HttpCode(200)
   applySnapshotUpdate(@CurrentPrincipal() principal: AuthPrincipal, @Param('id') id: string) {
     return this.projects.applySnapshotUpdate(principal, this.requireInst(principal), id);
+  }
+
+  @RequireRole('DESIGNER')
+  @Patch('projects/:id')
+  renameProject(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(z.object({ name: z.string().trim().min(1).max(120) }))) body: unknown,
+  ) {
+    const { name } = z.object({ name: z.string().trim().min(1).max(120) }).parse(body);
+    return this.projects.renameProject(principal, this.requireInst(principal), id, name);
   }
 
   @RequireRole('DESIGNER')

@@ -118,7 +118,7 @@ describe('CanvasErrorBoundary and AiAssistantDrawer', () => {
       />,
     );
 
-    expect(html).toContain('top-[53px]');
+    expect(html).toContain('top-14');
     expect(html).toContain('42%');
     expect(html).toContain('Assign qualified faculty to 2 unassigned subjects');
     expect(html).toContain('subjects.csv');

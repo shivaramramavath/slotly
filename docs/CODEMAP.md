@@ -12,6 +12,7 @@
 
 ## Blueprint Canvas & AI (`apps/web/src/features/canvas` & `ai-assistant`)
 - `components/CanvasWorkspace.tsx` — Main React Flow workspace, drag/drop, row-locking, error boundaries, render-loop guard.
+- `components/CanvasHeader.tsx` & `components/header/*` — 56px 3-zone Blueprint header (`HeaderBreadcrumb` with inline rename, `HeaderStepIndicator` with line connectors & responsive dropdown, `HeaderSyncStatus` with Saved/Saving/Offline/Sync failed + Retry, `HeaderActions` with Slotly AI, More menu, and Validate Blueprint).
 - `components/LevelRail.tsx` & `components/LevelBandsLayer.tsx` — Floating Hierarchy Levels rail synced with canvas level bands, hover/focus/select, and keyboard navigation.
 - `components/HierarchyNodeCard.tsx` & `components/HierarchyEdge.tsx` — Memoized node cards and token-driven curved/rounded-tree/straight edges (`model/edge-path.ts`).
 - `components/RightInspector.tsx` — Node configuration sidebar (`General`, `Resources`, `Constraints`, `Checks`) backed by `model/inspector-models.ts` (`IConstraintDefinition`, `ICheckEvaluator`, `computeSetupChecklist`).

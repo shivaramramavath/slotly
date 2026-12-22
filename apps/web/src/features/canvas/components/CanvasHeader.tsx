@@ -1,17 +1,15 @@
 'use client';
 
-import Link from 'next/link';
-import { Check, BookmarkPlus, ShieldCheck, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { StatusChip } from '@/components/ui/status-chip';
-import { routes } from '@/config/routes';
+import * as React from 'react';
+import { BookmarkPlus, Copy, Pencil } from 'lucide-react';
 import type { SyncStatus } from '@/stores/blueprint-store';
+import { HeaderActions } from './header/HeaderActions';
+import { HeaderBreadcrumb } from './header/HeaderBreadcrumb';
+import { HeaderStepIndicator } from './header/HeaderStepIndicator';
+import { HeaderSyncStatus } from './header/HeaderSyncStatus';
+import type { HeaderMoreAction, WorkflowStepItem } from './header/header.types';
 
-export interface WorkflowStepItem {
-  key: string;
-  label: string;
-  status: 'done' | 'current' | 'pending';
-}
+export type { WorkflowStepItem };
 
 export function CanvasHeader({
   projectId: _projectId,
@@ -19,8 +17,15 @@ export function CanvasHeader({
   projectStatus,
   workflow,
   syncStatus,
+  pendingCount = 0,
+  blockingCount = 0,
+  validating = false,
   aiOpen,
   onToggleAi,
+  onSelectStep,
+  onRenameProject,
+  onDuplicateProject,
+  onRetrySync,
   onSaveTemplate,
   onValidate,
 }: {
@@ -29,84 +34,82 @@ export function CanvasHeader({
   projectStatus: string;
   workflow: WorkflowStepItem[];
   syncStatus: SyncStatus;
+  pendingCount?: number;
+  blockingCount?: number;
+  validating?: boolean;
   aiOpen?: boolean;
   onToggleAi?: () => void;
+  onSelectStep?: (stepKey: string) => void;
+  onRenameProject?: (nextName: string) => void;
+  onDuplicateProject?: () => void;
+  onRetrySync?: () => void;
   onSaveTemplate: () => void;
   onValidate: () => void;
 }) {
+  const [editingName, setEditingName] = React.useState(false);
+
+  const moreActions = React.useMemo<HeaderMoreAction[]>(() => {
+    const list: HeaderMoreAction[] = [
+      {
+        id: 'save-template',
+        label: 'Save as template',
+        icon: <BookmarkPlus className="h-3.5 w-3.5 text-zinc-400" />,
+        onSelect: onSaveTemplate,
+      },
+    ];
+    if (onRenameProject) {
+      list.push({
+        id: 'rename',
+        label: 'Rename project',
+        icon: <Pencil className="h-3.5 w-3.5 text-zinc-400" />,
+        onSelect: () => setEditingName(true),
+      });
+    }
+    if (onDuplicateProject) {
+      list.push({
+        id: 'duplicate',
+        label: 'Duplicate project',
+        icon: <Copy className="h-3.5 w-3.5 text-zinc-400" />,
+        onSelect: onDuplicateProject,
+      });
+    }
+    return list;
+  }, [onSaveTemplate, onRenameProject, onDuplicateProject]);
+
   return (
-    <header className="border-b border-white/10 bg-[#09090b] px-4 py-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link href={routes.dashboard()} className="text-base font-bold tracking-tight text-white">
-            slot<span className="text-yellow-400">ly</span>
-          </Link>
-          <span className="text-zinc-600">/</span>
-          <div className="flex items-center gap-2 text-xs">
-            <Link href={routes.projects()} className="text-zinc-400 hover:text-zinc-200">
-              Projects
-            </Link>
-            <span className="text-zinc-600">/</span>
-            <span className="font-medium text-zinc-100">{projectName}</span>
-          </div>
-          <StatusChip tone="info" label={`Project · ${projectStatus}`} />
-        </div>
+    <header className="grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-white/10 bg-[#09090b] px-4">
+      {/* Left Zone */}
+      <div className="min-w-0 justify-self-start">
+        <HeaderBreadcrumb
+          projectName={projectName}
+          projectStatus={projectStatus}
+          editing={editingName}
+          onStartEdit={() => setEditingName(true)}
+          onCancelEdit={() => setEditingName(false)}
+          onRenameProject={onRenameProject}
+        />
+      </div>
 
-        <nav aria-label="Blueprint workflow steps" className="hidden items-center gap-2 lg:flex">
-          {workflow.map((step, idx) => (
-            <div key={step.key} className="flex items-center gap-1.5 text-xs">
-              <span
-                className={`flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-semibold ${
-                  step.status === 'done'
-                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
-                    : step.status === 'current'
-                      ? 'border-sky-400/50 bg-sky-500/20 text-sky-300'
-                      : 'border-white/15 bg-zinc-900 text-zinc-500'
-                }`}
-              >
-                {step.status === 'done' ? <Check className="h-3 w-3" /> : idx + 1}
-              </span>
-              <span
-                className={
-                  step.status === 'current'
-                    ? 'font-medium text-zinc-100'
-                    : step.status === 'done'
-                      ? 'text-zinc-300'
-                      : 'text-zinc-500'
-                }
-              >
-                {step.label}
-              </span>
-              {idx < workflow.length - 1 ? <span className="mx-1 text-zinc-700">·</span> : null}
-            </div>
-          ))}
-        </nav>
+      {/* Centre Zone */}
+      <div className="justify-self-center">
+        <HeaderStepIndicator workflow={workflow} onSelectStep={onSelectStep} />
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[11px] text-zinc-400">
-            {syncStatus === 'Saved' ? 'Autosaved' : syncStatus}
-          </span>
-          {onToggleAi ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-pressed={aiOpen}
-              onClick={onToggleAi}
-              className={aiOpen ? 'border-white/35 bg-white/10' : undefined}
-            >
-              <Sparkles className="mr-1.5 h-3.5 w-3.5 text-yellow-400" />
-              Slotly AI
-            </Button>
-          ) : null}
-          <Button variant="secondary" size="sm" onClick={onSaveTemplate}>
-            <BookmarkPlus className="mr-1.5 h-3.5 w-3.5" />
-            Save as template
-          </Button>
-          <Button variant="primary" size="sm" onClick={onValidate}>
-            <ShieldCheck className="mr-1.5 h-3.5 w-3.5" />
-            Validate Blueprint
-          </Button>
-        </div>
+      {/* Right Zone */}
+      <div className="flex items-center gap-3 justify-self-end">
+        <HeaderSyncStatus
+          syncStatus={syncStatus}
+          pendingCount={pendingCount}
+          onRetrySync={onRetrySync}
+        />
+        <HeaderActions
+          aiOpen={aiOpen}
+          validating={validating}
+          blockingCount={blockingCount}
+          moreActions={moreActions}
+          onToggleAi={onToggleAi}
+          onValidate={onValidate}
+        />
       </div>
     </header>
   );

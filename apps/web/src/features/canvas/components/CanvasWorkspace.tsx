@@ -114,6 +114,7 @@ function CanvasWorkspaceInner() {
   const aiAbortRef = React.useRef<AbortController | null>(null);
   const aiRunIdRef = React.useRef<string | null>(null);
   const [autoAssignBusy, setAutoAssignBusy] = React.useState(false);
+  const [validating, setValidating] = React.useState(false);
   const [facultyList, setFacultyList] = React.useState<ResourceRowDto[]>([]);
   const [subjectList, setSubjectList] = React.useState<ResourceRowDto[]>([]);
   const [roomList, setRoomList] = React.useState<ResourceRowDto[]>([]);
@@ -704,8 +705,39 @@ function CanvasWorkspaceInner() {
         projectStatus={graph.projectStatus}
         workflow={graph.workflow}
         syncStatus={store.syncStatus}
+        pendingCount={store.pendingOps.length}
+        blockingCount={graph.readiness.blocking}
+        validating={validating}
         aiOpen={aiOpen}
         onToggleAi={() => setAiOpen((v) => !v)}
+        onSelectStep={(stepKey) => {
+          setPanelCollapsed(false);
+          if (stepKey === 'academic' || stepKey === 'setup') setInspectorTab('General');
+          else if (stepKey === 'review') setInspectorTab('Checks');
+          else setInspectorTab('Resources');
+        }}
+        onRenameProject={(nextName) => {
+          setGraph((g) => (g ? { ...g, projectName: nextName } : g));
+          void apiFetch(`/projects/${graph.projectId}`, {
+            method: 'PATCH',
+            body: { name: nextName },
+          })
+            .then(() => pushToast('Project renamed', 'success'))
+            .catch(() => pushToast('Unable to rename project', 'error'));
+        }}
+        onDuplicateProject={() => {
+          void apiFetch<{ project?: { _id: string } }>(`/projects/${graph.projectId}/duplicate`, {
+            method: 'POST',
+          })
+            .then((res) => {
+              pushToast('Project duplicated', 'success');
+              if (res.project?._id) {
+                router.push(routes.project(res.project._id).canvas());
+              }
+            })
+            .catch(() => pushToast('Unable to duplicate project', 'error'));
+        }}
+        onRetrySync={() => void store.flushPending()}
         onSaveTemplate={() => {
           void saveCanvasAsTemplate({
             name: `${graph.projectName} Template`,
@@ -714,10 +746,13 @@ function CanvasWorkspaceInner() {
           }).then(() => pushToast('Saved blueprint as template', 'success'));
         }}
         onValidate={() => {
-          void validateCanvasBlueprint(graph.blueprintId).then(() => {
-            pushToast('Validation complete', 'success');
-            router.push(routes.project(graph.projectId).validate());
-          });
+          setValidating(true);
+          void validateCanvasBlueprint(graph.blueprintId)
+            .then(() => {
+              pushToast('Validation complete', 'success');
+              router.push(routes.project(graph.projectId).validate());
+            })
+            .finally(() => setValidating(false));
         }}
       />
 
