@@ -66,8 +66,8 @@ describe('inspector constraint and check models', () => {
   it('evaluates blocking and warning checks with fix targets', () => {
     const checks = runBlueprintChecks({
       state: baseState,
-      nodeId: 'sem_1',
-      nodeLevel: 'semester',
+      nodeId: 'sec_1',
+      nodeLevel: 'section',
       selectedFacultyIds: [],
       selectedRoomIds: [],
       facultyList: [],
@@ -135,16 +135,16 @@ describe('RightInspector General, Constraints, and Checks tabs', () => {
   });
 
   it('renders Checks tab with grouped Blocking, Warnings, Fix, Re-check, and Open full validation', () => {
-    const semProps = {
+    const secProps = {
       ...commonProps,
       selectedNode: {
         ...commonProps.selectedNode,
-        id: 'sem_1',
-        level: 'semester' as const,
-        label: 'Sem 4',
+        id: 'sec_1',
+        level: 'section' as const,
+        label: 'CSE-A',
       },
     };
-    const html = renderToStaticMarkup(<RightInspector {...semProps} activeTab="Checks" />);
+    const html = renderToStaticMarkup(<RightInspector {...secProps} activeTab="Checks" />);
     expect(html).toContain('BLOCKING (1)');
     expect(html).toContain('WARNINGS (1)');
     expect(html).toContain('Re-check');

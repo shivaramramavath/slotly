@@ -111,20 +111,14 @@ export class AnalyticsMongoReadStore implements IAnalyticsReadStore {
     const unassignedFacultyCount = Array.isArray(activeBpState?.subjects)
       ? activeBpState.subjects.filter((s) => !s.assignedFacultyId).length
       : 0;
-    const semAndBatchNodes = Array.isArray(activeBpState?.hierarchyNodes)
-      ? activeBpState.hierarchyNodes.filter((n) => n.level === 'semester' || n.level === 'batch')
+    const secAndBatchNodes = Array.isArray(activeBpState?.hierarchyNodes)
+      ? activeBpState.hierarchyNodes.filter((n) => n.level === 'section' || n.level === 'batch')
       : [];
     const overrides = activeBpState?.overrides ?? {};
-    const missingRoomsNodesCount =
-      semAndBatchNodes.length > 0
-        ? semAndBatchNodes.filter((n) => {
-            const raw = overrides[`nodeResources:${n.id}`] as { roomIds?: unknown } | undefined;
-            return !Array.isArray(raw?.roomIds) || raw.roomIds.length === 0;
-          }).length
-        : (() => {
-            const raw = overrides['nodeResources:sem_default'] as { roomIds?: unknown } | undefined;
-            return !Array.isArray(raw?.roomIds) || raw.roomIds.length === 0 ? 1 : 0;
-          })();
+    const missingRoomsNodesCount = secAndBatchNodes.filter((n) => {
+      const raw = overrides[`nodeResources:${n.id}`] as { roomIds?: unknown } | undefined;
+      return !Array.isArray(raw?.roomIds) || raw.roomIds.length === 0;
+    }).length;
     const maxSecStrength = Array.isArray(activeBpState?.sections)
       ? activeBpState.sections.reduce((m, s) => Math.max(m, s.strength ?? 0), 0)
       : 0;

@@ -183,13 +183,16 @@ export const BLUEPRINT_RULES: BlueprintRule[] = [
       const issues: RuleIssue[] = [];
       const roomMap = new Map(snapshot.rooms.map((r) => [r.id, r]));
       const hierarchyNodes = state.hierarchyNodes ?? [];
-      const targetNodes = hierarchyNodes.filter(
-        (n) => n.level === 'semester' || n.level === 'batch',
+      const hTargets = hierarchyNodes.filter(
+        (n) => n.level === 'section' || n.level === 'batch',
       );
-      const nodeTargets =
-        targetNodes.length > 0
-          ? targetNodes.map((n) => ({ id: n.id, label: n.label, level: n.level }))
-          : [{ id: 'sem_default', label: state.scope.semester || 'Semester', level: 'semester' as const }];
+      const seen = new Set(hTargets.map((n) => n.id));
+      const nodeTargets = [
+        ...hTargets.map((n) => ({ id: n.id, label: n.label, level: n.level })),
+        ...state.sections
+          .filter((s) => !seen.has(s.sectionId))
+          .map((s) => ({ id: s.sectionId, label: s.name, level: 'section' as const })),
+      ];
 
       for (const target of nodeTargets) {
         const pool = getEffectiveNodeRooms(state, target.id);
@@ -243,13 +246,16 @@ export const BLUEPRINT_RULES: BlueprintRule[] = [
       }
       const issues: RuleIssue[] = [];
       const hierarchyNodes = state.hierarchyNodes ?? [];
-      const targetNodes = hierarchyNodes.filter(
-        (n) => n.level === 'semester' || n.level === 'batch',
+      const hTargets = hierarchyNodes.filter(
+        (n) => n.level === 'section' || n.level === 'batch',
       );
-      const nodeTargets =
-        targetNodes.length > 0
-          ? targetNodes.map((n) => ({ id: n.id, label: n.label, level: n.level }))
-          : [{ id: 'sem_default', label: state.scope.semester || 'Semester', level: 'semester' as const }];
+      const seen = new Set(hTargets.map((n) => n.id));
+      const nodeTargets = [
+        ...hTargets.map((n) => ({ id: n.id, label: n.label, level: n.level })),
+        ...state.sections
+          .filter((s) => !seen.has(s.sectionId))
+          .map((s) => ({ id: s.sectionId, label: s.name, level: 'section' as const })),
+      ];
 
       for (const target of nodeTargets) {
         const pool = getEffectiveNodeRooms(state, target.id);
@@ -279,7 +285,7 @@ export const BLUEPRINT_RULES: BlueprintRule[] = [
       const maxSectionStrength = state.sections.reduce((max, s) => Math.max(max, s.strength), 0);
 
       for (const node of hierarchyNodes) {
-        if (node.level !== 'semester' && node.level !== 'batch') continue;
+        if (node.level !== 'section' && node.level !== 'batch') continue;
         const pool = getEffectiveNodeRooms(state, node.id);
         if (pool.effectiveRoomIds.length === 0) continue;
         const requiredCapacity = node.strength ?? maxSectionStrength;
@@ -311,28 +317,28 @@ export const BLUEPRINT_RULES: BlueprintRule[] = [
     evaluate(_snapshot, state) {
       const issues: RuleIssue[] = [];
       const hierarchyNodes = state.hierarchyNodes ?? [];
-      const roomOwners = new Map<string, Array<{ id: string; label: string; level: string; semId: string | null }>>();
+      const roomOwners = new Map<string, Array<{ id: string; label: string; level: string; secId: string | null }>>();
 
       for (const node of hierarchyNodes) {
-        if (node.level !== 'semester' && node.level !== 'batch') continue;
+        if (node.level !== 'section' && node.level !== 'batch') continue;
         const pool = getEffectiveNodeRooms(state, node.id);
-        const semId = node.level === 'semester' ? node.id : pool.parentSemesterId;
+        const secId = node.level === 'section' ? node.id : pool.parentSectionId;
         for (const roomId of pool.ownRoomIds) {
           const list = roomOwners.get(roomId) ?? [];
-          list.push({ id: node.id, label: node.label, level: node.level, semId });
+          list.push({ id: node.id, label: node.label, level: node.level, secId });
           roomOwners.set(roomId, list);
         }
       }
 
       for (const [roomId, owners] of roomOwners.entries()) {
-        const distinctSems = new Set(owners.map((o) => o.semId ?? o.id));
-        if (distinctSems.size > 1) {
+        const distinctSecs = new Set(owners.map((o) => o.secId ?? o.id));
+        if (distinctSecs.size > 1) {
           issues.push({
             ruleId: 'BP_ROOM_RESERVATION_CONFLICT',
             severity: 'warning',
             stage: 'blueprint',
             group: 'Resources',
-            message: `Room ${roomId} is explicitly assigned to multiple unrelated semesters/batches (${owners.map((o) => o.label).join(', ')}).`,
+            message: `Room ${roomId} is explicitly assigned to multiple unrelated sections/batches (${owners.map((o) => o.label).join(', ')}).`,
             entityRefs: [roomId, ...owners.map((o) => o.id)],
             suggestedFixes: [{ label: 'Resolve room conflict', step: 3 }],
           });

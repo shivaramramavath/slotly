@@ -119,14 +119,14 @@ export interface AiContextSummary {
     equipment?: string[];
     unavailableCount?: number;
   }>;
-  semesterAndBatchNodes?: Array<{
+  sectionAndBatchNodes?: Array<{
     id: string;
     label: string;
-    level: 'semester' | 'batch';
+    level: 'section' | 'batch';
     strength?: number;
     ownRoomIds: string[];
     inheritedRoomIds: string[];
-    parentSemesterId: string | null;
+    parentSectionId: string | null;
   }>;
   selectedNodeId?: string;
 }

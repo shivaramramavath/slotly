@@ -141,7 +141,7 @@ export function getAncestorInheritedIds(
     const ancNode = byId.get(cur);
     const sel = getNodeOverrideSelection(overrides, cur);
     for (const fid of sel.facultyIds ?? []) facultyIds.add(fid);
-    if (selectedLevel === 'batch' && ancNode?.level === 'semester') {
+    if (selectedLevel === 'batch' && ancNode?.level === 'section') {
       for (const rid of sel.roomIds ?? []) roomIds.add(rid);
     }
     cur = ancNode?.parentId ?? null;
@@ -323,7 +323,7 @@ export class RoomsPickerAdapter extends BaseResourcePickerAdapter {
     private readonly nodeId: string,
     private readonly inheritedIds: ReadonlySet<string>,
     private readonly enqueueOp: EnqueueBlueprintOp,
-    private readonly nodeLevel: 'semester' | 'batch' = 'semester',
+    private readonly nodeLevel: 'section' | 'batch' = 'section',
   ) {
     super();
   }

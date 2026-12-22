@@ -68,7 +68,7 @@ export function validateAndCapProposedOps(
     if (rawType === 'assignRoom' || rawType === 'setFixedRoom') {
       throw new AiGuardrailError(
         'OP_NOT_WHITELISTED',
-        'Rooms can only be assigned to Semester and Batch nodes, never directly to subjects or sections.',
+        'Rooms can only be assigned to Section and Batch nodes, never directly to subjects or semesters.',
       );
     }
     const parsed = BlueprintOpSchema.safeParse({

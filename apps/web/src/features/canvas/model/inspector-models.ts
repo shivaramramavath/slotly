@@ -259,7 +259,7 @@ export class MissingRequiredSubjectsCheck extends BaseCheckEvaluator {
 export class NodeRoomPoolCheck extends BaseCheckEvaluator {
   readonly id = 'CHK_NODE_ROOMS';
   evaluate(ctx: CheckEvalContext): BlueprintCheckItem[] {
-    if (ctx.nodeLevel !== 'semester' && ctx.nodeLevel !== 'batch') return [];
+    if (ctx.nodeLevel !== 'section' && ctx.nodeLevel !== 'batch') return [];
     const items: BlueprintCheckItem[] = [];
     const pool = getEffectiveNodeRooms(ctx.state, ctx.nodeId);
     const roomMap = new Map(ctx.roomList.map((r) => [r._id, r]));
@@ -273,7 +273,7 @@ export class NodeRoomPoolCheck extends BaseCheckEvaluator {
         severity: 'warning',
         title: 'Missing room allocation',
         detail: `Assign rooms to this ${ctx.nodeLevel} pool for scheduling.`,
-        targetLabel: ctx.nodeLevel === 'semester' ? 'Semester room pool' : 'Batch room pool',
+        targetLabel: ctx.nodeLevel === 'section' ? 'Section room pool' : 'Batch room pool',
         fixTarget: { tab: 'Resources', subTab: 'rooms' },
       });
       return items;

@@ -120,11 +120,12 @@ describe('@slotly/ops', () => {
     expect(batch.state).toEqual(seq);
   });
 
-  it('manages centralized Semester & Batch room pools with inheritance and legacy migration', () => {
+  it('manages centralized Section & Batch room pools with inheritance and legacy migration', () => {
     const base = createEmptyBlueprintState();
+    base.sections = [{ sectionId: 'sec_1', name: 'CSE-A', strength: 60, fixedRoomId: null, batches: [] }];
     base.hierarchyNodes = [
-      { id: 'sem_1', level: 'semester', label: 'Sem 1', parentId: 'inst' },
-      { id: 'batch_1', level: 'batch', label: 'Batch 1', parentId: 'sem_1', strength: 30 },
+      { id: 'sec_1', level: 'section', label: 'CSE-A', parentId: 'inst', strength: 60 },
+      { id: 'batch_1', level: 'batch', label: 'Batch 1', parentId: 'sec_1', strength: 30 },
     ];
 
     const res1 = applyBlueprintOps(base, [
@@ -133,8 +134,8 @@ describe('@slotly/ops', () => {
         schemaVersion: 1,
         actorId: 'u1',
         type: 'assignNodeRoom',
-        nodeId: 'sem_1',
-        nodeLevel: 'semester',
+        nodeId: 'sec_1',
+        nodeLevel: 'section',
         roomId: 'room_201',
       },
       {
@@ -148,9 +149,9 @@ describe('@slotly/ops', () => {
       },
     ]);
 
-    const semPool = getEffectiveNodeRooms(res1.state, 'sem_1');
+    const secPool = getEffectiveNodeRooms(res1.state, 'sec_1');
     const batchPool = getEffectiveNodeRooms(res1.state, 'batch_1');
-    expect(semPool.ownRoomIds).toEqual(['room_201']);
+    expect(secPool.ownRoomIds).toEqual(['room_201']);
     expect(batchPool.ownRoomIds).toEqual(['room_301']);
     expect(batchPool.inheritedRoomIds).toEqual(['room_201']);
     expect(batchPool.effectiveRoomIds).toEqual(['room_301', 'room_201']);
@@ -176,6 +177,6 @@ describe('@slotly/ops', () => {
     ];
     const migrated = migrateLegacyRoomAssignments(legacy);
     expect(migrated.migrated).toBe(true);
-    expect(getEffectiveNodeRooms(migrated.state, 'sem_1').ownRoomIds).toContain('room_legacy');
+    expect(getEffectiveNodeRooms(migrated.state, 'sec_1').ownRoomIds).toContain('room_legacy');
   });
 });

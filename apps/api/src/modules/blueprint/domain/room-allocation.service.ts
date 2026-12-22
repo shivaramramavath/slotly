@@ -29,7 +29,7 @@ export interface NodeRoomPoolView {
   nodeId: string;
   nodeLevel: HierarchyLevelKey | null;
   eligibleForRooms: boolean;
-  parentSemesterId: string | null;
+  parentSectionId: string | null;
   ownRoomIds: string[];
   inheritedRoomIds: string[];
   effectiveRoomIds: string[];
@@ -62,12 +62,11 @@ export interface IRoomAllocationService {
 @Injectable()
 export class RoomAllocationService implements IRoomAllocationService {
   isRoomEligibleLevel(level: string | null | undefined): boolean {
-    return level === 'semester' || level === 'batch';
+    return level === 'section' || level === 'batch';
   }
 
   resolveNodeLevel(state: BlueprintDocumentState, nodeId: string): HierarchyLevelKey | null {
     if (nodeId === 'inst') return 'institution';
-    if (nodeId === 'sem_default') return 'semester';
     const node = (state.hierarchyNodes ?? []).find((n) => n.id === nodeId);
     if (node) return node.level;
     const sec = state.sections.find((s) => s.sectionId === nodeId);
@@ -87,7 +86,7 @@ export class RoomAllocationService implements IRoomAllocationService {
         nodeId,
         nodeLevel,
         eligibleForRooms: false,
-        parentSemesterId: null,
+        parentSectionId: null,
         ownRoomIds: [],
         inheritedRoomIds: [],
         effectiveRoomIds: [],
@@ -99,22 +98,22 @@ export class RoomAllocationService implements IRoomAllocationService {
     const pool = getEffectiveNodeRooms(state, nodeId);
     const hierarchyNodes = state.hierarchyNodes ?? [];
     const targetNode = hierarchyNodes.find((n) => n.id === nodeId);
-    const maxSecStrength = state.sections.reduce((max, s) => Math.max(max, s.strength), 0);
-    const requiredCapacity = targetNode?.strength ?? maxSecStrength;
+    const targetSection = state.sections.find((s) => s.sectionId === nodeId);
+    const requiredCapacity = targetNode?.strength ?? targetSection?.strength ?? 0;
 
     const totalSlots =
       (snapshot.workingDays?.length ?? 5) * (snapshot.periodsPerDay ?? 8);
 
     const roomsByOtherUnrelatedNodes = new Map<string, string[]>();
-    const currentSemId =
-      nodeLevel === 'semester' ? nodeId : (pool.parentSemesterId ?? 'sem_default');
+    const currentSecId =
+      nodeLevel === 'section' ? nodeId : (pool.parentSectionId ?? nodeId);
 
     for (const n of hierarchyNodes) {
       if (n.id === nodeId) continue;
-      if (n.level !== 'semester' && n.level !== 'batch') continue;
+      if (n.level !== 'section' && n.level !== 'batch') continue;
       const otherPool = getEffectiveNodeRooms(state, n.id);
-      const otherSemId = n.level === 'semester' ? n.id : (otherPool.parentSemesterId ?? 'sem_default');
-      if (otherSemId === currentSemId) continue;
+      const otherSecId = n.level === 'section' ? n.id : (otherPool.parentSectionId ?? n.id);
+      if (otherSecId === currentSecId) continue;
       for (const rid of otherPool.ownRoomIds) {
         const list = roomsByOtherUnrelatedNodes.get(rid) ?? [];
         list.push(n.label);
@@ -192,7 +191,7 @@ export class RoomAllocationService implements IRoomAllocationService {
       nodeId,
       nodeLevel,
       eligibleForRooms: true,
-      parentSemesterId: pool.parentSemesterId,
+      parentSectionId: pool.parentSectionId,
       ownRoomIds: pool.ownRoomIds,
       inheritedRoomIds: pool.inheritedRoomIds,
       effectiveRoomIds: pool.effectiveRoomIds,
@@ -213,7 +212,7 @@ export class RoomAllocationService implements IRoomAllocationService {
       return {
         allowed: false,
         code: 'ROOM_ASSIGNMENT_RESTRICTED',
-        reason: 'Rooms can only be assigned to Semester and Batch nodes.',
+        reason: 'Rooms can only be assigned to Section and Batch nodes.',
         warnings,
       };
     }
@@ -228,7 +227,7 @@ export class RoomAllocationService implements IRoomAllocationService {
           return {
             allowed: false,
             code: 'ROOM_ASSIGNMENT_RESTRICTED',
-            reason: `Cannot assign rooms to ${level ?? 'this'} node. Rooms can only be assigned to Semester and Batch nodes.`,
+            reason: `Cannot assign rooms to ${level ?? 'this'} node. Rooms can only be assigned to Section and Batch nodes.`,
             warnings,
           };
         }
@@ -243,7 +242,7 @@ export class RoomAllocationService implements IRoomAllocationService {
         return {
           allowed: false,
           code: 'ROOM_ASSIGNMENT_RESTRICTED',
-          reason: `Cannot assign rooms to ${level ?? 'this'} node. Rooms can only be assigned to Semester and Batch nodes.`,
+          reason: `Cannot assign rooms to ${level ?? 'this'} node. Rooms can only be assigned to Section and Batch nodes.`,
           warnings,
         };
       }

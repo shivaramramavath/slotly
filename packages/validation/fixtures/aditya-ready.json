@@ -58,7 +58,10 @@
       { "subjectId": "sub_pw", "code": "CS-391", "name": "Project work", "periodsPerWeek": 2, "consecutivePeriods": 2, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": "fac_devi", "electiveGroup": null }
     ],
     "missingRequiredSubjects": [],
-    "overrides": { "nodeResources:sem_default": { "roomIds": ["room_101", "room_102"] } },
+    "overrides": {
+      "nodeResources:sec_a": { "roomIds": ["room_101"] },
+      "nodeResources:sec_b": { "roomIds": ["room_102"] }
+    },
     "advanced": {},
     "layoutPositions": {}
   },

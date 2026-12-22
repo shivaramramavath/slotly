@@ -117,7 +117,7 @@ export function RightInspector({
 
   const nodeId = selectedNode?.id ?? 'inst';
   const isRoomEligibleNode =
-    selectedNode?.level === 'semester' || selectedNode?.level === 'batch';
+    selectedNode?.level === 'section' || selectedNode?.level === 'batch';
   const effectiveResourceSubTab: ResourceSubTab =
     !isRoomEligibleNode && resourceSubTab === 'rooms' ? 'subjects' : resourceSubTab;
 
@@ -157,7 +157,7 @@ export function RightInspector({
         nodeId,
         inherited.roomIds,
         (op) => onEnqueueOp(op as never),
-        selectedNode?.level === 'batch' ? 'batch' : 'semester',
+        selectedNode?.level === 'batch' ? 'batch' : 'section',
       ),
     [roomList, state, nodeId, inherited.roomIds, onEnqueueOp, selectedNode?.level],
   );

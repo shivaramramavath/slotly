@@ -108,8 +108,8 @@ export class AnalyticsService {
       healthIssues.push({
         id: 'missing_rooms',
         severity: 'warning',
-        title: `${bpSum.missingRoomsNodesCount} semester/batch node(s) missing room pool`,
-        detail: 'Allocate rooms to Semester or Batch nodes in the Blueprint.',
+        title: `${bpSum.missingRoomsNodesCount} section/batch node(s) missing room pool`,
+        detail: 'Allocate rooms to Section or Batch nodes in the Blueprint.',
         href: currentProject ? `/projects/${currentProject._id}/canvas` : '/projects',
       });
     }

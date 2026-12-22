@@ -223,7 +223,7 @@ describe('canvas UI components', () => {
     expect(html).toContain('role="combobox"');
     expect(html).not.toContain('text-yellow-400');
 
-    // Semester node DOES show Rooms tab
+    // Semester node must NOT show Rooms tab
     const semHtml = renderToStaticMarkup(
       <RightInspector
         projectId="proj_1"
@@ -255,7 +255,42 @@ describe('canvas UI components', () => {
         onAutoAssign={vi.fn()}
       />,
     );
-    expect(semHtml).toContain('Rooms');
+    expect(semHtml).not.toContain('>Rooms ');
+
+    // Section node DOES show Rooms tab
+    const secHtml = renderToStaticMarkup(
+      <RightInspector
+        projectId="proj_1"
+        collapsed={false}
+        activeTab="Resources"
+        selectedNode={{
+          id: 'sec_1',
+          level: 'section',
+          parentId: 'sem_1',
+          label: 'CSE-A',
+          summary: '60 students',
+          status: 'attention',
+          progress: 50,
+          blockingCount: 0,
+          warningCount: 1,
+          childCount: 0,
+          optional: false,
+          strength: 60,
+        }}
+        allNodes={sampleNodes}
+        state={state}
+        issueCount={1}
+        facultyList={[]}
+        subjectList={[]}
+        roomList={[]}
+        autoAssignBusy={false}
+        onToggleCollapse={vi.fn()}
+        onSelectTab={vi.fn()}
+        onEnqueueOp={vi.fn()}
+        onAutoAssign={vi.fn()}
+      />,
+    );
+    expect(secHtml).toContain('Rooms');
 
     const aiHtml = renderToStaticMarkup(
       <AiAssistantDrawer

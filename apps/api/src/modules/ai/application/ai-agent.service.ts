@@ -374,19 +374,25 @@ export class AiAgentService {
 
       const intent = classifyAiIntent(cleanPrompt);
       const hierarchyNodes = (bp.state.hierarchyNodes ?? []).filter(
-        (n) => n.level === 'semester' || n.level === 'batch',
+        (n) => n.level === 'section' || n.level === 'batch',
       );
-      const roomNodes =
-        hierarchyNodes.length > 0
-          ? hierarchyNodes
-          : [
-              {
-                id: 'sem_default',
-                level: 'semester' as const,
-                label: bp.state.scope.semester || 'Semester',
-                strength: undefined,
-              },
-            ];
+      const seen = new Set(hierarchyNodes.map((n) => n.id));
+      const roomNodes = [
+        ...hierarchyNodes.map((n) => ({
+          id: n.id,
+          level: n.level as 'section' | 'batch',
+          label: n.label,
+          strength: n.strength,
+        })),
+        ...bp.state.sections
+          .filter((s) => !seen.has(s.sectionId))
+          .map((s) => ({
+            id: s.sectionId,
+            level: 'section' as const,
+            label: s.name,
+            strength: s.strength,
+          })),
+      ];
       const contextSummary = {
         blueprintId: project.blueprintId,
         projectId: params.projectId,
@@ -412,16 +418,16 @@ export class AiAgentService {
             equipment: r.equipment,
             unavailableCount: r.unavailableSlots?.length ?? 0,
           })),
-        semesterAndBatchNodes: roomNodes.map((n) => {
+        sectionAndBatchNodes: roomNodes.map((n) => {
           const pool = getEffectiveNodeRooms(bp.state, n.id);
           return {
             id: n.id,
             label: n.label,
-            level: n.level as 'semester' | 'batch',
+            level: n.level,
             strength: n.strength,
             ownRoomIds: pool.ownRoomIds,
             inheritedRoomIds: pool.inheritedRoomIds,
-            parentSemesterId: pool.parentSemesterId,
+            parentSectionId: pool.parentSectionId,
           };
         }),
         selectedNodeId: params.selectedNodeId,
@@ -429,7 +435,7 @@ export class AiAgentService {
 
       if (isSubjectRoomAssignmentRequest(cleanPrompt)) {
         const guidance =
-          'Rooms can only be assigned to **Semester** or **Batch** nodes — never directly to subjects.\n\nTry one of these instead:\n- `"Assign Room 201 to Semester 2"`\n- `"Assign Room 301 to Batch 1"`';
+          'Rooms can only be assigned to **Section** or **Batch** nodes — never to Semester or Subject nodes.\n\nTry one of these instead:\n- `"Assign Room 201 and 202 to Section 1"`\n- `"Assign Room 301 to Batch 1"`';
         params.emit('token', { seq: 1, text: guidance });
         await this.store.saveMessage?.({
           _id: assistantMsgId,

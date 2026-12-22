@@ -17,13 +17,13 @@ export function classifyAiIntent(prompt: string): AiIntent {
   return 'plan';
 }
 
-const SUBJECT_ROOM_ASSIGN_RE =
-  /\b(assign|allocate|set|link|bind|map)\b.*\b(rooms?|labs?|halls?|classrooms?)\b.*\b(to|for)\b.*\b(subjects?|courses?|dbms|os|cs[-\s]?\d+|it[-\s]?\d+)\b/i;
+const PROHIBITED_ROOM_ASSIGN_RE =
+  /\b(assign|allocate|set|link|bind|map)\b.*\b(rooms?|labs?|halls?|classrooms?)\b.*\b(to|for)\b.*\b(subjects?|courses?|semesters?|sem\b|departments?|programs?|years?|institution|dbms|os|cs[-\s]?\d+|it[-\s]?\d+)\b/i;
 
 export function isSubjectRoomAssignmentRequest(prompt: string): boolean {
   const trimmed = prompt.trim();
-  if (/\b(semester|sem\b|batch)\b/i.test(trimmed)) return false;
-  return SUBJECT_ROOM_ASSIGN_RE.test(trimmed);
+  if (/\b(section|sec\b|batch)\b/i.test(trimmed)) return false;
+  return PROHIBITED_ROOM_ASSIGN_RE.test(trimmed);
 }
 
 const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;

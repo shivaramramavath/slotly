@@ -49,19 +49,25 @@ export class LangGraphBlueprintPlanner implements IBlueprintPlannerGraph {
       }))
       .addNode('loadContext', async (st) => {
         const hierarchyNodes = (params.bpState.hierarchyNodes ?? []).filter(
-          (n) => n.level === 'semester' || n.level === 'batch',
+          (n) => n.level === 'section' || n.level === 'batch',
         );
-        const roomNodes =
-          hierarchyNodes.length > 0
-            ? hierarchyNodes
-            : [
-                {
-                  id: 'sem_default',
-                  level: 'semester' as const,
-                  label: params.bpState.scope.semester || 'Semester',
-                  strength: undefined,
-                },
-              ];
+        const seen = new Set(hierarchyNodes.map((n) => n.id));
+        const roomNodes = [
+          ...hierarchyNodes.map((n) => ({
+            id: n.id,
+            level: n.level as 'section' | 'batch',
+            label: n.label,
+            strength: n.strength,
+          })),
+          ...params.bpState.sections
+            .filter((s) => !seen.has(s.sectionId))
+            .map((s) => ({
+              id: s.sectionId,
+              level: 'section' as const,
+              label: s.name,
+              strength: s.strength,
+            })),
+        ];
 
         const context: AiContextSummary = {
           blueprintId: params.blueprintId,
@@ -90,16 +96,16 @@ export class LangGraphBlueprintPlanner implements IBlueprintPlannerGraph {
               equipment: r.equipment,
               unavailableCount: r.unavailableSlots?.length ?? 0,
             })),
-          semesterAndBatchNodes: roomNodes.map((n) => {
+          sectionAndBatchNodes: roomNodes.map((n) => {
             const pool = getEffectiveNodeRooms(params.bpState, n.id);
             return {
               id: n.id,
               label: n.label,
-              level: n.level as 'semester' | 'batch',
+              level: n.level,
               strength: n.strength,
               ownRoomIds: pool.ownRoomIds,
               inheritedRoomIds: pool.inheritedRoomIds,
-              parentSemesterId: pool.parentSemesterId,
+              parentSectionId: pool.parentSectionId,
             };
           }),
           selectedNodeId: st.selectedNodeId,
@@ -112,8 +118,8 @@ export class LangGraphBlueprintPlanner implements IBlueprintPlannerGraph {
             proposal: {
               proposalId: `prop_${Date.now()}`,
               summary:
-                'Rooms can only be assigned to Semester or Batch nodes — never directly to subjects. Try asking me to assign rooms to a Semester or Batch instead (for example: "Assign Room 201 to Semester 2" or "Assign Room 301 to Batch 1").',
-              checks: ['Room assignment is centralized at Semester and Batch levels'],
+                'Rooms can only be assigned to Section or Batch nodes — never to Semester or Subject nodes. Try asking me to assign rooms to a Section or Batch instead (for example: "Assign Room 201 to Section 1" or "Assign Room 301 to Batch 1").',
+              checks: ['Room assignment is centralized at Section and Batch levels'],
               ops: [],
               estimatedTokens: 0,
             },

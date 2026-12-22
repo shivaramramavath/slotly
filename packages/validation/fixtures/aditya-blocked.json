@@ -57,7 +57,10 @@
       { "subjectId": "sub_cloud", "code": "CS-310", "name": "Cloud Computing", "periodsPerWeek": 3, "consecutivePeriods": 1, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": null, "electiveGroup": null }
     ],
     "missingRequiredSubjects": ["Project work"],
-    "overrides": { "nodeResources:sem_default": { "roomIds": ["room_101", "room_102"] } },
+    "overrides": {
+      "nodeResources:sec_a": { "roomIds": ["room_101"] },
+      "nodeResources:sec_b": { "roomIds": ["room_102"] }
+    },
     "advanced": {},
     "layoutPositions": {}
   },

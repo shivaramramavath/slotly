@@ -100,13 +100,13 @@ export const BlueprintOpSchema = z.discriminatedUnion('type', [
   OpMetaSchema.extend({
     type: z.literal('assignNodeRoom'),
     nodeId: z.string().min(1),
-    nodeLevel: z.enum(['semester', 'batch']),
+    nodeLevel: z.enum(['section', 'batch']),
     roomId: z.string().min(1),
   }),
   OpMetaSchema.extend({
     type: z.literal('removeNodeRoom'),
     nodeId: z.string().min(1),
-    nodeLevel: z.enum(['semester', 'batch']),
+    nodeLevel: z.enum(['section', 'batch']),
     roomId: z.string().min(1),
   }),
   OpMetaSchema.extend({
