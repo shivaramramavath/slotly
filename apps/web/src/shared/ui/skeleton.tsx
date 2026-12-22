@@ -6,7 +6,7 @@ export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivEl
     <div
       aria-hidden="true"
       className={cn(
-        'animate-pulse rounded-lg bg-white/10 motion-reduce:animate-none',
+        'skeleton-shimmer rounded-md bg-[#1A1B1F] motion-reduce:animate-none',
         className,
       )}
       {...props}

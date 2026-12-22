@@ -1,5 +1,18 @@
 import * as React from 'react';
 import { Skeleton } from './skeleton';
+import { WorkspaceSkeleton } from './workspace-skeleton';
+
+export {
+  BlueprintEdgesSkeleton,
+  BlueprintNodeSkeleton,
+  CanvasGraphSkeleton,
+  HeaderSkeleton,
+  InspectorSkeleton,
+  NodeExplorerSkeleton,
+  ResourceCardSkeleton,
+  SidebarSkeleton,
+  WorkspaceSkeleton,
+} from './workspace-skeleton';
 
 export function StatCardSkeleton() {
   return (
@@ -154,39 +167,8 @@ export function WizardSkeleton() {
   );
 }
 
-export function CanvasSkeleton() {
-  return (
-    <div aria-hidden="true" className="flex h-screen flex-col bg-[#09090b]">
-      <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
-        <Skeleton className="h-5 w-48" />
-        <div className="flex gap-2">
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-8 w-32" />
-        </div>
-      </div>
-      <div className="flex min-h-0 flex-1">
-        <div className="hidden w-52 border-r border-white/10 p-3 space-y-2.5 md:block">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-12 w-full rounded-xl" />
-          ))}
-        </div>
-        <div className="relative flex-1 p-8">
-          <div className="mx-auto flex max-w-xl flex-col items-center gap-8 pt-10">
-            <Skeleton className="h-20 w-56 rounded-xl" />
-            <div className="flex gap-8">
-              <Skeleton className="h-20 w-48 rounded-xl" />
-              <Skeleton className="h-20 w-48 rounded-xl" />
-            </div>
-          </div>
-        </div>
-        <div className="hidden w-96 border-l border-white/10 p-4 space-y-3 lg:block">
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-24 w-full rounded-xl" />
-          <Skeleton className="h-24 w-full rounded-xl" />
-        </div>
-      </div>
-    </div>
-  );
+export function CanvasSkeleton({ statusMessage }: { statusMessage?: string }) {
+  return <WorkspaceSkeleton statusMessage={statusMessage} />;
 }
 
 export function RoutePageSkeleton() {

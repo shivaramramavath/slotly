@@ -985,8 +985,8 @@ function CanvasWorkspaceInner() {
 
   if (loading) {
     return (
-      <LoadingState message="Loading blueprint canvas...">
-        <CanvasSkeleton />
+      <LoadingState message="Loading academic structure...">
+        <CanvasSkeleton statusMessage="Loading academic structure..." />
       </LoadingState>
     );
   }

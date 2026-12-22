@@ -33,7 +33,7 @@ describe('Skeletons & DataBoundary states', () => {
         <CanvasSkeleton />
       </>,
     );
-    expect(html).toContain('animate-pulse');
+    expect(html).toContain('skeleton-shimmer');
     expect(html).toContain('aria-hidden="true"');
   });
 
