@@ -9,13 +9,14 @@ import type {
   TimingSlot,
   WorkingDay,
 } from '@slotly/contracts';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
+import { cn } from '@/lib/cn';
 
 const TYPES: InstitutionType[] = [
   'University',
@@ -31,13 +32,21 @@ const DAYS: WorkingDay[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 function recalcClient(dayStart: string, slots: TimingSlot[]): TimingSlot[] {
   const [hStr, mStr] = dayStart.split(':');
   let cursor = Number(hStr || 9) * 60 + Number(mStr || 0);
+  let periodCounter = 0;
   return slots.map((s, idx) => {
     const startH = String(Math.floor((cursor % 1440) / 60)).padStart(2, '0');
     const startM = String(cursor % 60).padStart(2, '0');
     cursor += Math.max(1, s.durationMinutes);
     const endH = String(Math.floor((cursor % 1440) / 60)).padStart(2, '0');
     const endM = String(cursor % 60).padStart(2, '0');
-    return { ...s, order: idx, startTime: `${startH}:${startM}`, endTime: `${endH}:${endM}` };
+    let label = s.label;
+    if (s.type === 'period') {
+      periodCounter += 1;
+      if (/^P\d+$/.test(label)) {
+        label = `P${periodCounter}`;
+      }
+    }
+    return { ...s, label, order: idx, startTime: `${startH}:${startM}`, endTime: `${endH}:${endM}` };
   });
 }
 
@@ -46,6 +55,8 @@ export function InstitutionStructureView() {
   const [data, setData] = React.useState<InstitutionStructureInput | null>(null);
   const [initialDefaults, setInitialDefaults] = React.useState<TimetableDefaults | null>(null);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [dragIdx, setDragIdx] = React.useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = React.useState<number | null>(null);
 
   React.useEffect(() => {
     apiFetch<InstitutionStructureInput>('/structure')
@@ -101,6 +112,16 @@ export function InstitutionStructureView() {
         timings: recalced,
       },
     });
+  }
+
+  function moveTimingSlot(fromIdx: number, toIdx: number) {
+    if (!data) return;
+    const list = [...data.timetableDefaults.timings];
+    if (toIdx < 0 || toIdx >= list.length || fromIdx === toIdx) return;
+    const [moved] = list.splice(fromIdx, 1);
+    if (!moved) return;
+    list.splice(toIdx, 0, moved);
+    updateTimings(list);
   }
 
   async function handleSave() {
@@ -336,14 +357,61 @@ export function InstitutionStructureView() {
             </div>
 
             <div className="space-y-2">
-              <p className="mono-label">PERIOD TIMINGS</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="mono-label">PERIOD TIMINGS</p>
+                <span className="text-xs text-zinc-400">
+                  Drag or use arrows to move periods, breaks, and lunch
+                </span>
+              </div>
               {data.timetableDefaults.timings.map((slot, idx) => (
                 <div
                   key={slot.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm"
+                  draggable
+                  onDragStart={() => setDragIdx(idx)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (dragOverIdx !== idx) setDragOverIdx(idx);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverIdx === idx) setDragOverIdx(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragIdx !== null && dragIdx !== idx) {
+                      moveTimingSlot(dragIdx, idx);
+                    }
+                    setDragIdx(null);
+                    setDragOverIdx(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragIdx(null);
+                    setDragOverIdx(null);
+                  }}
+                  className={cn(
+                    'flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm transition-colors',
+                    dragOverIdx === idx
+                      ? 'border-slotly-yellow/70 bg-slotly-yellow/10'
+                      : slot.type === 'lunch'
+                        ? 'border-amber-500/30 bg-amber-500/[0.05]'
+                        : slot.type === 'break'
+                          ? 'border-sky-500/30 bg-sky-500/[0.05]'
+                          : 'border-white/10',
+                    dragIdx === idx && 'opacity-50',
+                  )}
                 >
-                  <span className="font-medium text-zinc-200">{slot.label}</span>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <GripVertical
+                      className="h-4 w-4 shrink-0 cursor-grab text-zinc-500"
+                      aria-hidden="true"
+                    />
+                    <span className="font-medium text-zinc-200">{slot.label}</span>
+                    {slot.type !== 'period' ? (
+                      <span className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-400">
+                        {slot.type}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center gap-2">
                     <span className="font-mono text-xs text-zinc-400">
                       {slot.startTime} – {slot.endTime}
                     </span>
@@ -351,6 +419,7 @@ export function InstitutionStructureView() {
                       type="number"
                       min={5}
                       max={180}
+                      aria-label={`${slot.label} duration in minutes`}
                       value={slot.durationMinutes}
                       onChange={(e) => {
                         const mins = Number(e.target.value || 10);
@@ -364,13 +433,31 @@ export function InstitutionStructureView() {
                     />
                     <button
                       type="button"
+                      aria-label={`Move ${slot.label} up`}
+                      disabled={idx === 0}
+                      onClick={() => moveTimingSlot(idx, idx - 1)}
+                      className="rounded p-1 text-zinc-400 hover:bg-white/5 hover:text-zinc-100 disabled:opacity-30"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Move ${slot.label} down`}
+                      disabled={idx === data.timetableDefaults.timings.length - 1}
+                      onClick={() => moveTimingSlot(idx, idx + 1)}
+                      className="rounded p-1 text-zinc-400 hover:bg-white/5 hover:text-zinc-100 disabled:opacity-30"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       aria-label={`Remove ${slot.label}`}
                       onClick={() =>
                         updateTimings(
                           data.timetableDefaults.timings.filter((_, i) => i !== idx),
                         )
                       }
-                      className="text-zinc-500 hover:text-red-400"
+                      className="rounded p-1 text-zinc-500 hover:text-red-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
