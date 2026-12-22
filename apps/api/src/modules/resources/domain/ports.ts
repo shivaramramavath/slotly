@@ -24,6 +24,25 @@ export interface ResourceListFilter {
   building?: string;
   ownerDepartment?: string;
   includeArchived?: boolean;
+  sortBy?: 'name' | 'department' | 'createdAt' | 'capacity' | 'periodsPerWeek';
+  sortDir?: 'asc' | 'desc';
+  page?: number;
+  limit?: number;
+}
+
+export interface PaginatedResourcesResult<T extends AnyResource> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface ResourceChangeNoticeDto {
+  projectId: string;
+  projectName: string;
+  projectStatus: string;
+  reason: string;
+  updatedAt: string;
 }
 
 export interface IResourceRepository {
@@ -37,6 +56,17 @@ export interface IResourceRepository {
     kind: ResourceKind,
     filter?: ResourceListFilter,
   ): Promise<T[]>;
+  findManyPaginated<T extends AnyResource>(
+    institutionId: string,
+    kind: ResourceKind,
+    filter?: ResourceListFilter,
+  ): Promise<PaginatedResourcesResult<T>>;
+  listProjectChangeNotices(institutionId: string): Promise<ResourceChangeNoticeDto[]>;
+  decideProjectChangeNotice(
+    institutionId: string,
+    projectId: string,
+    decision: 'keep' | 'update',
+  ): Promise<boolean>;
   countByKind(institutionId: string): Promise<{ faculty: number; subjects: number; rooms: number }>;
   findFacultyByFacultyId(institutionId: string, facultyId: string): Promise<FacultyResource | null>;
   findSubjectByCodeScope(

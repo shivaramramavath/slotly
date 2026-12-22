@@ -13,8 +13,12 @@ import type {
 } from '../domain/entities.js';
 import type {
   IResourceRepository,
+  IResourceUsageProvider,
+  PaginatedResourcesResult,
+  ResourceChangeNoticeDto,
   ResourceListFilter,
 } from '../domain/ports.js';
+import type { ResourceUsageItem } from '../domain/entities.js';
 
 const COLLECTION_BY_KIND: Record<ResourceKind, string> = {
   faculty: 'resources_faculty',
@@ -207,6 +211,136 @@ export class MongoResourceRepository implements IResourceRepository {
     return res as T | null;
   }
 
+  async findManyPaginated<T extends AnyResource>(
+    institutionId: string,
+    kind: ResourceKind,
+    filter: ResourceListFilter = {},
+  ): Promise<PaginatedResourcesResult<T>> {
+    requireTenant(institutionId, 'findManyPaginated');
+    const query: Record<string, unknown> = {
+      institutionId,
+      deletedAt: null,
+    };
+    if (filter.status === 'archived') {
+      query.archivedAt = { $ne: null };
+    } else if (filter.status === 'all' || filter.includeArchived) {
+      // include both active and archived
+    } else {
+      query.archivedAt = null;
+    }
+    if (filter.department) {
+      if (kind === 'room') {
+        query.ownerDepartment = filter.department;
+      } else {
+        query.department = filter.department;
+      }
+    }
+    if (filter.type) query.type = filter.type;
+    if (filter.building) query.building = filter.building;
+    if (filter.ownerDepartment) query.ownerDepartment = filter.ownerDepartment;
+
+    const allMatched = (await this.col<T>(kind).find(query as Filter<T>).toArray()) as T[];
+    const s = filter.search?.trim().toLowerCase();
+    let filtered = s
+      ? allMatched.filter((item) => {
+          const rec = item as unknown as Record<string, unknown>;
+          return (
+            String(rec.name ?? '').toLowerCase().includes(s) ||
+            String(rec.facultyId ?? '').toLowerCase().includes(s) ||
+            String(rec.code ?? '').toLowerCase().includes(s) ||
+            String(rec.number ?? '').toLowerCase().includes(s) ||
+            String(rec.email ?? '').toLowerCase().includes(s) ||
+            String(rec.building ?? '').toLowerCase().includes(s)
+          );
+        })
+      : allMatched;
+
+    const sortDir = filter.sortDir === 'desc' ? -1 : 1;
+    const sortBy = filter.sortBy ?? 'name';
+    filtered = [...filtered].sort((a, b) => {
+      const ra = a as unknown as Record<string, unknown>;
+      const rb = b as unknown as Record<string, unknown>;
+      const va =
+        sortBy === 'department'
+          ? String(ra.department ?? ra.ownerDepartment ?? '')
+          : sortBy === 'capacity'
+            ? Number(ra.capacity ?? 0)
+            : sortBy === 'periodsPerWeek'
+              ? Number(ra.periodsPerWeek ?? 0)
+              : sortBy === 'createdAt'
+                ? new Date(String(ra.createdAt ?? 0)).getTime()
+                : String(ra.name ?? '');
+      const vb =
+        sortBy === 'department'
+          ? String(rb.department ?? rb.ownerDepartment ?? '')
+          : sortBy === 'capacity'
+            ? Number(rb.capacity ?? 0)
+            : sortBy === 'periodsPerWeek'
+              ? Number(rb.periodsPerWeek ?? 0)
+              : sortBy === 'createdAt'
+                ? new Date(String(rb.createdAt ?? 0)).getTime()
+                : String(rb.name ?? '');
+      if (va < vb) return -1 * sortDir;
+      if (va > vb) return 1 * sortDir;
+      return 0;
+    });
+
+    const page = Math.max(1, filter.page ?? 1);
+    const limit = Math.max(1, Math.min(100, filter.limit ?? 25));
+    const start = (page - 1) * limit;
+    return {
+      items: filtered.slice(start, start + limit),
+      total: filtered.length,
+      page,
+      limit,
+    };
+  }
+
+  async listProjectChangeNotices(institutionId: string): Promise<ResourceChangeNoticeDto[]> {
+    requireTenant(institutionId, 'listProjectChangeNotices');
+    const projects = await this.db
+      .collection('projects')
+      .find({
+        institutionId,
+        deletedAt: null,
+        status: { $in: ['DRAFT', 'IN_PROGRESS', 'READY_TO_PUBLISH'] },
+        $or: [{ resourceNeedsReview: true }, { defaultsChangedNotice: true }],
+      })
+      .toArray();
+    return projects.map((p) => ({
+      projectId: String(p._id),
+      projectName: String(p.name ?? 'Untitled project'),
+      projectStatus: String(p.status ?? 'DRAFT'),
+      reason: p.resourceNeedsReview
+        ? 'Resource library or availability changed since snapshot'
+        : 'Institution timetable defaults updated',
+      updatedAt: p.updatedAt ? new Date(String(p.updatedAt)).toISOString() : new Date().toISOString(),
+    }));
+  }
+
+  async decideProjectChangeNotice(
+    institutionId: string,
+    projectId: string,
+    decision: 'keep' | 'update',
+  ): Promise<boolean> {
+    requireTenant(institutionId, 'decideProjectChangeNotice');
+    const res = await this.db
+      .collection<{ _id: string }>('projects')
+      .updateOne(
+        { institutionId, _id: projectId, deletedAt: null } as never,
+        {
+          $set: {
+            resourceNeedsReview: false,
+            defaultsChangedNotice: false,
+            lastSnapshotDecision: decision,
+            updatedAt: this.clock.now(),
+          },
+          $inc: { v: 1 },
+        } as never,
+      );
+    return res.matchedCount === 1;
+  }
+
   async hardDelete(institutionId: string, kind: ResourceKind, id: string): Promise<boolean> {
     requireTenant(institutionId, 'hardDelete');
     const res = await this.col<AnyResource>(kind).deleteOne({
@@ -214,5 +348,44 @@ export class MongoResourceRepository implements IResourceRepository {
       _id: id,
     });
     return res.deletedCount === 1;
+  }
+}
+
+export class MongoResourceUsageProvider implements IResourceUsageProvider {
+  constructor(private readonly db: Db) {}
+
+  async getUsage(
+    institutionId: string,
+    kind: ResourceKind,
+    resourceId: string,
+  ): Promise<ResourceUsageItem[]> {
+    requireTenant(institutionId, 'getUsage');
+    const projects = await this.db
+      .collection('projects')
+      .find({ institutionId, deletedAt: null })
+      .toArray();
+    const items: ResourceUsageItem[] = [];
+    for (const p of projects) {
+      const snap = (p.snapshot ?? {}) as Record<string, unknown[]>;
+      const listKey =
+        kind === 'faculty' ? 'faculty' : kind === 'subject' ? 'subjects' : 'rooms';
+      const arr = Array.isArray(snap[listKey]) ? snap[listKey] : [];
+      const used = arr.some(
+        (entry) =>
+          typeof entry === 'object' &&
+          entry !== null &&
+          String((entry as Record<string, unknown>)._id) === resourceId,
+      );
+      if (used) {
+        items.push({
+          projectId: String(p._id),
+          projectName: String(p.name ?? 'Project'),
+          projectStatus: String(p.status ?? 'DRAFT') as ResourceUsageItem['projectStatus'],
+          term: String(p.term ?? ''),
+          periodsPerWeek: Number(p.periodsPerWeek ?? 0),
+        });
+      }
+    }
+    return items;
   }
 }

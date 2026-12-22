@@ -8,6 +8,7 @@ import {
   HttpCode,
   Inject,
   Param,
+  Patch,
   Post,
   Put,
   Query,
@@ -19,18 +20,28 @@ import {
   CreateSubjectSchema,
   ExecuteImportSchema,
   ExportResourcesSchema,
+  ResourceChangeDecisionSchema,
   ResourceKindSchema,
+  ResourceListQuerySchema,
   StageCsvImportSchema,
   UpdateAvailabilitySchema,
+  UpdateFacultySchema,
+  UpdateRoomSchema,
+  UpdateSubjectSchema,
   type AvailabilityBulkAction,
   type CreateFacultyInput,
   type CreateRoomInput,
   type CreateSubjectInput,
   type ExecuteImportInput,
   type ExportResourcesInput,
+  type ResourceChangeDecisionInput,
   type ResourceKind,
+  type ResourceListQuery,
   type StageCsvImportInput,
   type UpdateAvailabilityInput,
+  type UpdateFacultyInput,
+  type UpdateRoomInput,
+  type UpdateSubjectInput,
 } from '@slotly/contracts';
 import { ZodValidationPipe } from '../../../shared/presentation/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
@@ -60,6 +71,28 @@ export class ResourceController {
   @Get('counts')
   counts(@CurrentPrincipal() principal: AuthPrincipal) {
     return this.resources.counts(this.requireInst(principal));
+  }
+
+  @RequireRole('DESIGNER')
+  @Get('changes')
+  listChanges(@CurrentPrincipal() principal: AuthPrincipal) {
+    return this.resources.listChanges(this.requireInst(principal));
+  }
+
+  @RequireRole('DESIGNER')
+  @Post('changes/:projectId/decide')
+  @HttpCode(200)
+  decideChange(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('projectId') projectId: string,
+    @Body(new ZodValidationPipe(ResourceChangeDecisionSchema)) body: ResourceChangeDecisionInput,
+  ) {
+    return this.resources.decideChange(
+      principal,
+      this.requireInst(principal),
+      projectId,
+      body.decision,
+    );
   }
 
   @RequireRole('DESIGNER')
@@ -126,6 +159,57 @@ export class ResourceController {
     @Body(new ZodValidationPipe(CreateRoomSchema)) body: CreateRoomInput,
   ) {
     return this.resources.createRoom(principal, this.requireInst(principal), body);
+  }
+
+  @RequireRole('DESIGNER')
+  @Patch('faculty/:id')
+  updateFaculty(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(UpdateFacultySchema)) body: UpdateFacultyInput,
+  ) {
+    return this.resources.updateFaculty(principal, this.requireInst(principal), id, body);
+  }
+
+  @RequireRole('DESIGNER')
+  @Patch('subject/:id')
+  updateSubject(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(UpdateSubjectSchema)) body: UpdateSubjectInput,
+  ) {
+    return this.resources.updateSubject(principal, this.requireInst(principal), id, body);
+  }
+
+  @RequireRole('DESIGNER')
+  @Post('subject/:id/duplicate')
+  @HttpCode(201)
+  duplicateSubject(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+  ) {
+    return this.resources.duplicateSubject(principal, this.requireInst(principal), id);
+  }
+
+  @RequireRole('DESIGNER')
+  @Patch('room/:id')
+  updateRoom(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(UpdateRoomSchema)) body: UpdateRoomInput,
+  ) {
+    return this.resources.updateRoom(principal, this.requireInst(principal), id, body);
+  }
+
+  @RequireRole('DESIGNER')
+  @Get(':kind/paged')
+  listPaged(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('kind') kind: string,
+    @Query() rawQuery: Record<string, string | undefined>,
+  ) {
+    const q: ResourceListQuery = ResourceListQuerySchema.parse(rawQuery);
+    return this.resources.listPaginated(this.requireInst(principal), this.parseKind(kind), q);
   }
 
   @RequireRole('DESIGNER')

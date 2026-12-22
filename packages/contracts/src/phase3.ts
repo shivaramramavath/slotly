@@ -138,3 +138,67 @@ export const ExportResourcesSchema = z.object({
   format: z.enum(['csv', 'xlsx']).default('csv'),
 });
 export type ExportResourcesInput = z.infer<typeof ExportResourcesSchema>;
+
+export const UpdateFacultySchema = CreateFacultySchema.partial().extend({
+  expectedV: z.number().int().positive().optional(),
+});
+export type UpdateFacultyInput = z.infer<typeof UpdateFacultySchema>;
+
+const BaseSubjectObjectSchema = z.object({
+  name: z.string().trim().min(2).max(140),
+  code: z.string().trim().min(1).max(32),
+  department: z.string().trim().min(1).max(80),
+  programScope: z.string().trim().max(80),
+  yearOfStudy: z.string().trim().max(40),
+  semester: z.string().trim().max(40),
+  type: SubjectTypeSchema,
+  periodsPerWeek: z.number().int().min(1).max(30),
+  consecutivePeriods: z.number().int().min(1).max(8),
+  sessionsPerWeek: z.number().int().min(1).max(30),
+  requiredRoomType: RoomTypeSchema,
+  requiredEquipment: z.array(z.string()),
+  minCapacity: z.number().int().min(1).max(1000).optional(),
+  electiveGroup: z.string().trim().max(60).optional(),
+  eligibleFacultyIds: z.array(z.string()),
+});
+
+export const UpdateSubjectSchema = BaseSubjectObjectSchema.partial()
+  .extend({
+    expectedV: z.number().int().positive().optional(),
+  })
+  .refine(
+    (s) =>
+      s.periodsPerWeek === undefined ||
+      s.consecutivePeriods === undefined ||
+      s.sessionsPerWeek === undefined ||
+      s.sessionsPerWeek * s.consecutivePeriods === s.periodsPerWeek,
+    {
+      message: 'Sessions per week × consecutive periods must equal periods per week',
+      path: ['sessionsPerWeek'],
+    },
+  );
+export type UpdateSubjectInput = z.infer<typeof UpdateSubjectSchema>;
+
+export const UpdateRoomSchema = CreateRoomSchema.partial().extend({
+  expectedV: z.number().int().positive().optional(),
+});
+export type UpdateRoomInput = z.infer<typeof UpdateRoomSchema>;
+
+export const ResourceListQuerySchema = z.object({
+  search: z.string().trim().optional(),
+  department: z.string().trim().optional(),
+  type: z.string().trim().optional(),
+  building: z.string().trim().optional(),
+  status: z.enum(['active', 'archived', 'near_limit', 'all']).optional(),
+  includeArchived: z.boolean().optional(),
+  sortBy: z.enum(['name', 'department', 'createdAt', 'capacity', 'periodsPerWeek']).optional(),
+  sortDir: z.enum(['asc', 'desc']).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+});
+export type ResourceListQuery = z.infer<typeof ResourceListQuerySchema>;
+
+export const ResourceChangeDecisionSchema = z.object({
+  decision: z.enum(['keep', 'update']),
+});
+export type ResourceChangeDecisionInput = z.infer<typeof ResourceChangeDecisionSchema>;

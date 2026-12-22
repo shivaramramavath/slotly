@@ -13,6 +13,9 @@ import type {
   ResourceKind,
   UnavailableCell,
   UpdateAvailabilityInput,
+  UpdateFacultyInput,
+  UpdateRoomInput,
+  UpdateSubjectInput,
 } from '@slotly/contracts';
 import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
 import type { IClock } from '../../../shared/domain/ports/clock.port.js';
@@ -47,6 +50,10 @@ export class ResourceService {
 
   list(institutionId: string, kind: ResourceKind, filter: ResourceListFilter) {
     return this.repo.findMany(institutionId, kind, filter);
+  }
+
+  listPaginated(institutionId: string, kind: ResourceKind, filter: ResourceListFilter) {
+    return this.repo.findManyPaginated(institutionId, kind, filter);
   }
 
   counts(institutionId: string) {
@@ -314,5 +321,301 @@ export class ResourceService {
 
   hardDelete(principal: AuthPrincipal, institutionId: string, kind: ResourceKind, id: string) {
     return this.lifecycle.hardDelete(principal, institutionId, kind, id);
+  }
+
+  async updateFaculty(
+    principal: AuthPrincipal,
+    institutionId: string,
+    id: string,
+    input: UpdateFacultyInput,
+  ): Promise<FacultyResource> {
+    const current = (await this.getById(institutionId, 'faculty', id)) as FacultyResource;
+    const expectedV = input.expectedV ?? current.v;
+
+    if (input.facultyId && input.facultyId !== current.facultyId) {
+      const dup = await this.repo.findFacultyByFacultyId(institutionId, input.facultyId);
+      if (dup && dup._id !== id) {
+        throw new ConflictException({
+          code: 'DUPLICATE_RESOURCE',
+          message: `Faculty ID ${input.facultyId} already exists`,
+        });
+      }
+    }
+
+    if (input.qualifiedSubjectIds) {
+      for (const subId of input.qualifiedSubjectIds) {
+        const sub = await this.repo.findById<SubjectResource>(institutionId, 'subject', subId);
+        if (!sub) {
+          throw new BadRequestException({
+            code: 'VALIDATION_FAILED',
+            message: `Qualified subject ${subId} does not exist`,
+          });
+        }
+      }
+    }
+
+    const { expectedV: _omit, ...patch } = input;
+    const updated = await this.repo.updateWithVersion<FacultyResource>(
+      institutionId,
+      'faculty',
+      id,
+      expectedV,
+      patch,
+    );
+    if (!updated) {
+      throw new ConflictException({
+        code: 'STALE_REV',
+        message: 'Faculty record was modified concurrently; please reload.',
+      });
+    }
+    await this.cache.syncAfterWrite(institutionId, 'faculty', updated, expectedV);
+    await this.audit.record({
+      institutionId,
+      actorId: principal.userId,
+      actorRole: principal.role ?? 'DESIGNER',
+      action: 'FACULTY_UPDATED',
+      targetType: 'Faculty',
+      targetId: id,
+    });
+    return updated;
+  }
+
+  async updateSubject(
+    principal: AuthPrincipal,
+    institutionId: string,
+    id: string,
+    input: UpdateSubjectInput,
+  ): Promise<SubjectResource> {
+    const current = (await this.getById(institutionId, 'subject', id)) as SubjectResource;
+    const expectedV = input.expectedV ?? current.v;
+
+    const periodsPerWeek = input.periodsPerWeek ?? current.periodsPerWeek;
+    const consecutivePeriods = input.consecutivePeriods ?? current.consecutivePeriods;
+    const sessionsPerWeek = input.sessionsPerWeek ?? current.sessionsPerWeek;
+    const schedErr = validateSubjectSchedule(periodsPerWeek, consecutivePeriods, sessionsPerWeek);
+    if (schedErr) {
+      throw new BadRequestException({ code: 'VALIDATION_FAILED', message: schedErr });
+    }
+
+    const nextCode = input.code ?? current.code;
+    const nextProgram = input.programScope ?? current.programScope;
+    const nextSemester = input.semester ?? current.semester;
+    if (
+      nextCode !== current.code ||
+      nextProgram !== current.programScope ||
+      nextSemester !== current.semester
+    ) {
+      const dup = await this.repo.findSubjectByCodeScope(
+        institutionId,
+        nextCode,
+        nextProgram,
+        nextSemester,
+      );
+      if (dup && dup._id !== id) {
+        throw new ConflictException({
+          code: 'DUPLICATE_RESOURCE',
+          message: `Subject code ${nextCode} already exists in ${nextProgram} / ${nextSemester}`,
+        });
+      }
+    }
+
+    if (input.eligibleFacultyIds) {
+      for (const facId of input.eligibleFacultyIds) {
+        const fac = await this.repo.findById<FacultyResource>(institutionId, 'faculty', facId);
+        if (!fac) {
+          throw new BadRequestException({
+            code: 'VALIDATION_FAILED',
+            message: `Eligible faculty ${facId} does not exist`,
+          });
+        }
+      }
+    }
+
+    const { expectedV: _omit, ...patch } = input;
+    const updated = await this.repo.updateWithVersion<SubjectResource>(
+      institutionId,
+      'subject',
+      id,
+      expectedV,
+      patch,
+    );
+    if (!updated) {
+      throw new ConflictException({
+        code: 'STALE_REV',
+        message: 'Subject record was modified concurrently; please reload.',
+      });
+    }
+    await this.cache.syncAfterWrite(institutionId, 'subject', updated, expectedV);
+    await this.audit.record({
+      institutionId,
+      actorId: principal.userId,
+      actorRole: principal.role ?? 'DESIGNER',
+      action: 'SUBJECT_UPDATED',
+      targetType: 'Subject',
+      targetId: id,
+    });
+    return updated;
+  }
+
+  async duplicateSubject(
+    principal: AuthPrincipal,
+    institutionId: string,
+    id: string,
+  ): Promise<SubjectResource> {
+    const source = (await this.getById(institutionId, 'subject', id)) as SubjectResource;
+    let copyCode = `${source.code}-COPY`;
+    let suffix = 2;
+    while (
+      await this.repo.findSubjectByCodeScope(
+        institutionId,
+        copyCode,
+        source.programScope,
+        source.semester,
+      )
+    ) {
+      copyCode = `${source.code}-COPY${suffix}`;
+      suffix += 1;
+    }
+    const created = await this.repo.insert<SubjectResource>(institutionId, 'subject', {
+      kind: 'subject',
+      name: `${source.name} (Copy)`,
+      code: copyCode,
+      department: source.department,
+      programScope: source.programScope,
+      yearOfStudy: source.yearOfStudy,
+      semester: source.semester,
+      type: source.type,
+      periodsPerWeek: source.periodsPerWeek,
+      consecutivePeriods: source.consecutivePeriods,
+      sessionsPerWeek: source.sessionsPerWeek,
+      requiredRoomType: source.requiredRoomType,
+      requiredEquipment: source.requiredEquipment,
+      minCapacity: source.minCapacity,
+      electiveGroup: source.electiveGroup,
+      eligibleFacultyIds: source.eligibleFacultyIds,
+      archivedAt: null,
+      createdBy: principal.userId,
+    });
+    await this.cache.syncAfterWrite(institutionId, 'subject', created, 0);
+    await this.audit.record({
+      institutionId,
+      actorId: principal.userId,
+      actorRole: principal.role ?? 'DESIGNER',
+      action: 'SUBJECT_DUPLICATED',
+      targetType: 'Subject',
+      targetId: created._id,
+    });
+    return created;
+  }
+
+  async updateRoom(
+    principal: AuthPrincipal,
+    institutionId: string,
+    id: string,
+    input: UpdateRoomInput,
+  ): Promise<{ room: RoomResource; warnings: string[] }> {
+    const current = (await this.getById(institutionId, 'room', id)) as RoomResource;
+    const expectedV = input.expectedV ?? current.v;
+
+    const nextBuilding = input.building ?? current.building;
+    const nextNumber = input.number ?? current.number;
+    if (nextBuilding !== current.building || nextNumber !== current.number) {
+      const dup = await this.repo.findRoomByBuildingNumber(
+        institutionId,
+        nextBuilding,
+        nextNumber,
+      );
+      if (dup && dup._id !== id) {
+        throw new ConflictException({
+          code: 'DUPLICATE_RESOURCE',
+          message: `Room ${nextNumber} in ${nextBuilding} already exists`,
+        });
+      }
+    }
+
+    const nextFixed =
+      input.fixedForSectionId !== undefined ? input.fixedForSectionId : current.fixedForSectionId;
+    let sectionStrength: number | undefined;
+    let sectionName: string | undefined;
+    if (nextFixed) {
+      if (nextFixed !== current.fixedForSectionId) {
+        const existingFixed = await this.repo.findRoomByFixedSection(institutionId, nextFixed);
+        if (existingFixed && existingFixed._id !== id) {
+          throw new ConflictException({
+            code: 'CONFLICT',
+            message: `Section already has fixed room ${existingFixed.name}`,
+          });
+        }
+      }
+      const structure = await this.structureService.getOrCreate(institutionId);
+      const secNode = structure.nodes.find((n) => n.id === nextFixed);
+      sectionStrength = secNode?.strength;
+      sectionName = secNode?.name;
+    }
+
+    const check = validateRoomDomainRules({
+      type: input.type ?? current.type,
+      capacity: input.capacity ?? current.capacity,
+      fixedForSectionId: nextFixed,
+      sectionStrength,
+      roomName: input.name ?? current.name,
+      sectionName,
+    });
+    if (check.error) {
+      throw new BadRequestException({
+        code: 'FACULTY_ROOM_TEACHING_FORBIDDEN',
+        message: check.error,
+      });
+    }
+
+    const { expectedV: _omit, ...patch } = input;
+    const updated = await this.repo.updateWithVersion<RoomResource>(
+      institutionId,
+      'room',
+      id,
+      expectedV,
+      patch,
+    );
+    if (!updated) {
+      throw new ConflictException({
+        code: 'STALE_REV',
+        message: 'Room record was modified concurrently; please reload.',
+      });
+    }
+    await this.cache.syncAfterWrite(institutionId, 'room', updated, expectedV);
+    await this.audit.record({
+      institutionId,
+      actorId: principal.userId,
+      actorRole: principal.role ?? 'DESIGNER',
+      action: 'ROOM_UPDATED',
+      targetType: 'Room',
+      targetId: id,
+    });
+    return { room: updated, warnings: check.warnings };
+  }
+
+  listChanges(institutionId: string) {
+    return this.repo.listProjectChangeNotices(institutionId);
+  }
+
+  async decideChange(
+    principal: AuthPrincipal,
+    institutionId: string,
+    projectId: string,
+    decision: 'keep' | 'update',
+  ) {
+    const ok = await this.repo.decideProjectChangeNotice(institutionId, projectId, decision);
+    if (!ok) {
+      throw new NotFoundException({ code: 'NOT_FOUND', message: 'Project not found' });
+    }
+    await this.audit.record({
+      institutionId,
+      actorId: principal.userId,
+      actorRole: principal.role ?? 'DESIGNER',
+      action: 'RESOURCE_CHANGE_DECIDED',
+      targetType: 'Project',
+      targetId: projectId,
+    });
+    return { projectId, decision };
   }
 }

@@ -15,11 +15,14 @@ import { ResourceExportService } from './application/resource-export.service.js'
 import { ResourceLifecycleService } from './application/resource-lifecycle.service.js';
 import { ResourceService } from './application/resource.service.js';
 import { AVAILABILITY_REQ_TOKENS } from './domain/availability-requests.port.js';
-import { NoopResourceUsageProvider, RESOURCES_TOKENS } from './domain/ports.js';
+import { RESOURCES_TOKENS } from './domain/ports.js';
 import { AvailabilityRequestsMongoRepository } from './infrastructure/availability-requests-mongo.repository.js';
 import { ResourceCacheP0 } from './infrastructure/resource-cache.js';
 import { MongoImportRepository } from './infrastructure/import-mongo.repository.js';
-import { MongoResourceRepository } from './infrastructure/resource-mongo.repository.js';
+import {
+  MongoResourceRepository,
+  MongoResourceUsageProvider,
+} from './infrastructure/resource-mongo.repository.js';
 import { AvailabilityRequestsController } from './presentation/availability-requests.controller.js';
 import { ResourceController } from './presentation/resource.controller.js';
 
@@ -41,7 +44,8 @@ import { ResourceController } from './presentation/resource.controller.js';
     },
     {
       provide: RESOURCES_TOKENS.USAGE_PROVIDER,
-      useClass: NoopResourceUsageProvider,
+      useFactory: (client: MongoClient) => new MongoResourceUsageProvider(client.db()),
+      inject: [MONGO_CLIENT],
     },
     {
       provide: RESOURCES_TOKENS.RESOURCE_CACHE,

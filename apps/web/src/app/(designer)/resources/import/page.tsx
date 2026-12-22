@@ -37,10 +37,8 @@ export default function ResourceImportPage() {
   const [step, setStep] = React.useState<1 | 2 | 3 | 4>(1);
   const [kind, setKind] = React.useState<ResourceKind>('faculty');
   const [mode, setMode] = React.useState<ImportMode>('add_new_only');
-  const [fileName, setFileName] = React.useState('faculty_autumn2026.csv');
-  const [csvText, setCsvText] = React.useState(
-    'Faculty ID,Name,Email,Department,Designation\nF-001,Faculty Name,faculty@institution.edu,Department,Assistant Professor',
-  );
+  const [fileName, setFileName] = React.useState('');
+  const [csvText, setCsvText] = React.useState('');
   const [job, setJob] = React.useState<StagedJob | null>(null);
   const [rows, setRows] = React.useState<StagedRow[]>([]);
   const [errorReportCsv, setErrorReportCsv] = React.useState('');

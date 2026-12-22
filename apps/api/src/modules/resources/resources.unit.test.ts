@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import { describe, expect, it, vi } from 'vitest';
 import { InMemoryCache } from '../../../test/support/cache-inmemory.adapter.js';
 import { FakeClock } from '../../../test/support/clock.fake.js';
 import { FakeIdGenerator } from '../../../test/support/id-generator.fake.js';
 import { InMemoryOutbox } from '../../../test/support/outbox.inmemory.js';
 import { createDefaultTimetableDefaults, getLevelPreset } from '../structure/domain/structure.rules.js';
+import { ResourceService } from './application/resource.service.js';
 import { parseCsvText } from './domain/csv-parser.js';
 import {
   deriveFacultyStatus,
@@ -142,5 +144,141 @@ describe('Phase 3 unit tests: resource domain rules, CSV fuzzing & P0 cache CAS'
     const repairs = await outbox.claimBatch(10);
     expect(repairs).toHaveLength(1);
     expect(repairs[0]?.topic).toBe('cache.repair');
+  });
+
+  it('ResourceService updateFaculty, duplicateSubject, and updateRoom enforce rules & CAS', async () => {
+    const fac = {
+      _id: 'fac_1',
+      institutionId: 'inst_1',
+      kind: 'faculty' as const,
+      facultyId: 'FAC-100',
+      name: 'Faculty One',
+      email: 'f1@inst.edu',
+      department: 'CSE',
+      designation: 'Prof',
+      qualifiedSubjectIds: [],
+      workload: { maxPeriods: 20 },
+      unavailableCells: [],
+      loginUserId: null,
+      archivedAt: null,
+      createdBy: 'u1',
+      v: 1,
+      deletedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const sub = {
+      _id: 'sub_1',
+      institutionId: 'inst_1',
+      kind: 'subject' as const,
+      name: 'Algorithms',
+      code: 'CS201',
+      department: 'CSE',
+      programScope: 'All',
+      yearOfStudy: 'All',
+      semester: 'All',
+      type: 'theory' as const,
+      periodsPerWeek: 4,
+      consecutivePeriods: 1,
+      sessionsPerWeek: 4,
+      requiredRoomType: 'classroom' as const,
+      requiredEquipment: [],
+      eligibleFacultyIds: [],
+      archivedAt: null,
+      createdBy: 'u1',
+      v: 1,
+      deletedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const room = {
+      _id: 'room_1',
+      institutionId: 'inst_1',
+      kind: 'room' as const,
+      name: 'Room 101',
+      number: '101',
+      building: 'Main',
+      floor: '1',
+      capacity: 60,
+      ownerDepartment: 'CSE',
+      type: 'classroom' as const,
+      equipment: [],
+      unavailableCells: [],
+      fixedForSectionId: null,
+      fixedForTerm: null,
+      archivedAt: null,
+      createdBy: 'u1',
+      v: 1,
+      deletedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    const repo = {
+      findById: vi.fn(async (_inst: string, kind: string, id: string) => {
+        if (kind === 'faculty' && id === 'fac_1') return fac;
+        if (kind === 'subject' && id === 'sub_1') return sub;
+        if (kind === 'room' && id === 'room_1') return room;
+        return null;
+      }),
+      findFacultyByFacultyId: vi.fn(async () => null),
+      findSubjectByCodeScope: vi.fn(async () => null),
+      findRoomByBuildingNumber: vi.fn(async () => null),
+      findRoomByFixedSection: vi.fn(async () => null),
+      insert: vi.fn(async (_inst: string, _kind: string, doc: Record<string, unknown>) => ({
+        ...doc,
+        _id: 'sub_copy',
+        institutionId: 'inst_1',
+        v: 1,
+        deletedAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })),
+      updateWithVersion: vi.fn(
+        async (_inst: string, kind: string, id: string, expectedV: number, patch: Record<string, unknown>) => {
+          if (expectedV !== 1) return null;
+          const base = kind === 'faculty' ? fac : kind === 'subject' ? sub : room;
+          if (base._id !== id) return null;
+          return { ...base, ...patch, v: 2 };
+        },
+      ),
+    };
+    const cache = {
+      getById: vi.fn(async (_i: string, _k: string, _id: string, loader: () => Promise<unknown>) => loader()),
+      syncAfterWrite: vi.fn(async () => undefined),
+      tombstone: vi.fn(async () => undefined),
+    };
+    const audit = { record: vi.fn(async () => undefined) };
+    const clock = new FakeClock();
+    const svc = new ResourceService(
+      repo as never,
+      cache as never,
+      audit as never,
+      clock,
+      { getOrCreate: vi.fn(async () => ({ nodes: [], timetableDefaults: createDefaultTimetableDefaults() })) } as never,
+      {} as never,
+    );
+    const principal = { userId: 'u1', email: 'u1@inst.edu', role: 'DESIGNER', institutionId: 'inst_1', platformRole: null, permVersion: 1 };
+
+    const updatedFac = await svc.updateFaculty(principal, 'inst_1', 'fac_1', {
+      name: 'Faculty One Updated',
+      expectedV: 1,
+    });
+    expect(updatedFac.v).toBe(2);
+
+    await expect(
+      svc.updateFaculty(principal, 'inst_1', 'fac_1', { name: 'Stale', expectedV: 99 }),
+    ).rejects.toThrowError(ConflictException);
+
+    const dupSub = await svc.duplicateSubject(principal, 'inst_1', 'sub_1');
+    expect(dupSub.code).toBe('CS201-COPY');
+
+    await expect(
+      svc.updateSubject(principal, 'inst_1', 'sub_1', { periodsPerWeek: 5, consecutivePeriods: 2, sessionsPerWeek: 2 }),
+    ).rejects.toThrowError(BadRequestException);
+
+    await expect(
+      svc.updateRoom(principal, 'inst_1', 'room_1', { type: 'faculty_room', fixedForSectionId: 'sec_1' }),
+    ).rejects.toThrowError(BadRequestException);
   });
 });
