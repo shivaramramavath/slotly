@@ -82,16 +82,18 @@ export class BlueprintGraphService {
     }
 
     return this.bpCache.getOrComputeGraph(institutionId, blueprintId, meta.rev, async () => {
-      const [state, project, snapshot, layout] = await Promise.all([
+      const [state, project, snapshot, layout, instName] = await Promise.all([
         this.bpCache.getOrRebuildHotState(institutionId, blueprintId),
         this.projects.findById(institutionId, meta.projectId),
         this.projects.findLatestSnapshot(institutionId, meta.projectId),
         this.repo.getLayout(institutionId, blueprintId),
+        this.repo.getInstitutionName ? this.repo.getInstitutionName(institutionId) : Promise.resolve(null),
       ]);
       if (!state || !project) {
         throw new NotFoundException({ code: 'NOT_FOUND', message: 'Blueprint not found' });
       }
 
+      const institutionName = instName || 'Institution';
       const snapRes = (snapshot?.resources as ValidationSnapshot | undefined) ?? null;
       const structLevels = (
         snapshot as { hierarchy?: { levels?: Array<{ name: string; enabled?: boolean }> } } | null
@@ -101,7 +103,7 @@ export class BlueprintGraphService {
 
       const rawNodes = this.buildRawNodes(
         state,
-        project.name,
+        institutionName,
         snapRes,
         optionalByLevel,
       );
@@ -187,17 +189,19 @@ export class BlueprintGraphService {
 
   private buildRawNodes(
     state: BlueprintDocumentState,
-    projectName: string,
+    institutionName: string,
     snapRes: ValidationSnapshot | null,
     optionalByLevel: Map<HierarchyLevelKey, boolean>,
   ): CanvasGraphNodeDto[] {
     const nodes: CanvasGraphNodeDto[] = [];
     const rootHealth = evaluateNodeHealth(snapRes, state, 'inst', true);
+    const secLabel = state.sections.length === 1 ? '1 section' : `${state.sections.length} sections`;
+    const subLabel = state.subjects.length === 1 ? '1 subject' : `${state.subjects.length} subjects`;
     nodes.push({
       id: 'inst',
       level: 'institution',
-      label: projectName,
-      summary: `${state.sections.length} sections · ${state.subjects.length} subjects`,
+      label: institutionName,
+      summary: `${secLabel} · ${subLabel}`,
       status: rootHealth.status,
       progress: rootHealth.progress,
       blockingCount: rootHealth.blockingCount,

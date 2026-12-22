@@ -6,9 +6,15 @@ import type { BlueprintDocumentState, BlueprintOp } from '@slotly/ops';
 import {
   AlertTriangle,
   BookOpen,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Circle,
+  Minus,
+  Plus,
+  RefreshCw,
+  RotateCcw,
   Sliders,
   Trash2,
   Undo2,
@@ -21,6 +27,13 @@ import { routes } from '@/config/routes';
 import type { ResourceRowDto } from '@/features/resources/api/resources.api';
 import type { CanvasGraphNode } from '../api/canvas.api';
 import { formatRoomType } from '../model/drop-rules';
+import { pluralize } from '../model/formatters';
+import {
+  computeSetupChecklist,
+  CONSTRAINT_DEFINITIONS,
+  evaluateConstraintConflicts,
+  runBlueprintChecks,
+} from '../model/inspector-models';
 import {
   computeAutoFillOps,
   computeResourceCoverageWarnings,
@@ -77,6 +90,17 @@ export function RightInspector({
   const [autoAssignResult, setAutoAssignResult] = React.useState<string | null>(null);
   const [labelDraft, setLabelDraft] = React.useState('');
   const [strengthDraft, setStrengthDraft] = React.useState(60);
+  const [yearDraft, setYearDraft] = React.useState(state.scope.academicYear);
+  const [termDraft, setTermDraft] = React.useState(state.scope.term);
+  const [semesterDraft, setSemesterDraft] = React.useState(state.scope.semester);
+  const [scopeError, setScopeError] = React.useState<string | null>(null);
+  const [checkTick, setCheckTick] = React.useState(0);
+
+  React.useEffect(() => {
+    setYearDraft(state.scope.academicYear ?? '');
+    setTermDraft(state.scope.term ?? '');
+    setSemesterDraft(state.scope.semester ?? '');
+  }, [state.scope.academicYear, state.scope.term, state.scope.semester]);
 
   const selectedSection = React.useMemo(
     () =>
@@ -145,19 +169,62 @@ export function RightInspector({
         : roomsAdapter;
 
   const nodeSelection = getNodeOverrideSelection(state.overrides, nodeId);
+  const selectedFacultyIds = React.useMemo(
+    () => [...(nodeSelection.facultyIds ?? []), ...Array.from(inherited.facultyIds)],
+    [nodeSelection.facultyIds, inherited.facultyIds],
+  );
+  const selectedRoomIds = React.useMemo(
+    () => [...(nodeSelection.roomIds ?? []), ...Array.from(inherited.roomIds)],
+    [nodeSelection.roomIds, inherited.roomIds],
+  );
+
   const coverageWarnings = React.useMemo(
     () =>
       computeResourceCoverageWarnings(
         state,
-        [...(nodeSelection.facultyIds ?? []), ...Array.from(inherited.facultyIds)],
-        [...(nodeSelection.roomIds ?? []), ...Array.from(inherited.roomIds)],
+        selectedFacultyIds,
+        selectedRoomIds,
         facultyList,
         roomList,
       ),
-    [state, nodeSelection.facultyIds, nodeSelection.roomIds, inherited.facultyIds, inherited.roomIds, facultyList, roomList],
+    [state, selectedFacultyIds, selectedRoomIds, facultyList, roomList],
   );
 
-  const totalIssueCount = issueCount + coverageWarnings.length;
+  const constraintConflicts = React.useMemo(
+    () => evaluateConstraintConflicts(state, nodeId),
+    [state, nodeId],
+  );
+
+  const checkItems = React.useMemo(
+    () => {
+      void checkTick;
+      return runBlueprintChecks({
+        state,
+        nodeId,
+        selectedFacultyIds,
+        selectedRoomIds,
+        facultyList,
+        roomList,
+      });
+    },
+    [checkTick, state, nodeId, selectedFacultyIds, selectedRoomIds, facultyList, roomList],
+  );
+
+  const blockingChecks = React.useMemo(
+    () => checkItems.filter((c) => c.severity === 'blocking'),
+    [checkItems],
+  );
+  const warningChecks = React.useMemo(
+    () => checkItems.filter((c) => c.severity === 'warning'),
+    [checkItems],
+  );
+  const setupChecklist = React.useMemo(() => computeSetupChecklist(state), [state]);
+  const totalWeeklyPeriods = React.useMemo(
+    () => state.subjects.reduce((acc, s) => acc + s.periodsPerWeek, 0),
+    [state.subjects],
+  );
+
+  const totalIssueCount = Math.max(issueCount, blockingChecks.length + warningChecks.length);
 
   const tabs: Array<{ id: InspectorTab; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'General', label: 'General', icon: <Wrench className="h-4 w-4" /> },
@@ -363,15 +430,154 @@ export function RightInspector({
               </>
             ) : null}
 
-            <div>
-              <span className="mono-label text-[10px] text-zinc-400">SUMMARY</span>
-              <p className="mt-0.5">{selectedNode?.summary ?? 'No node selected.'}</p>
+            {/* Editable Academic Scope */}
+            <div className="space-y-2 rounded-lg border border-white/10 bg-zinc-950/70 p-2.5">
+              <span className="mono-label block text-[10px] text-zinc-400">ACADEMIC SCOPE</span>
+              <div className="grid grid-cols-1 gap-2">
+                <div>
+                  <label htmlFor="scope-year" className="block text-[10px] text-zinc-400">
+                    Academic year
+                  </label>
+                  <input
+                    id="scope-year"
+                    value={yearDraft}
+                    onChange={(e) => setYearDraft(e.target.value)}
+                    className="mt-0.5 h-7 w-full rounded border border-white/15 bg-zinc-950 px-2 text-xs text-zinc-100 focus:border-white/35 focus:outline-none"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <div>
+                    <label htmlFor="scope-term" className="block text-[10px] text-zinc-400">
+                      Term
+                    </label>
+                    <input
+                      id="scope-term"
+                      value={termDraft}
+                      onChange={(e) => setTermDraft(e.target.value)}
+                      className="mt-0.5 h-7 w-full rounded border border-white/15 bg-zinc-950 px-2 text-xs text-zinc-100 focus:border-white/35 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="scope-semester" className="block text-[10px] text-zinc-400">
+                      Semester
+                    </label>
+                    <input
+                      id="scope-semester"
+                      value={semesterDraft}
+                      onChange={(e) => setSemesterDraft(e.target.value)}
+                      className="mt-0.5 h-7 w-full rounded border border-white/15 bg-zinc-950 px-2 text-xs text-zinc-100 focus:border-white/35 focus:outline-none"
+                    />
+                  </div>
+                </div>
+                {scopeError ? <p className="text-[11px] text-red-400">{scopeError}</p> : null}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={
+                    yearDraft === state.scope.academicYear &&
+                    termDraft === state.scope.term &&
+                    semesterDraft === state.scope.semester
+                  }
+                  onClick={() => {
+                    if (!yearDraft.trim() || !termDraft.trim() || !semesterDraft.trim()) {
+                      setScopeError('Academic year, term, and semester are required.');
+                      return;
+                    }
+                    setScopeError(null);
+                    onEnqueueOp({
+                      type: 'setScope',
+                      scope: {
+                        ...state.scope,
+                        academicYear: yearDraft.trim(),
+                        term: termDraft.trim(),
+                        semester: semesterDraft.trim(),
+                      },
+                    } as never);
+                  }}
+                  className="h-7 w-full text-[11px]"
+                >
+                  Save scope
+                </Button>
+              </div>
             </div>
+
+            {/* Interactive Summary Cards */}
             <div>
-              <span className="mono-label text-[10px] text-zinc-400">ACADEMIC SCOPE</span>
-              <p className="mt-0.5 text-zinc-400">
-                {state.scope.academicYear} · {state.scope.term} · {state.scope.semester}
-              </p>
+              <span className="mono-label mb-1.5 block text-[10px] text-zinc-400">
+                BLUEPRINT SUMMARY
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  {
+                    label: pluralize(state.sections.length, 'section'),
+                    value: state.sections.length,
+                    onClick: () => onSelectTab('Checks'),
+                  },
+                  {
+                    label: pluralize(state.subjects.length, 'subject'),
+                    value: state.subjects.length,
+                    onClick: () => {
+                      setResourceSubTab('subjects');
+                      onSelectTab('Resources');
+                    },
+                  },
+                  {
+                    label: 'Faculty selected',
+                    value: facultyAdapter.getSelectedCount(),
+                    onClick: () => {
+                      setResourceSubTab('faculty');
+                      onSelectTab('Resources');
+                    },
+                  },
+                  {
+                    label: 'Rooms selected',
+                    value: roomsAdapter.getSelectedCount(),
+                    onClick: () => {
+                      setResourceSubTab('rooms');
+                      onSelectTab('Resources');
+                    },
+                  },
+                  {
+                    label: `${pluralize(totalWeeklyPeriods, 'period')}/wk`,
+                    value: totalWeeklyPeriods,
+                    onClick: () => onSelectTab('Constraints'),
+                  },
+                ].map((card) => (
+                  <button
+                    key={card.label}
+                    type="button"
+                    onClick={card.onClick}
+                    className="rounded-lg border border-white/10 bg-zinc-950 p-2 text-left transition hover:border-white/25"
+                  >
+                    <div className="font-mono text-sm font-semibold text-zinc-100">
+                      {card.value}
+                    </div>
+                    <div className="truncate text-[10px] text-zinc-400">{card.label}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Setup Progress Checklist */}
+            <div className="space-y-1.5 rounded-lg border border-white/10 bg-zinc-950/70 p-2.5">
+              <span className="mono-label block text-[10px] text-zinc-400">SETUP PROGRESS</span>
+              {setupChecklist.map((step) => (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => onSelectTab(step.targetTab)}
+                  className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left text-[11px] text-zinc-300 hover:bg-white/5"
+                >
+                  {step.done ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                  ) : (
+                    <Circle className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                  )}
+                  <span className={step.done ? 'text-zinc-200' : 'text-zinc-400'}>
+                    {step.label}
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -621,41 +827,217 @@ export function RightInspector({
         )}
 
         {activeTab === 'Constraints' && (
-          <div className="space-y-2">
-            <span className="mono-label text-[10px] text-zinc-400">PROJECT OVERRIDES</span>
-            {Object.entries(state.advanced).map(([k, v]) => (
+          <div className="space-y-2.5">
+            {constraintConflicts.length > 0 ? (
               <div
-                key={k}
-                className="flex items-center justify-between rounded border border-white/10 bg-zinc-950 px-2.5 py-1.5"
+                role="alert"
+                className="space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px] text-amber-300"
               >
-                <span className="text-zinc-400">{k}</span>
-                <span className="font-mono text-zinc-200">{String(v)}</span>
+                {constraintConflicts.map((msg, i) => (
+                  <div key={i} className="flex items-start gap-1.5">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>{msg}</span>
+                  </div>
+                ))}
               </div>
-            ))}
+            ) : null}
+
+            {CONSTRAINT_DEFINITIONS.map((def) => {
+              const value = def.getValue(state, nodeId);
+              const overridden = def.isOverridden(state, nodeId);
+              const updateValue = (nextVal: number) => {
+                const clamped = Math.min(def.max, Math.max(def.min, nextVal));
+                if (nodeId !== 'inst') {
+                  const prevMap =
+                    (state.overrides[`nodeConstraints:${nodeId}`] as Record<string, unknown>) ?? {};
+                  onEnqueueOp({
+                    type: 'setProjectOverride',
+                    key: `nodeConstraints:${nodeId}`,
+                    value: { ...prevMap, [def.key]: clamped },
+                  } as never);
+                } else {
+                  onEnqueueOp({
+                    type: 'setAdvanced',
+                    patch: { [def.key]: clamped },
+                  } as never);
+                }
+              };
+
+              const resetValue = () => {
+                if (nodeId !== 'inst') {
+                  const prevMap = {
+                    ...((state.overrides[`nodeConstraints:${nodeId}`] as Record<string, unknown>) ??
+                      {}),
+                  };
+                  delete prevMap[def.key];
+                  onEnqueueOp({
+                    type: 'setProjectOverride',
+                    key: `nodeConstraints:${nodeId}`,
+                    value: prevMap,
+                  } as never);
+                } else {
+                  onEnqueueOp({
+                    type: 'setAdvanced',
+                    patch: { [def.key]: def.defaultValue },
+                  } as never);
+                }
+              };
+
+              return (
+                <div
+                  key={def.key}
+                  className="space-y-2 rounded-lg border border-white/10 bg-zinc-950 p-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium text-zinc-100">{def.label}</div>
+                      <p className="mt-0.5 text-[11px] text-zinc-400">{def.description}</p>
+                    </div>
+                    <span className="shrink-0 rounded border border-white/15 px-1.5 py-0.5 font-mono text-[9px] uppercase text-zinc-400">
+                      {overridden ? 'Overridden' : 'Inherited'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label={`Decrease ${def.label}`}
+                        disabled={value <= def.min}
+                        onClick={() => updateValue(value - def.step)}
+                        className="flex h-7 w-7 items-center justify-center rounded border border-white/15 bg-zinc-900 text-zinc-200 hover:border-white/30 disabled:opacity-40"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <span className="min-w-[64px] text-center font-mono text-xs text-zinc-100">
+                        {value} <span className="text-[10px] text-zinc-500">{def.unit}</span>
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Increase ${def.label}`}
+                        disabled={value >= def.max}
+                        onClick={() => updateValue(value + def.step)}
+                        className="flex h-7 w-7 items-center justify-center rounded border border-white/15 bg-zinc-900 text-zinc-200 hover:border-white/30 disabled:opacity-40"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                    </div>
+
+                    {overridden ? (
+                      <button
+                        type="button"
+                        onClick={resetValue}
+                        className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-1 text-[10px] text-zinc-300 hover:border-white/30 hover:text-white"
+                      >
+                        <RotateCcw className="h-2.5 w-2.5" />
+                        Reset to inherited
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
 
         {activeTab === 'Checks' && (
-          <div className="space-y-2">
-            {selectedNode ? (
-              <p className="text-zinc-400">
-                Blocking: <strong className="text-red-400">{selectedNode.blockingCount}</strong> ·
-                Warnings:{' '}
-                <strong className="text-amber-400">
-                  {selectedNode.warningCount + coverageWarnings.length}
-                </strong>
-              </p>
-            ) : null}
-            {coverageWarnings.map((w, i) => (
-              <div
-                key={i}
-                className="flex items-start gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-300"
-              >
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>{w}</span>
+          <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+            <div className="flex shrink-0 items-center justify-between gap-2">
+              <div className="text-[11px] text-zinc-400">
+                Blocking: <strong className="text-red-400">{blockingChecks.length}</strong> ·
+                Warnings: <strong className="text-amber-400">{warningChecks.length}</strong>
               </div>
-            ))}
-            <Link href={routes.project(projectId).validate()} className="block">
+              <button
+                type="button"
+                onClick={() => setCheckTick((t) => t + 1)}
+                className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-1 text-[10px] text-zinc-300 hover:border-white/30 hover:text-white"
+              >
+                <RefreshCw className="h-3 w-3" />
+                Re-check
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
+              {blockingChecks.length === 0 && warningChecks.length === 0 ? (
+                <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>Ready to generate — no blocking issues or warnings.</span>
+                </div>
+              ) : null}
+
+              {blockingChecks.length === 0 && warningChecks.length > 0 ? (
+                <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-[11px] text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>Ready to generate (with {pluralize(warningChecks.length, 'warning')}).</span>
+                </div>
+              ) : null}
+
+              {blockingChecks.length > 0 ? (
+                <div className="space-y-1.5">
+                  <span className="mono-label block text-[10px] text-red-400">
+                    BLOCKING ({blockingChecks.length})
+                  </span>
+                  {blockingChecks.map((chk) => (
+                    <div
+                      key={chk.id}
+                      className="flex items-start justify-between gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-2.5 text-[11px]"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="font-medium text-red-200">{chk.title}</div>
+                        <div className="text-red-300/80">{chk.detail}</div>
+                        <div className="font-mono text-[10px] text-red-300/60">
+                          {chk.targetLabel}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (chk.fixTarget.subTab) setResourceSubTab(chk.fixTarget.subTab);
+                          onSelectTab(chk.fixTarget.tab);
+                        }}
+                        className="shrink-0 rounded border border-red-400/40 px-2 py-1 text-[10px] font-medium text-red-200 hover:bg-red-500/20"
+                      >
+                        Fix
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {warningChecks.length > 0 ? (
+                <div className="space-y-1.5">
+                  <span className="mono-label block text-[10px] text-amber-400">
+                    WARNINGS ({warningChecks.length})
+                  </span>
+                  {warningChecks.map((chk) => (
+                    <div
+                      key={chk.id}
+                      className="flex items-start justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px]"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="font-medium text-amber-200">{chk.title}</div>
+                        <div className="text-amber-300/80">{chk.detail}</div>
+                        <div className="font-mono text-[10px] text-amber-300/60">
+                          {chk.targetLabel}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (chk.fixTarget.subTab) setResourceSubTab(chk.fixTarget.subTab);
+                          onSelectTab(chk.fixTarget.tab);
+                        }}
+                        className="shrink-0 rounded border border-amber-400/40 px-2 py-1 text-[10px] font-medium text-amber-200 hover:bg-amber-500/20"
+                      >
+                        Fix
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <Link href={routes.project(projectId).validate()} className="block shrink-0">
               <Button variant="secondary" size="sm" className="w-full">
                 Open full validation
               </Button>

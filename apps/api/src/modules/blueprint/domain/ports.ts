@@ -108,4 +108,5 @@ export interface IBlueprintRepository {
     blueprintId: string,
     positions: Record<string, { x: number; y: number }>,
   ): Promise<void>;
+  getInstitutionName?(institutionId: string): Promise<string | null>;
 }

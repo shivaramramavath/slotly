@@ -40,6 +40,7 @@ export class MongoBlueprintRepository implements IBlueprintRepository {
     positions: Record<string, { x: number; y: number }>;
     updatedAt: Date;
   }>;
+  private readonly institutionsCol: Collection<{ _id: string; name?: string }>;
 
   constructor(
     db: Db,
@@ -51,6 +52,7 @@ export class MongoBlueprintRepository implements IBlueprintRepository {
     this.nodesCol = db.collection<BpNodesDoc>('bp_nodes');
     this.valCol = db.collection<ValidationRunEntity>('validation_runs');
     this.layoutCol = db.collection('bp_canvas_layout');
+    this.institutionsCol = db.collection<{ _id: string; name?: string }>('institutions');
   }
 
   async initializeBlueprint(
@@ -198,5 +200,11 @@ export class MongoBlueprintRepository implements IBlueprintRepository {
       },
       { upsert: true },
     );
+  }
+
+  async getInstitutionName(institutionId: string): Promise<string | null> {
+    requireTenant(institutionId, 'getInstitutionName');
+    const doc = await this.institutionsCol.findOne({ _id: institutionId });
+    return doc?.name?.trim() || null;
   }
 }

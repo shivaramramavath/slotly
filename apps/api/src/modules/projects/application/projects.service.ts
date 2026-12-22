@@ -69,11 +69,22 @@ export class ProjectsService implements IFirstProjectCreator {
     const blueprintId = this.idGen.nextId();
 
     let initialState = createEmptyBlueprintState();
+    const semMatch = input.name.match(/\bsem(?:ester)?\s*(\d+)\b/i);
+    const ord = (n: number) => {
+      if (n % 100 >= 11 && n % 100 <= 13) return `${n}th`;
+      if (n % 10 === 1) return `${n}st`;
+      if (n % 10 === 2) return `${n}nd`;
+      if (n % 10 === 3) return `${n}rd`;
+      return `${n}th`;
+    };
+    const inferredSemester = semMatch
+      ? `${ord(Number(semMatch[1]))} Semester`
+      : '1st Semester';
     initialState.scope = {
       departmentIds: input.department ? [input.department] : [],
       programIds: input.program ? [input.program] : [],
       yearOfStudy: '3rd Year',
-      semester: '5th Semester',
+      semester: (input as { semester?: string }).semester ?? inferredSemester,
       academicYear: input.academicYear,
       term: input.term,
     };
