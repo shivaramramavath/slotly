@@ -98,7 +98,7 @@ export const useBlueprintStore = create<BlueprintStore>((set, get) => ({
     socket.on('connect', () => {
       socket.emit('bp:join', { blueprintId, lastRev: get().rev }, (ack: { ok: boolean; rev?: number; state?: BlueprintDocumentState; ops?: BlueprintOp[]; validation?: BlueprintValidationReport }) => {
         if (!ack?.ok) return;
-        if (ack.state && ack.rev !== undefined) {
+        if (ack.state && ack.rev !== undefined && (get().rev === 0 || ack.rev > get().rev)) {
           const pending = get().pendingOps;
           const nextState =
             pending.length > 0 ? applyBlueprintOps(ack.state, pending).state : ack.state;
@@ -119,6 +119,7 @@ export const useBlueprintStore = create<BlueprintStore>((set, get) => ({
     });
 
     socket.on('bp:ops', (evt: { rev: number; ops: BlueprintOp[]; state?: BlueprintDocumentState }) => {
+      if (evt.rev <= get().rev) return;
       const pending = get().pendingOps;
       const base = evt.state ?? applyBlueprintOps(get().state, evt.ops).state;
       const rebased = pending.length > 0 ? applyBlueprintOps(base, pending).state : base;

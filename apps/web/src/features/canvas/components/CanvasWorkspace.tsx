@@ -27,9 +27,11 @@ import { useToast } from '@/components/ui/toast';
 import { routes } from '@/config/routes';
 import { apiFetch } from '@/lib/api-client';
 import { LoadingState } from '@/shared/data-states/LoadingState';
+import { CanvasErrorBoundary } from '@/shared/data-states/CanvasErrorBoundary';
+import { useRenderLoopGuard } from '@/shared/hooks/useRenderLoopGuard';
 import { CanvasSkeleton } from '@/shared/ui/skeletons';
 import type { ResourceRowDto } from '@/features/resources/api/resources.api';
-import { useBlueprintStore, type AiProposalState } from '@/stores/blueprint-store';
+import { useBlueprintStore } from '@/stores/blueprint-store';
 import {
   fetchCanvasGraph,
   saveCanvasAsTemplate,
@@ -41,7 +43,22 @@ import {
 } from '../api/canvas.api';
 import { computeTidyTreePositions, filterCollapsedSubtrees } from '../model/auto-layout';
 import { BottomToolbar } from './BottomToolbar';
-import { AiAssistantDrawer } from './AiAssistantDrawer';
+import { AiAssistantDrawer, type AiChatMessage } from './AiAssistantDrawer';
+import { LevelBandsLayer } from './LevelBandsLayer';
+import { buildNodeBreadcrumb, computeLevelBands } from '../model/formatters';
+import {
+  cancelAiRun,
+  deleteAiThread,
+  fetchAiBudget,
+  fetchAiThreads,
+  fetchThreadMessages,
+  parseAiAttachment,
+  streamAiChat,
+  submitAiFeedback,
+  type AiAttachmentParseDto,
+  type AiStreamStep,
+  type AiThreadDto,
+} from '@/features/ai-assistant/api/ai-stream.api';
 import { CanvasHeader } from './CanvasHeader';
 import { CanvasEmptyState, LegendPill, ReadinessCard } from './CanvasOverlays';
 import { HierarchyEdge } from './HierarchyEdge';
@@ -53,6 +70,7 @@ const NODE_TYPES = { hierarchyNode: HierarchyNodeCard };
 const EDGE_TYPES = { hierarchyEdge: HierarchyEdge };
 
 function CanvasWorkspaceInner() {
+  useRenderLoopGuard('CanvasWorkspaceInner');
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { pushToast } = useToast();
@@ -70,6 +88,7 @@ function CanvasWorkspaceInner() {
   const [lockRows, setLockRows] = React.useState(false);
   const [edgeMode, setEdgeMode] = React.useState<EdgeStyleMode>('curved');
   const [draggingLevel, setDraggingLevel] = React.useState<HierarchyLevelKey | null>(null);
+  const [hoveredLevel, setHoveredLevel] = React.useState<HierarchyLevelKey | null>(null);
   const [zoomPercent, setZoomPercent] = React.useState(100);
   const [rfNodesState, setRfNodesState] = React.useState<Node[]>([]);
   const draggingNodeIdsRef = React.useRef<Set<string>>(new Set());
@@ -83,6 +102,17 @@ function CanvasWorkspaceInner() {
   const [aiInput, setAiInput] = React.useState('');
   const [aiBusy, setAiBusy] = React.useState(false);
   const [aiError, setAiError] = React.useState<string | null>(null);
+  const [aiErrorCode, setAiErrorCode] = React.useState<string | null>(null);
+  const [aiMessages, setAiMessages] = React.useState<AiChatMessage[]>([]);
+  const [aiSteps, setAiSteps] = React.useState<AiStreamStep[]>([]);
+  const [aiThreadId, setAiThreadId] = React.useState<string | undefined>(undefined);
+  const [aiThreads, setAiThreads] = React.useState<AiThreadDto[]>([]);
+  const [aiBudgetPercent, setAiBudgetPercent] = React.useState<number | null>(null);
+  const [aiAttachment, setAiAttachment] = React.useState<AiAttachmentParseDto | null>(null);
+  const [aiLastPrompt, setAiLastPrompt] = React.useState<string | null>(null);
+  const [aiContextNodeId, setAiContextNodeId] = React.useState<string | null>(null);
+  const aiAbortRef = React.useRef<AbortController | null>(null);
+  const aiRunIdRef = React.useRef<string | null>(null);
   const [autoAssignBusy, setAutoAssignBusy] = React.useState(false);
   const [facultyList, setFacultyList] = React.useState<ResourceRowDto[]>([]);
   const [subjectList, setSubjectList] = React.useState<ResourceRowDto[]>([]);
@@ -293,6 +323,7 @@ function CanvasWorkspaceInner() {
 
   const derivedNodes = React.useMemo(() => {
     if (!graph) return [] as Node[];
+    const levelLabelMap = new Map(graph.levels.map((l) => [l.key, l.label]));
     const nodes: Node[] = visibleNodes.map((n) => ({
       id: n.id,
       type: 'hierarchyNode',
@@ -300,7 +331,9 @@ function CanvasWorkspaceInner() {
       selected: selectedNodeId === n.id,
       data: {
         ...n,
+        levelLabel: levelLabelMap.get(n.level) ?? n.level,
         collapsed: collapsedIds.has(n.id),
+        dimmed: hoveredLevel !== null && n.level !== hoveredLevel,
         dropHighlight: draggingLevel
           ? canDropUnderParent(draggingLevel, n.level, graph.levels)
             ? 'valid'
@@ -321,6 +354,7 @@ function CanvasWorkspaceInner() {
     fallbackPos,
     collapsedIds,
     selectedNodeId,
+    hoveredLevel,
     draggingLevel,
     handleAddChild,
     handleDuplicate,
@@ -474,6 +508,20 @@ function CanvasWorkspaceInner() {
     [graph?.nodes, selectedNodeId],
   );
 
+  const breadcrumb = React.useMemo(
+    () => (graph ? buildNodeBreadcrumb(selectedNodeId, graph.nodes) : []),
+    [graph, selectedNodeId],
+  );
+
+  const levelBands = React.useMemo(() => {
+    if (!graph) return [];
+    const posMap: Record<string, { x: number; y: number }> = { ...fallbackPos, ...graph.positions };
+    for (const n of rfNodesState) {
+      posMap[n.id] = n.position;
+    }
+    return computeLevelBands(visibleNodes, posMap, graph.levels);
+  }, [graph, visibleNodes, fallbackPos, rfNodesState]);
+
   const searchMatches = React.useMemo(() => {
     if (!graph || !searchQuery.trim()) return [];
     const q = searchQuery.toLowerCase();
@@ -481,6 +529,147 @@ function CanvasWorkspaceInner() {
       (n) => n.label.toLowerCase().includes(q) || n.level.toLowerCase().includes(q),
     );
   }, [graph, searchQuery]);
+
+  const aiSuggestions = React.useMemo(() => {
+    const list: string[] = [];
+    if (store.state.sections.length === 0) {
+      list.push('Add 2 sections (Sec A, Sec B)');
+    }
+    const unassignedFac = store.state.subjects.filter((s) => !s.assignedFacultyId).length;
+    if (unassignedFac > 0) {
+      list.push(`Assign qualified faculty to ${unassignedFac} unassigned subjects`);
+    }
+    const unassignedRoom = store.state.subjects.filter((s) => !s.assignedRoomId).length;
+    if (unassignedRoom > 0) {
+      list.push(`Assign rooms to ${unassignedRoom} subjects`);
+    }
+    if (list.length === 0) {
+      list.push('Summarize blueprint readiness and remaining warnings');
+    }
+    return list.slice(0, 3);
+  }, [store.state.sections.length, store.state.subjects]);
+
+  const mentionItems = React.useMemo(() => {
+    const items: Array<{ id: string; label: string; kind: string }> = [];
+    for (const n of graph?.nodes ?? []) {
+      items.push({ id: n.id, label: n.label, kind: n.level });
+    }
+    for (const s of store.state.subjects) {
+      items.push({ id: s.subjectId, label: `${s.code} ${s.name}`, kind: 'subject' });
+    }
+    for (const f of facultyList) {
+      items.push({ id: f._id, label: f.name, kind: 'faculty' });
+    }
+    return items;
+  }, [graph?.nodes, store.state.subjects, facultyList]);
+
+  React.useEffect(() => {
+    if (!aiOpen || !graph?.projectId) return;
+    setAiContextNodeId(selectedNodeId);
+    void fetchAiThreads(graph.projectId).then(setAiThreads).catch(() => undefined);
+    void fetchAiBudget()
+      .then((b) => setAiBudgetPercent(b.percent))
+      .catch(() => undefined);
+  }, [aiOpen, graph?.projectId, selectedNodeId]);
+
+  const runAiStream = React.useCallback(
+    async (promptText: string) => {
+      if (!graph?.projectId) return;
+      aiAbortRef.current?.abort();
+      const ac = new AbortController();
+      aiAbortRef.current = ac;
+      aiRunIdRef.current = null;
+
+      setAiLastPrompt(promptText);
+      setAiError(null);
+      setAiErrorCode(null);
+      setAiBusy(true);
+      setAiSteps([]);
+
+      const userMsgId = `u_${Date.now()}`;
+      const assistantMsgId = `a_${Date.now() + 1}`;
+      setAiMessages((prev) => [
+        ...prev,
+        { id: userMsgId, role: 'user', text: promptText },
+        { id: assistantMsgId, role: 'assistant', text: '' },
+      ]);
+
+      const attachmentSummary = aiAttachment
+        ? `File "${aiAttachment.filename}" (${aiAttachment.detectedKind}, ${aiAttachment.totalRows} rows): ${JSON.stringify(aiAttachment.rows.slice(0, 20))}`
+        : undefined;
+
+      try {
+        await streamAiChat({
+          projectId: graph.projectId,
+          prompt: promptText,
+          threadId: aiThreadId,
+          selectedNodeId: aiContextNodeId ?? undefined,
+          attachmentSummary,
+          signal: ac.signal,
+          onStarted: (evt) => {
+            aiRunIdRef.current = evt.runId;
+            setAiThreadId(evt.threadId);
+          },
+          onStep: (stepEvt) => {
+            setAiSteps((prev) => {
+              const idx = prev.findIndex((s) => s.step === stepEvt.step);
+              if (idx >= 0) {
+                const next = [...prev];
+                next[idx] = stepEvt;
+                return next;
+              }
+              return [...prev, stepEvt];
+            });
+          },
+          onToken: (tok) => {
+            setAiMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantMsgId ? { ...m, text: `${m.text}${tok.text}` } : m,
+              ),
+            );
+          },
+          onProposal: (prop) => {
+            store.setProposal({
+              proposalId: prop.proposalId,
+              summary: prop.summary,
+              checks: [...(prop.checks ?? []), ...(prop.dryRunIssues ?? [])],
+              ops: prop.ops ?? [],
+            });
+            setAiMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantMsgId && !m.text
+                  ? { ...m, text: prop.summary }
+                  : m,
+              ),
+            );
+          },
+          onError: (errEvt) => {
+            setAiError(errEvt.message);
+            setAiErrorCode(errEvt.code);
+            setAiMessages((prev) =>
+              prev.filter((m) => !(m.id === assistantMsgId && !m.text)),
+            );
+          },
+          onDone: (doneEvt) => {
+            if (doneEvt.budget) {
+              setAiBudgetPercent(doneEvt.budget.percent);
+            }
+            if (graph.projectId) {
+              void fetchAiThreads(graph.projectId).then(setAiThreads).catch(() => undefined);
+            }
+          },
+        });
+      } catch (err) {
+        if (!ac.signal.aborted) {
+          setAiError(err instanceof Error ? err.message : 'Slotly AI stream failed');
+        }
+      } finally {
+        setAiBusy(false);
+        aiRunIdRef.current = null;
+      }
+    },
+    [graph?.projectId, aiAttachment, aiThreadId, aiContextNodeId, store],
+  );
 
   if (loading) {
     return (
@@ -630,6 +819,11 @@ function CanvasWorkspaceInner() {
               }
             }}
           >
+            <LevelBandsLayer
+              bands={levelBands}
+              hoveredLevel={hoveredLevel}
+              selectedLevel={selectedNode?.level ?? null}
+            />
             <Background
               variant={BackgroundVariant.Dots}
               gap={22}
@@ -650,25 +844,46 @@ function CanvasWorkspaceInner() {
           </ReactFlow>
 
           <div className="pointer-events-auto absolute left-4 top-4 z-20">
-            <LevelRail
-              levels={graph.levels}
-              nodes={graph.nodes}
-              highlighted={isEmpty}
-              onDragLevelStart={(lvl) => setDraggingLevel(lvl)}
-              onDragLevelEnd={() => setDraggingLevel(null)}
-              onQuickAdd={(lvl) => {
-                const selectedParent = graph.nodes.find((n) => n.id === selectedNodeId);
-                const targetParent =
-                  selectedParent && canDropUnderParent(lvl, selectedParent.level, graph.levels)
-                    ? selectedParent
-                    : getFirstValidParent(graph.nodes, lvl, graph.levels);
-                if (!targetParent) {
-                  pushToast(`Add a valid parent level before adding ${lvl}`, 'warning');
-                  return;
-                }
-                handleAddNode(lvl, targetParent.id);
-              }}
-            />
+            <CanvasErrorBoundary areaName="Hierarchy Levels">
+              <LevelRail
+                levels={graph.levels}
+                nodes={graph.nodes}
+                highlighted={isEmpty}
+                selectedLevel={selectedNode?.level ?? null}
+                hoveredLevel={hoveredLevel}
+                breadcrumb={breadcrumb}
+                onHoverLevel={setHoveredLevel}
+                onFocusLevel={(lvl) => {
+                  const targets = rfNodesState.filter((n) => (n.data as { level?: string }).level === lvl);
+                  if (targets.length > 0) {
+                    void rf.fitView({ nodes: targets, padding: 0.4, duration: 250 });
+                  }
+                }}
+                onSelectAllLevel={(lvl) => {
+                  const targets = graph.nodes.filter((n) => n.level === lvl);
+                  if (targets.length > 0) {
+                    const ids = new Set(targets.map((t) => t.id));
+                    setRfNodesState((prev) => prev.map((n) => ({ ...n, selected: ids.has(n.id) })));
+                    setSelectedNodeId(targets[0]!.id);
+                  }
+                }}
+                onFitLevels={() => void handleAutoLayout()}
+                onDragLevelStart={(lvl) => setDraggingLevel(lvl)}
+                onDragLevelEnd={() => setDraggingLevel(null)}
+                onQuickAdd={(lvl) => {
+                  const selectedParent = graph.nodes.find((n) => n.id === selectedNodeId);
+                  const targetParent =
+                    selectedParent && canDropUnderParent(lvl, selectedParent.level, graph.levels)
+                      ? selectedParent
+                      : getFirstValidParent(graph.nodes, lvl, graph.levels);
+                  if (!targetParent) {
+                    pushToast(`Add a valid parent level before adding ${lvl}`, 'warning');
+                    return;
+                  }
+                  handleAddNode(lvl, targetParent.id);
+                }}
+              />
+            </CanvasErrorBoundary>
           </div>
 
           <div className="pointer-events-auto absolute right-4 top-4 z-20">
@@ -757,110 +972,173 @@ function CanvasWorkspaceInner() {
           ) : null}
         </div>
 
-        <RightInspector
-          projectId={graph.projectId}
-          collapsed={panelCollapsed}
-          activeTab={inspectorTab}
-          selectedNode={selectedNode}
-          state={store.state}
-          issueCount={(selectedNode?.blockingCount ?? 0) + (selectedNode?.warningCount ?? 0)}
-          facultyList={facultyList}
-          subjectList={subjectList}
-          roomList={roomList}
-          autoAssignBusy={autoAssignBusy}
-          onToggleCollapse={() => {
-            setPanelCollapsed((c) => !c);
-            setTimeout(() => void rf.fitView({ padding: 0.2, duration: 200 }), 120);
-          }}
-          onSelectTab={setInspectorTab}
-          onEnqueueOp={(op) => store.enqueueOp(op)}
-          onAutoAssign={() => {
-            setAutoAssignBusy(true);
-            void apiFetch<{ rev?: number }>(`/blueprints/${graph.blueprintId}/auto-assign`, {
-              method: 'POST',
-              body: {},
-            })
-              .then(async () => {
-                const [bp] = await Promise.all([
-                  apiFetch<{ rev: number; state: BlueprintDocumentState }>(
-                    `/blueprints/${graph.blueprintId}`,
-                  ),
-                  reloadGraph(graph.blueprintId),
-                ]);
-                useBlueprintStore.getState().init(graph.blueprintId, bp.state, bp.rev);
-                pushToast('Auto-assigned qualified faculty', 'success');
-              })
-              .catch((err) => {
-                pushToast(err instanceof Error ? err.message : 'Auto-assign failed', 'error');
-              })
-              .finally(() => setAutoAssignBusy(false));
-          }}
-        />
-
-        <AiAssistantDrawer
-          open={aiOpen}
-          aiAvailable={aiAvailable}
-          aiInput={aiInput}
-          aiBusy={aiBusy}
-          aiError={aiError}
-          proposal={store.proposal}
-          onClose={() => setAiOpen(false)}
-          onAiInputChange={setAiInput}
-          onAiPrompt={() => {
-            if (!aiInput.trim()) return;
-            setAiError(null);
-            setAiBusy(true);
-            void apiFetch<AiProposalState & { dryRunIssues?: string[] }>(
-              `/ai/projects/${graph.projectId}/propose`,
-              {
+        <CanvasErrorBoundary areaName="Node Inspector">
+          <RightInspector
+            projectId={graph.projectId}
+            collapsed={panelCollapsed}
+            activeTab={inspectorTab}
+            selectedNode={selectedNode}
+            state={store.state}
+            issueCount={(selectedNode?.blockingCount ?? 0) + (selectedNode?.warningCount ?? 0)}
+            facultyList={facultyList}
+            subjectList={subjectList}
+            roomList={roomList}
+            autoAssignBusy={autoAssignBusy}
+            onToggleCollapse={() => {
+              setPanelCollapsed((c) => !c);
+              setTimeout(() => void rf.fitView({ padding: 0.2, duration: 200 }), 120);
+            }}
+            onSelectTab={setInspectorTab}
+            onEnqueueOp={(op) => store.enqueueOp(op)}
+            onAutoAssign={() => {
+              setAutoAssignBusy(true);
+              void apiFetch<{ rev?: number }>(`/blueprints/${graph.blueprintId}/auto-assign`, {
                 method: 'POST',
-                body: {
-                  prompt: aiInput.trim(),
-                },
-              },
-            )
-              .then((res) => {
-                store.setProposal({
-                  proposalId: res.proposalId,
-                  summary: res.summary,
-                  checks: [...(res.checks ?? []), ...(res.dryRunIssues ?? [])],
-                  ops: res.ops ?? [],
-                });
+                body: {},
               })
-              .catch((err) => {
-                setAiError(err instanceof Error ? err.message : 'Slotly AI request failed');
-              })
-              .finally(() => setAiBusy(false));
-          }}
-          onAiAccept={() => {
-            const prop = store.proposal;
-            if (!prop) return;
-            setAiBusy(true);
-            void apiFetch(`/ai/proposals/${prop.proposalId}/accept`, { method: 'POST' })
-              .then(async () => {
-                store.setProposal(null);
-                const [bp] = await Promise.all([
-                  apiFetch<{ rev: number; state: BlueprintDocumentState }>(
-                    `/blueprints/${graph.blueprintId}`,
+                .then(async () => {
+                  const [bp] = await Promise.all([
+                    apiFetch<{ rev: number; state: BlueprintDocumentState }>(
+                      `/blueprints/${graph.blueprintId}`,
+                    ),
+                    reloadGraph(graph.blueprintId),
+                  ]);
+                  useBlueprintStore.getState().init(graph.blueprintId, bp.state, bp.rev);
+                  pushToast('Auto-assigned qualified faculty', 'success');
+                })
+                .catch((err) => {
+                  pushToast(err instanceof Error ? err.message : 'Auto-assign failed', 'error');
+                })
+                .finally(() => setAutoAssignBusy(false));
+            }}
+          />
+        </CanvasErrorBoundary>
+
+        <CanvasErrorBoundary areaName="Slotly AI">
+          <AiAssistantDrawer
+            open={aiOpen}
+            projectId={graph.projectId}
+            aiAvailable={aiAvailable}
+            aiInput={aiInput}
+            aiBusy={aiBusy}
+            aiError={aiError}
+            aiErrorCode={aiErrorCode}
+            proposal={store.proposal}
+            messages={aiMessages}
+            steps={aiSteps}
+            suggestions={aiSuggestions}
+            selectedNodeLabel={
+              aiContextNodeId
+                ? graph.nodes.find((n) => n.id === aiContextNodeId)?.label ?? null
+                : null
+            }
+            mentionItems={mentionItems}
+            threads={aiThreads}
+            budgetPercent={aiBudgetPercent}
+            attachment={aiAttachment}
+            onClose={() => setAiOpen(false)}
+            onNewChat={() => {
+              setAiThreadId(undefined);
+              setAiMessages([]);
+              setAiSteps([]);
+              setAiError(null);
+              store.setProposal(null);
+            }}
+            onSelectThread={(tid) => {
+              setAiThreadId(tid);
+              setAiError(null);
+              void fetchThreadMessages(tid)
+                .then((msgs) =>
+                  setAiMessages(
+                    msgs.map((m) => ({
+                      id: m._id,
+                      role: m.role,
+                      text: m.content,
+                      facts: m.facts,
+                    })),
                   ),
-                  reloadGraph(graph.blueprintId),
-                ]);
-                useBlueprintStore.getState().init(graph.blueprintId, bp.state, bp.rev);
-                pushToast('AI proposal applied', 'success');
-              })
-              .catch((err) => {
-                setAiError(err instanceof Error ? err.message : 'Unable to apply proposal');
-              })
-              .finally(() => setAiBusy(false));
-          }}
-          onAiReject={() => {
-            const prop = store.proposal;
-            if (!prop) return;
-            void apiFetch(`/ai/proposals/${prop.proposalId}/reject`, { method: 'POST' })
-              .catch(() => undefined)
-              .finally(() => store.setProposal(null));
-          }}
-        />
+                )
+                .catch(() => undefined);
+            }}
+            onDeleteThread={(tid) => {
+              void deleteAiThread(tid)
+                .then(() => {
+                  setAiThreads((prev) => prev.filter((t) => t._id !== tid));
+                  if (aiThreadId === tid) {
+                    setAiThreadId(undefined);
+                    setAiMessages([]);
+                  }
+                })
+                .catch(() => undefined);
+            }}
+            onClearContextNode={() => setAiContextNodeId(null)}
+            onAiInputChange={setAiInput}
+            onAiPrompt={(override) => {
+              const prompt = (override ?? aiInput).trim();
+              if (!prompt) return;
+              void runAiStream(prompt);
+            }}
+            onStopStreaming={() => {
+              aiAbortRef.current?.abort();
+              if (aiRunIdRef.current) {
+                void cancelAiRun(aiRunIdRef.current).catch(() => undefined);
+              }
+              setAiBusy(false);
+            }}
+            onRetry={() => {
+              if (aiLastPrompt) void runAiStream(aiLastPrompt);
+            }}
+            onFeedback={(messageId, rating) => {
+              setAiMessages((prev) =>
+                prev.map((m) => (m.id === messageId ? { ...m, feedback: rating } : m)),
+              );
+              if (aiThreadId) {
+                void submitAiFeedback(aiThreadId, messageId, rating).catch(() => undefined);
+              }
+            }}
+            onFileUpload={(file) => {
+              void file
+                .text()
+                .then((content) => parseAiAttachment(file.name, content))
+                .then((parsed) => {
+                  setAiAttachment(parsed);
+                  pushToast(`Extracted ${parsed.totalRows} rows from ${parsed.filename}`, 'success');
+                })
+                .catch((err) => {
+                  setAiError(err instanceof Error ? err.message : 'File could not be parsed');
+                });
+            }}
+            onClearAttachment={() => setAiAttachment(null)}
+            onAiAccept={() => {
+              const prop = store.proposal;
+              if (!prop) return;
+              setAiBusy(true);
+              void apiFetch(`/ai/proposals/${prop.proposalId}/accept`, { method: 'POST' })
+                .then(async () => {
+                  store.setProposal(null);
+                  const [bp] = await Promise.all([
+                    apiFetch<{ rev: number; state: BlueprintDocumentState }>(
+                      `/blueprints/${graph.blueprintId}`,
+                    ),
+                    reloadGraph(graph.blueprintId),
+                  ]);
+                  useBlueprintStore.getState().init(graph.blueprintId, bp.state, bp.rev);
+                  pushToast('AI proposal applied', 'success');
+                })
+                .catch((err) => {
+                  setAiError(err instanceof Error ? err.message : 'Unable to apply proposal');
+                })
+                .finally(() => setAiBusy(false));
+            }}
+            onAiReject={() => {
+              const prop = store.proposal;
+              if (!prop) return;
+              void apiFetch(`/ai/proposals/${prop.proposalId}/reject`, { method: 'POST' })
+                .catch(() => undefined)
+                .finally(() => store.setProposal(null));
+            }}
+          />
+        </CanvasErrorBoundary>
       </div>
     </div>
   );

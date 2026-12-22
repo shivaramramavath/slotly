@@ -1,4 +1,5 @@
 import type {
+  AiChatStreamInput,
   AiExplainInput,
   AiPlanInput,
   AiProposal,
@@ -13,6 +14,10 @@ export class DisabledLlmAdapter implements ILlmProvider {
   }
 
   async *explain(_input: AiExplainInput): AsyncIterable<string> {
+    yield 'Assistant unavailable.';
+  }
+
+  async *streamChat(_input: AiChatStreamInput): AsyncIterable<string> {
     yield 'Assistant unavailable.';
   }
 

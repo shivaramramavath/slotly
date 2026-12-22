@@ -8,6 +8,7 @@ import { AlertTriangle, ChevronDown, ChevronRight, Copy, Plus, Trash2 } from 'lu
 export interface HierarchyNodeData {
   id: string;
   level: HierarchyLevelKey;
+  levelLabel?: string;
   label: string;
   summary: string;
   status: 'complete' | 'attention' | 'blocked';
@@ -19,6 +20,7 @@ export interface HierarchyNodeData {
   collapsed?: boolean;
   ghost?: boolean;
   readOnly?: boolean;
+  dimmed?: boolean;
   dropHighlight?: 'valid' | 'invalid' | null;
   onAddChild?: (parentId: string, level: HierarchyLevelKey) => void;
   onDuplicate?: (nodeId: string) => void;
@@ -51,7 +53,9 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
 
   return (
     <div
-      className="group/node relative"
+      className={`group/node relative transition-opacity duration-150 ${
+        d.dimmed ? 'opacity-35' : 'opacity-100'
+      }`}
       aria-label={`${d.level} ${d.label}, ${statusMeta.label}${
         d.childCount > 0 ? `, ${d.childCount} children` : ''
       }`}
@@ -151,7 +155,7 @@ export const HierarchyNodeCard = React.memo(function HierarchyNodeCard({
       >
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-            {d.level}
+            {d.levelLabel ?? d.level}
           </span>
           <div className="flex items-center gap-1.5">
             {issueTotal > 0 ? (
