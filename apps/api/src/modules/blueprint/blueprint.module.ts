@@ -9,6 +9,7 @@ import { BlueprintAssistService } from './application/blueprint-assist.service.j
 import { BlueprintGraphService } from './application/blueprint-graph.service.js';
 import { BlueprintService } from './application/blueprint.service.js';
 import { BLUEPRINT_TOKENS } from './domain/ports.js';
+import { RoomAllocationService } from './domain/room-allocation.service.js';
 import { BlueprintCacheService } from './infrastructure/blueprint-cache.service.js';
 import { MongoBlueprintRepository } from './infrastructure/blueprint-mongo.repository.js';
 import { BlueprintController } from './presentation/blueprint.controller.js';
@@ -32,8 +33,9 @@ import { BlueprintGateway } from './presentation/blueprint.gateway.js';
     BlueprintAssistService,
     BlueprintGraphService,
     BlueprintService,
+    RoomAllocationService,
     BlueprintGateway,
   ],
-  exports: [BlueprintService, BlueprintGraphService, BlueprintCacheService],
+  exports: [BlueprintService, BlueprintGraphService, BlueprintCacheService, RoomAllocationService],
 })
 export class BlueprintModule {}

@@ -133,14 +133,18 @@ export function getAncestorInheritedIds(
     return { facultyIds, roomIds, isChildNode: false };
   }
   const byId = new Map(nodes.map((n) => [n.id, n]));
+  const selectedLevel = byId.get(selectedNodeId)?.level;
   let cur = byId.get(selectedNodeId)?.parentId ?? null;
   const visited = new Set<string>();
   while (cur && !visited.has(cur)) {
     visited.add(cur);
+    const ancNode = byId.get(cur);
     const sel = getNodeOverrideSelection(overrides, cur);
     for (const fid of sel.facultyIds ?? []) facultyIds.add(fid);
-    for (const rid of sel.roomIds ?? []) roomIds.add(rid);
-    cur = byId.get(cur)?.parentId ?? null;
+    if (selectedLevel === 'batch' && ancNode?.level === 'semester') {
+      for (const rid of sel.roomIds ?? []) roomIds.add(rid);
+    }
+    cur = ancNode?.parentId ?? null;
   }
   return { facultyIds, roomIds, isChildNode: selectedNodeId !== 'inst' };
 }
@@ -200,9 +204,6 @@ export class SubjectsPickerAdapter extends BaseResourcePickerAdapter {
       const subEntry = this.state.subjects.find((s) => s.subjectId === id);
       if (subEntry?.assignedFacultyId) {
         this.enqueueOp({ type: 'assignFaculty', subjectId: id, facultyId: null });
-      }
-      if (subEntry?.assignedRoomId) {
-        this.enqueueOp({ type: 'assignRoom', subjectId: id, roomId: null });
       }
       this.enqueueOp({ type: 'removeSubject', subjectId: id });
     }
@@ -322,19 +323,14 @@ export class RoomsPickerAdapter extends BaseResourcePickerAdapter {
     private readonly nodeId: string,
     private readonly inheritedIds: ReadonlySet<string>,
     private readonly enqueueOp: EnqueueBlueprintOp,
+    private readonly nodeLevel: 'semester' | 'batch' = 'semester',
   ) {
     super();
   }
 
   private getExplicitIds(): Set<string> {
     const fromOverrides = getNodeOverrideSelection(this.state.overrides, this.nodeId).roomIds ?? [];
-    const fromAssigned = this.state.subjects
-      .map((s) => s.assignedRoomId)
-      .filter((id): id is string => Boolean(id));
-    const fromFixed = this.state.sections
-      .map((s) => s.fixedRoomId)
-      .filter((id): id is string => Boolean(id));
-    return new Set([...fromOverrides, ...fromAssigned, ...fromFixed]);
+    return new Set(fromOverrides);
   }
 
   protected buildAllItems(): ResourcePickerItem[] {
@@ -345,11 +341,13 @@ export class RoomsPickerAdapter extends BaseResourcePickerAdapter {
         const inherited = this.inheritedIds.has(r._id);
         const selected = explicit.has(r._id) || inherited;
         const roomType = r.type ?? 'classroom';
+        const equipment = (r as { equipment?: string[] }).equipment;
+        const equipSummary = equipment?.length ? ` · ${equipment.slice(0, 2).join(', ')}` : '';
         return {
           id: r._id,
           title: r.number ? `${r.number} · ${r.name}` : r.name,
-          subtitle: formatRoomType(roomType),
-          meta: `Cap ${r.capacity ?? 0}`,
+          subtitle: `${formatRoomType(roomType)}${r.building ? ` · ${r.building}` : ''}`,
+          meta: `Cap ${r.capacity ?? 0}${equipSummary}`,
           department: r.ownerDepartment ?? r.department,
           roomType,
           selected,
@@ -359,44 +357,24 @@ export class RoomsPickerAdapter extends BaseResourcePickerAdapter {
   }
 
   toggleItem(id: string, nextSelected: boolean): void {
-    const explicit = this.getExplicitIds();
     if (nextSelected) {
-      explicit.add(id);
+      this.enqueueOp({
+        type: 'assignNodeRoom',
+        nodeId: this.nodeId,
+        nodeLevel: this.nodeLevel,
+        roomId: id,
+      });
     } else {
-      explicit.delete(id);
-      for (const sub of this.state.subjects) {
-        if (sub.assignedRoomId === id) {
-          this.enqueueOp({ type: 'assignRoom', subjectId: sub.subjectId, roomId: null });
-        }
-      }
-      for (const sec of this.state.sections) {
-        if (sec.fixedRoomId === id) {
-          this.enqueueOp({ type: 'setFixedRoom', sectionId: sec.sectionId, roomId: null });
-        }
-      }
+      this.enqueueOp({
+        type: 'removeNodeRoom',
+        nodeId: this.nodeId,
+        nodeLevel: this.nodeLevel,
+        roomId: id,
+      });
     }
-    const current = getNodeOverrideSelection(this.state.overrides, this.nodeId);
-    this.enqueueOp({
-      type: 'setProjectOverride',
-      key: `nodeResources:${this.nodeId}`,
-      value: { ...current, roomIds: Array.from(explicit) },
-    });
   }
 
   clearAll(): void {
-    const explicit = this.getExplicitIds();
-    for (const id of explicit) {
-      for (const sub of this.state.subjects) {
-        if (sub.assignedRoomId === id) {
-          this.enqueueOp({ type: 'assignRoom', subjectId: sub.subjectId, roomId: null });
-        }
-      }
-      for (const sec of this.state.sections) {
-        if (sec.fixedRoomId === id) {
-          this.enqueueOp({ type: 'setFixedRoom', sectionId: sec.sectionId, roomId: null });
-        }
-      }
-    }
     const current = getNodeOverrideSelection(this.state.overrides, this.nodeId);
     this.enqueueOp({
       type: 'setProjectOverride',
@@ -448,10 +426,10 @@ export function computeResourceCoverageWarnings(
 export function computeAutoFillOps(
   state: BlueprintDocumentState,
   facultyList: readonly ResourceRowDto[],
-  roomList: readonly ResourceRowDto[],
+  _roomList: readonly ResourceRowDto[],
   preferredDepartment?: string,
-): Array<{ type: 'assignFaculty' | 'assignRoom'; subjectId: string; id: string }> {
-  const ops: Array<{ type: 'assignFaculty' | 'assignRoom'; subjectId: string; id: string }> = [];
+): Array<{ type: 'assignFaculty'; subjectId: string; id: string }> {
+  const ops: Array<{ type: 'assignFaculty'; subjectId: string; id: string }> = [];
   const load = new Map<string, number>();
   for (const s of state.subjects) {
     if (s.assignedFacultyId) {
@@ -460,7 +438,6 @@ export function computeAutoFillOps(
   }
 
   const activeFaculty = facultyList.filter((f) => !f.archivedAt);
-  const activeRooms = roomList.filter((r) => !r.archivedAt && r.type !== 'faculty_room');
 
   for (const sub of state.subjects) {
     if (!sub.assignedFacultyId) {
@@ -477,21 +454,6 @@ export function computeAutoFillOps(
       if (chosen) {
         load.set(chosen._id, (load.get(chosen._id) ?? 0) + sub.periodsPerWeek);
         ops.push({ type: 'assignFaculty', subjectId: sub.subjectId, id: chosen._id });
-      }
-    }
-
-    if (!sub.assignedRoomId) {
-      const reqType = (sub.requiredRoomType ?? 'classroom').toLowerCase();
-      const matching = activeRooms.filter(
-        (r) => reqType === 'classroom' || (r.type ?? 'classroom').toLowerCase() === reqType,
-      );
-      const sortedRooms = [...matching].sort((a, b) => {
-        const aPref = preferredDepartment && (a.ownerDepartment ?? a.department) === preferredDepartment ? 0 : 1;
-        const bPref = preferredDepartment && (b.ownerDepartment ?? b.department) === preferredDepartment ? 0 : 1;
-        return aPref - bPref;
-      });
-      if (sortedRooms[0]) {
-        ops.push({ type: 'assignRoom', subjectId: sub.subjectId, id: sortedRooms[0]._id });
       }
     }
   }

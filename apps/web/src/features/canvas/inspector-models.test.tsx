@@ -37,7 +37,6 @@ const baseState: BlueprintDocumentState = {
       isRequired: true,
       electiveGroup: null,
       assignedFacultyId: null,
-      assignedRoomId: null,
     },
   ],
   advanced: {
@@ -67,14 +66,15 @@ describe('inspector constraint and check models', () => {
   it('evaluates blocking and warning checks with fix targets', () => {
     const checks = runBlueprintChecks({
       state: baseState,
-      nodeId: 'inst',
+      nodeId: 'sem_1',
+      nodeLevel: 'semester',
       selectedFacultyIds: [],
       selectedRoomIds: [],
       facultyList: [],
       roomList: [],
     });
     expect(checks.some((c) => c.severity === 'blocking' && c.title.includes('No faculty assigned'))).toBe(true);
-    expect(checks.some((c) => c.severity === 'warning' && c.title.includes('Lab room not pinned'))).toBe(true);
+    expect(checks.some((c) => c.severity === 'warning' && c.title.includes('Missing room allocation'))).toBe(true);
   });
 
   it('computes setup checklist and constraint definitions', () => {
@@ -135,7 +135,16 @@ describe('RightInspector General, Constraints, and Checks tabs', () => {
   });
 
   it('renders Checks tab with grouped Blocking, Warnings, Fix, Re-check, and Open full validation', () => {
-    const html = renderToStaticMarkup(<RightInspector {...commonProps} activeTab="Checks" />);
+    const semProps = {
+      ...commonProps,
+      selectedNode: {
+        ...commonProps.selectedNode,
+        id: 'sem_1',
+        level: 'semester' as const,
+        label: 'Sem 4',
+      },
+    };
+    const html = renderToStaticMarkup(<RightInspector {...semProps} activeTab="Checks" />);
     expect(html).toContain('BLOCKING (1)');
     expect(html).toContain('WARNINGS (1)');
     expect(html).toContain('Re-check');
@@ -148,7 +157,7 @@ describe('RightInspector General, Constraints, and Checks tabs', () => {
         activeTab="Checks"
         state={{
           ...baseState,
-          subjects: [{ ...baseState.subjects[0]!, assignedFacultyId: 'fac_1', assignedRoomId: 'room_1' }],
+          subjects: [{ ...baseState.subjects[0]!, assignedFacultyId: 'fac_1' }],
         }}
       />,
     );

@@ -98,10 +98,16 @@ export const BlueprintOpSchema = z.discriminatedUnion('type', [
     source: z.enum(['manual', 'auto', 'reused']).default('manual'),
   }),
   OpMetaSchema.extend({
-    type: z.literal('assignRoom'),
-    subjectId: z.string().min(1),
-    roomId: z.string().nullable(),
-    source: z.enum(['manual', 'auto', 'reused']).default('manual'),
+    type: z.literal('assignNodeRoom'),
+    nodeId: z.string().min(1),
+    nodeLevel: z.enum(['semester', 'batch']),
+    roomId: z.string().min(1),
+  }),
+  OpMetaSchema.extend({
+    type: z.literal('removeNodeRoom'),
+    nodeId: z.string().min(1),
+    nodeLevel: z.enum(['semester', 'batch']),
+    roomId: z.string().min(1),
   }),
   OpMetaSchema.extend({
     type: z.literal('setFixedRoom'),
@@ -180,8 +186,6 @@ export interface BlueprintSubjectEntry {
   isRequired: boolean;
   assignedFacultyId: string | null;
   facultyAssignSource?: 'manual' | 'auto' | 'reused';
-  assignedRoomId: string | null;
-  roomAssignSource?: 'manual' | 'auto' | 'reused';
   electiveGroup: string | null;
 }
 

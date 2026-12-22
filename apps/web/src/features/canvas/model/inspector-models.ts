@@ -1,4 +1,4 @@
-import type { BlueprintDocumentState } from '@slotly/ops';
+import { getEffectiveNodeRooms, type BlueprintDocumentState } from '@slotly/ops';
 import type { ResourceRowDto } from '@/features/resources/api/resources.api';
 import { computeResourceCoverageWarnings, type ResourceSubTab } from './resource-picker';
 import { pluralize } from './formatters';
@@ -171,6 +171,8 @@ export interface BlueprintCheckItem {
 export interface CheckEvalContext {
   state: BlueprintDocumentState;
   nodeId: string;
+  nodeLevel?: string;
+  nodeStrength?: number;
   selectedFacultyIds: readonly string[];
   selectedRoomIds: readonly string[];
   facultyList: readonly ResourceRowDto[];
@@ -254,23 +256,61 @@ export class MissingRequiredSubjectsCheck extends BaseCheckEvaluator {
   }
 }
 
-export class LabRoomWarningCheck extends BaseCheckEvaluator {
-  readonly id = 'CHK_LAB_ROOMS';
+export class NodeRoomPoolCheck extends BaseCheckEvaluator {
+  readonly id = 'CHK_NODE_ROOMS';
   evaluate(ctx: CheckEvalContext): BlueprintCheckItem[] {
-    return ctx.state.subjects
-      .filter(
-        (s) =>
-          !s.assignedRoomId &&
-          (s.requiredRoomType ?? 'classroom').toLowerCase().includes('lab'),
-      )
-      .map((s) => ({
-        id: `${this.id}_${s.subjectId}`,
-        severity: 'warning' as const,
-        title: `Lab room not pinned for ${s.code}`,
-        detail: `${s.name} requires a lab; pin a room or verify pool availability.`,
-        targetLabel: `${s.code} · ${s.name}`,
+    if (ctx.nodeLevel !== 'semester' && ctx.nodeLevel !== 'batch') return [];
+    const items: BlueprintCheckItem[] = [];
+    const pool = getEffectiveNodeRooms(ctx.state, ctx.nodeId);
+    const roomMap = new Map(ctx.roomList.map((r) => [r._id, r]));
+    const effectiveRooms = pool.effectiveRoomIds
+      .map((id) => roomMap.get(id))
+      .filter((r): r is ResourceRowDto => Boolean(r && !r.archivedAt && r.type !== 'faculty_room'));
+
+    if (effectiveRooms.length === 0) {
+      items.push({
+        id: `${this.id}_MISSING`,
+        severity: 'warning',
+        title: 'Missing room allocation',
+        detail: `Assign rooms to this ${ctx.nodeLevel} pool for scheduling.`,
+        targetLabel: ctx.nodeLevel === 'semester' ? 'Semester room pool' : 'Batch room pool',
         fixTarget: { tab: 'Resources', subTab: 'rooms' },
-      }));
+      });
+      return items;
+    }
+
+    const maxSectionStrength = ctx.state.sections.reduce((m, s) => Math.max(m, s.strength), 0);
+    const requiredCapacity = ctx.nodeStrength ?? maxSectionStrength;
+    if (requiredCapacity > 0) {
+      const maxCap = effectiveRooms.reduce((m, r) => Math.max(m, r.capacity ?? 0), 0);
+      if (maxCap > 0 && maxCap < requiredCapacity) {
+        items.push({
+          id: `${this.id}_CAPACITY`,
+          severity: 'blocking',
+          title: 'Insufficient room capacity',
+          detail: `Student count (${requiredCapacity}) exceeds largest assigned room (${maxCap}).`,
+          targetLabel: 'Room capacity',
+          fixTarget: { tab: 'Resources', subTab: 'rooms' },
+        });
+      }
+    }
+
+    const availableTypes = new Set(effectiveRooms.map((r) => (r.type ?? 'classroom').toLowerCase()));
+    for (const sub of ctx.state.subjects) {
+      const reqType = (sub.requiredRoomType ?? 'classroom').toLowerCase();
+      if (reqType !== 'classroom' && !availableTypes.has(reqType)) {
+        items.push({
+          id: `${this.id}_TYPE_${sub.subjectId}`,
+          severity: 'warning',
+          title: `No ${reqType.replace(/_/g, ' ')} in room pool`,
+          detail: `${sub.code} (${sub.name}) requires a ${reqType.replace(/_/g, ' ')}.`,
+          targetLabel: `${sub.code} · ${sub.name}`,
+          fixTarget: { tab: 'Resources', subTab: 'rooms' },
+        });
+      }
+    }
+
+    return items;
   }
 }
 
@@ -317,7 +357,7 @@ export const CHECK_EVALUATORS: readonly ICheckEvaluator[] = [
   new MissingSubjectsCheck(),
   new MissingRequiredSubjectsCheck(),
   new UnassignedFacultyCheck(),
-  new LabRoomWarningCheck(),
+  new NodeRoomPoolCheck(),
   new ResourceCoverageCheck(),
   new ConstraintConflictCheck(),
 ];

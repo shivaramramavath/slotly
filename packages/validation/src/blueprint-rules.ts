@@ -1,4 +1,4 @@
-import type { BlueprintDocumentState } from '@slotly/ops';
+import { getEffectiveNodeRooms, type BlueprintDocumentState } from '@slotly/ops';
 import type { RuleIssue, ValidationSnapshot } from './types.js';
 
 export interface BlueprintRule {
@@ -182,29 +182,159 @@ export const BLUEPRINT_RULES: BlueprintRule[] = [
     evaluate(snapshot, state) {
       const issues: RuleIssue[] = [];
       const roomMap = new Map(snapshot.rooms.map((r) => [r.id, r]));
-      for (const sub of state.subjects) {
-        if (!sub.assignedRoomId) continue;
-        const room = roomMap.get(sub.assignedRoomId);
-        if (!room) continue;
-        if (room.type === 'faculty_room') {
+      const hierarchyNodes = state.hierarchyNodes ?? [];
+      const targetNodes = hierarchyNodes.filter(
+        (n) => n.level === 'semester' || n.level === 'batch',
+      );
+      const nodeTargets =
+        targetNodes.length > 0
+          ? targetNodes.map((n) => ({ id: n.id, label: n.label, level: n.level }))
+          : [{ id: 'sem_default', label: state.scope.semester || 'Semester', level: 'semester' as const }];
+
+      for (const target of nodeTargets) {
+        const pool = getEffectiveNodeRooms(state, target.id);
+        for (const roomId of pool.ownRoomIds) {
+          const room = roomMap.get(roomId);
+          if (!room) continue;
+          if (room.type === 'faculty_room') {
+            issues.push({
+              ruleId: 'BP_ROOM_TYPE_EQUIPMENT_MATCH',
+              severity: 'error',
+              stage: 'blueprint',
+              group: 'Resources',
+              message: `${room.name} is a faculty room and cannot be assigned to ${target.label}.`,
+              entityRefs: [target.id, room.id],
+              suggestedFixes: [{ label: 'Remove faculty room', step: 3 }],
+            });
+          }
+        }
+
+        if (pool.effectiveRoomIds.length > 0 && state.subjects.length > 0) {
+          const poolRooms = pool.effectiveRoomIds
+            .map((id) => roomMap.get(id))
+            .filter((r): r is NonNullable<typeof r> => Boolean(r && !r.archived && r.type !== 'faculty_room'));
+          const availableTypes = new Set(poolRooms.map((r) => r.type.toLowerCase()));
+          for (const sub of state.subjects) {
+            const reqType = (sub.requiredRoomType || 'classroom').toLowerCase();
+            if (reqType !== 'classroom' && !availableTypes.has(reqType)) {
+              issues.push({
+                ruleId: 'BP_ROOM_TYPE_EQUIPMENT_MATCH',
+                severity: 'warning',
+                stage: 'blueprint',
+                group: 'Resources',
+                message: `${target.label} needs a ${sub.requiredRoomType} for ${sub.name}, but its room pool has none.`,
+                entityRefs: [target.id, sub.subjectId],
+                suggestedFixes: [{ label: `Assign ${sub.requiredRoomType}`, step: 3 }],
+              });
+            }
+          }
+        }
+      }
+      return issues;
+    },
+  },
+  {
+    id: 'BP_MISSING_ROOM_ALLOCATION',
+    severity: 'warning',
+    stage: 'blueprint',
+    evaluate(snapshot, state) {
+      if (snapshot.rooms.filter((r) => !r.archived && r.type !== 'faculty_room').length === 0) {
+        return [];
+      }
+      const issues: RuleIssue[] = [];
+      const hierarchyNodes = state.hierarchyNodes ?? [];
+      const targetNodes = hierarchyNodes.filter(
+        (n) => n.level === 'semester' || n.level === 'batch',
+      );
+      const nodeTargets =
+        targetNodes.length > 0
+          ? targetNodes.map((n) => ({ id: n.id, label: n.label, level: n.level }))
+          : [{ id: 'sem_default', label: state.scope.semester || 'Semester', level: 'semester' as const }];
+
+      for (const target of nodeTargets) {
+        const pool = getEffectiveNodeRooms(state, target.id);
+        if (pool.effectiveRoomIds.length === 0) {
           issues.push({
-            ruleId: 'BP_ROOM_TYPE_EQUIPMENT_MATCH',
-            severity: 'error',
+            ruleId: 'BP_MISSING_ROOM_ALLOCATION',
+            severity: 'warning',
             stage: 'blueprint',
             group: 'Resources',
-            message: `${room.name} is a faculty room and cannot be used for ${sub.name}.`,
-            entityRefs: [sub.subjectId, room.id],
-            suggestedFixes: [{ label: 'Select teaching room', step: 3 }],
+            message: `${target.label} has no rooms assigned in its pool.`,
+            entityRefs: [target.id],
+            suggestedFixes: [{ label: 'Assign rooms', step: 3 }],
           });
-        } else if (sub.requiredRoomType !== room.type) {
+        }
+      }
+      return issues;
+    },
+  },
+  {
+    id: 'BP_INSUFFICIENT_ROOM_CAPACITY',
+    severity: 'error',
+    stage: 'blueprint',
+    evaluate(snapshot, state) {
+      const issues: RuleIssue[] = [];
+      const roomMap = new Map(snapshot.rooms.map((r) => [r.id, r]));
+      const hierarchyNodes = state.hierarchyNodes ?? [];
+      const maxSectionStrength = state.sections.reduce((max, s) => Math.max(max, s.strength), 0);
+
+      for (const node of hierarchyNodes) {
+        if (node.level !== 'semester' && node.level !== 'batch') continue;
+        const pool = getEffectiveNodeRooms(state, node.id);
+        if (pool.effectiveRoomIds.length === 0) continue;
+        const requiredCapacity = node.strength ?? maxSectionStrength;
+        if (!requiredCapacity) continue;
+
+        const maxRoomCap = pool.effectiveRoomIds.reduce((max, rid) => {
+          const cap = roomMap.get(rid)?.capacity ?? 0;
+          return Math.max(max, cap);
+        }, 0);
+        if (maxRoomCap > 0 && maxRoomCap < requiredCapacity) {
           issues.push({
-            ruleId: 'BP_ROOM_TYPE_EQUIPMENT_MATCH',
+            ruleId: 'BP_INSUFFICIENT_ROOM_CAPACITY',
             severity: 'error',
             stage: 'blueprint',
             group: 'Resources',
-            message: `${sub.name} requires ${sub.requiredRoomType}, but ${room.name} is ${room.type}.`,
-            entityRefs: [sub.subjectId, room.id],
-            suggestedFixes: [{ label: 'Change room', step: 3 }],
+            message: `${node.label} requires capacity ${requiredCapacity}, but its largest assigned room seats ${maxRoomCap}.`,
+            entityRefs: [node.id],
+            suggestedFixes: [{ label: 'Assign larger room', step: 3 }],
+          });
+        }
+      }
+      return issues;
+    },
+  },
+  {
+    id: 'BP_ROOM_RESERVATION_CONFLICT',
+    severity: 'warning',
+    stage: 'blueprint',
+    evaluate(_snapshot, state) {
+      const issues: RuleIssue[] = [];
+      const hierarchyNodes = state.hierarchyNodes ?? [];
+      const roomOwners = new Map<string, Array<{ id: string; label: string; level: string; semId: string | null }>>();
+
+      for (const node of hierarchyNodes) {
+        if (node.level !== 'semester' && node.level !== 'batch') continue;
+        const pool = getEffectiveNodeRooms(state, node.id);
+        const semId = node.level === 'semester' ? node.id : pool.parentSemesterId;
+        for (const roomId of pool.ownRoomIds) {
+          const list = roomOwners.get(roomId) ?? [];
+          list.push({ id: node.id, label: node.label, level: node.level, semId });
+          roomOwners.set(roomId, list);
+        }
+      }
+
+      for (const [roomId, owners] of roomOwners.entries()) {
+        const distinctSems = new Set(owners.map((o) => o.semId ?? o.id));
+        if (distinctSems.size > 1) {
+          issues.push({
+            ruleId: 'BP_ROOM_RESERVATION_CONFLICT',
+            severity: 'warning',
+            stage: 'blueprint',
+            group: 'Resources',
+            message: `Room ${roomId} is explicitly assigned to multiple unrelated semesters/batches (${owners.map((o) => o.label).join(', ')}).`,
+            entityRefs: [roomId, ...owners.map((o) => o.id)],
+            suggestedFixes: [{ label: 'Resolve room conflict', step: 3 }],
           });
         }
       }
@@ -240,6 +370,7 @@ export const BLUEPRINT_RULES: BlueprintRule[] = [
     evaluate(snapshot, state) {
       const issues: RuleIssue[] = [];
       const facMap = new Map(snapshot.faculty.map((f) => [f.id, f]));
+      const roomMap = new Map(snapshot.rooms.map((r) => [r.id, r]));
       for (const sub of state.subjects) {
         if (sub.assignedFacultyId && facMap.get(sub.assignedFacultyId)?.archived) {
           issues.push({
@@ -251,6 +382,25 @@ export const BLUEPRINT_RULES: BlueprintRule[] = [
             entityRefs: [sub.subjectId, sub.assignedFacultyId],
             suggestedFixes: [{ label: 'Reassign faculty', step: 3 }],
           });
+        }
+      }
+      for (const [key, val] of Object.entries(state.overrides ?? {})) {
+        if (!key.startsWith('nodeResources:') || !val || typeof val !== 'object') continue;
+        const roomIds = (val as { roomIds?: unknown }).roomIds;
+        if (!Array.isArray(roomIds)) continue;
+        const nodeId = key.slice('nodeResources:'.length);
+        for (const rid of roomIds) {
+          if (typeof rid === 'string' && roomMap.get(rid)?.archived) {
+            issues.push({
+              ruleId: 'BP_ARCHIVED_RESOURCE_USED',
+              severity: 'warning',
+              stage: 'blueprint',
+              group: 'Resources',
+              message: `Assigned room ${roomMap.get(rid)?.name ?? rid} is archived.`,
+              entityRefs: [nodeId, rid],
+              suggestedFixes: [{ label: 'Remove archived room', step: 3 }],
+            });
+          }
         }
       }
       return issues;

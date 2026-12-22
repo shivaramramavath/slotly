@@ -223,7 +223,6 @@ export function applyBlueprintOps(
             requiredEquipment: op.requiredEquipment,
             isRequired: op.isRequired,
             assignedFacultyId: null,
-            assignedRoomId: null,
             electiveGroup: null,
           });
           const prevMissing = Array.isArray(state.missingRequiredSubjects)
@@ -292,19 +291,49 @@ export function applyBlueprintOps(
         }
         break;
       }
-      case 'assignRoom': {
-        const sub = state.subjects.find((s) => s.subjectId === op.subjectId);
-        if (sub) {
+      case 'assignNodeRoom': {
+        const node = (state.hierarchyNodes ?? []).find((n) => n.id === op.nodeId);
+        const isDefaultSem = op.nodeId === 'sem_default';
+        const effectiveLevel = node?.level ?? (isDefaultSem ? 'semester' : op.nodeLevel);
+        if (effectiveLevel !== 'semester' && effectiveLevel !== 'batch') {
+          break;
+        }
+        const key = `nodeResources:${op.nodeId}`;
+        const prev = (state.overrides[key] as Record<string, unknown> | undefined) ?? {};
+        const prevRooms = Array.isArray(prev.roomIds) ? (prev.roomIds as string[]) : [];
+        if (!prevRooms.includes(op.roomId)) {
+          state.overrides[key] = { ...prev, roomIds: [...prevRooms, op.roomId] };
           inverseOps.unshift({
             ...invMeta,
-            type: 'assignRoom',
-            subjectId: sub.subjectId,
-            roomId: sub.assignedRoomId,
-            source: sub.roomAssignSource ?? 'manual',
+            type: 'removeNodeRoom',
+            nodeId: op.nodeId,
+            nodeLevel: effectiveLevel,
+            roomId: op.roomId,
           });
-          sub.assignedRoomId = op.roomId;
-          sub.roomAssignSource = op.source;
-          touched.add(sub.subjectId);
+          touched.add(op.nodeId);
+        }
+        break;
+      }
+      case 'removeNodeRoom': {
+        const node = (state.hierarchyNodes ?? []).find((n) => n.id === op.nodeId);
+        const isDefaultSem = op.nodeId === 'sem_default';
+        const effectiveLevel = node?.level ?? (isDefaultSem ? 'semester' : op.nodeLevel);
+        if (effectiveLevel !== 'semester' && effectiveLevel !== 'batch') {
+          break;
+        }
+        const key = `nodeResources:${op.nodeId}`;
+        const prev = (state.overrides[key] as Record<string, unknown> | undefined) ?? {};
+        const prevRooms = Array.isArray(prev.roomIds) ? (prev.roomIds as string[]) : [];
+        if (prevRooms.includes(op.roomId)) {
+          state.overrides[key] = { ...prev, roomIds: prevRooms.filter((id) => id !== op.roomId) };
+          inverseOps.unshift({
+            ...invMeta,
+            type: 'assignNodeRoom',
+            nodeId: op.nodeId,
+            nodeLevel: effectiveLevel,
+            roomId: op.roomId,
+          });
+          touched.add(op.nodeId);
         }
         break;
       }
@@ -337,16 +366,31 @@ export function applyBlueprintOps(
         break;
       }
       case 'setProjectOverride': {
+        let nextValue = op.value;
+        if (op.key.startsWith('nodeResources:') && nextValue && typeof nextValue === 'object') {
+          const targetNodeId = op.key.slice('nodeResources:'.length);
+          const node = (state.hierarchyNodes ?? []).find((n) => n.id === targetNodeId);
+          const isRoomCapable =
+            targetNodeId === 'sem_default' ||
+            node?.level === 'semester' ||
+            node?.level === 'batch';
+          if (!isRoomCapable) {
+            const obj = nextValue as Record<string, unknown>;
+            if (Array.isArray(obj.roomIds) && obj.roomIds.length > 0) {
+              nextValue = { ...obj, roomIds: [] };
+            }
+          }
+        }
         inverseOps.unshift({
           ...invMeta,
           type: 'setProjectOverride',
           key: op.key,
           value: state.overrides[op.key],
         });
-        if (op.value === undefined) {
+        if (nextValue === undefined) {
           delete state.overrides[op.key];
         } else {
-          state.overrides[op.key] = op.value;
+          state.overrides[op.key] = nextValue;
         }
         touched.add('overrides');
         break;
@@ -529,4 +573,126 @@ export function applyBlueprintOps(
     inverseOps,
     touchedNodeIds: [...touched],
   };
+}
+
+export interface NodeRoomPoolResolution {
+  ownRoomIds: string[];
+  inheritedRoomIds: string[];
+  effectiveRoomIds: string[];
+  parentSemesterId: string | null;
+}
+
+/**
+ * Resolves room allocation for a node following centralized room rules:
+ * - Only Semester and Batch nodes may hold room assignments.
+ * - Batch nodes inherit eligible rooms from their parent Semester node without mutating it.
+ */
+export function getEffectiveNodeRooms(
+  state: BlueprintDocumentState,
+  nodeId: string,
+): NodeRoomPoolResolution {
+  const nodes = state.hierarchyNodes ?? [];
+  const node = nodes.find((n) => n.id === nodeId);
+  const effectiveLevel = node?.level ?? (nodeId === 'sem_default' ? 'semester' : null);
+
+  if (effectiveLevel !== 'semester' && effectiveLevel !== 'batch') {
+    return { ownRoomIds: [], inheritedRoomIds: [], effectiveRoomIds: [], parentSemesterId: null };
+  }
+
+  const readRoomIds = (id: string): string[] => {
+    const raw = state.overrides?.[`nodeResources:${id}`] as { roomIds?: unknown } | undefined;
+    return Array.isArray(raw?.roomIds) ? (raw.roomIds as string[]) : [];
+  };
+
+  const ownRoomIds = readRoomIds(nodeId);
+  if (effectiveLevel === 'semester') {
+    return {
+      ownRoomIds,
+      inheritedRoomIds: [],
+      effectiveRoomIds: Array.from(new Set(ownRoomIds)),
+      parentSemesterId: null,
+    };
+  }
+
+  // Find ancestor semester node for batch
+  let parentSemesterId: string | null = null;
+  let cursor = node?.parentId ?? null;
+  const visited = new Set<string>();
+  while (cursor && !visited.has(cursor)) {
+    visited.add(cursor);
+    const anc = nodes.find((n) => n.id === cursor);
+    if (!anc) break;
+    if (anc.level === 'semester') {
+      parentSemesterId = anc.id;
+      break;
+    }
+    cursor = anc.parentId ?? null;
+  }
+  if (!parentSemesterId) {
+    const fallbackSem = nodes.find((n) => n.level === 'semester');
+    parentSemesterId = fallbackSem ? fallbackSem.id : 'sem_default';
+  }
+
+  const inheritedRoomIds = readRoomIds(parentSemesterId ?? 'sem_default');
+  return {
+    ownRoomIds,
+    inheritedRoomIds,
+    effectiveRoomIds: Array.from(new Set([...ownRoomIds, ...inheritedRoomIds])),
+    parentSemesterId,
+  };
+}
+
+/**
+ * Safely migrates legacy subject-level `assignedRoomId` and section-level `fixedRoomId`
+ * into the Semester room pool without losing existing room allocations.
+ */
+export function migrateLegacyRoomAssignments(rawState: BlueprintDocumentState): {
+  state: BlueprintDocumentState;
+  migrated: boolean;
+} {
+  const state = structuredClone(rawState);
+  const legacyRoomIds = new Set<string>();
+  let migrated = false;
+
+  for (const sub of state.subjects as Array<
+    BlueprintDocumentState['subjects'][number] & {
+      assignedRoomId?: string | null;
+      roomAssignSource?: string;
+    }
+  >) {
+    if (sub.assignedRoomId) {
+      legacyRoomIds.add(sub.assignedRoomId);
+      migrated = true;
+    }
+    if ('assignedRoomId' in sub) {
+      delete sub.assignedRoomId;
+      migrated = true;
+    }
+    if ('roomAssignSource' in sub) {
+      delete sub.roomAssignSource;
+      migrated = true;
+    }
+  }
+
+  for (const sec of state.sections) {
+    if (sec.fixedRoomId) {
+      legacyRoomIds.add(sec.fixedRoomId);
+      sec.fixedRoomId = null;
+      migrated = true;
+    }
+  }
+
+  if (legacyRoomIds.size > 0) {
+    const semesterNode = (state.hierarchyNodes ?? []).find((n) => n.level === 'semester');
+    const targetSemId = semesterNode ? semesterNode.id : 'sem_default';
+    const key = `nodeResources:${targetSemId}`;
+    const existing = (state.overrides[key] as Record<string, unknown> | undefined) ?? {};
+    const prevRooms = Array.isArray(existing.roomIds) ? (existing.roomIds as string[]) : [];
+    state.overrides[key] = {
+      ...existing,
+      roomIds: Array.from(new Set([...prevRooms, ...legacyRoomIds])),
+    };
+  }
+
+  return { state, migrated };
 }

@@ -295,8 +295,12 @@ export class ProjectsService implements IFirstProjectCreator {
       stripped.subjects = stripped.subjects.map((s) => ({
         ...s,
         assignedFacultyId: null,
-        assignedRoomId: null,
       }));
+      for (const [k, v] of Object.entries(stripped.overrides ?? {})) {
+        if (k.startsWith('nodeResources:') && v && typeof v === 'object') {
+          stripped.overrides[k] = { ...(v as Record<string, unknown>), roomIds: [] };
+        }
+      }
     }
     return this.templates.insert(institutionId, {
       name: input.name,

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { BlueprintOp } from '@slotly/ops';
+import { getEffectiveNodeRooms, type BlueprintOp } from '@slotly/ops';
 import { AppConfigService } from '../../../config/config.service.js';
 import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
 import type { IClock } from '../../../shared/domain/ports/clock.port.js';
@@ -15,6 +15,7 @@ import {
 } from '../domain/guardrails.js';
 import {
   classifyAiIntent,
+  isSubjectRoomAssignmentRequest,
   parseStructuredAttachment,
   stripPiiFromText,
 } from '../domain/intent.js';
@@ -372,6 +373,20 @@ export class AiAgentService {
       params.emit('started', { runId, threadId, messageId: assistantMsgId });
 
       const intent = classifyAiIntent(cleanPrompt);
+      const hierarchyNodes = (bp.state.hierarchyNodes ?? []).filter(
+        (n) => n.level === 'semester' || n.level === 'batch',
+      );
+      const roomNodes =
+        hierarchyNodes.length > 0
+          ? hierarchyNodes
+          : [
+              {
+                id: 'sem_default',
+                level: 'semester' as const,
+                label: bp.state.scope.semester || 'Semester',
+                strength: undefined,
+              },
+            ];
       const contextSummary = {
         blueprintId: project.blueprintId,
         projectId: params.projectId,
@@ -387,14 +402,47 @@ export class AiAgentService {
           periodsPerWeek: s.periodsPerWeek,
         })),
         facultyNames: snapshot.resources.faculty.map((f) => ({ id: f.id, name: f.name })),
-        roomNames: snapshot.resources.rooms.map((r) => ({
-          id: r.id,
-          name: r.name,
-          type: r.type,
-          capacity: r.capacity,
-        })),
+        roomNames: snapshot.resources.rooms
+          .filter((r) => !r.archived && r.type !== 'faculty_room')
+          .map((r) => ({
+            id: r.id,
+            name: r.name,
+            type: r.type,
+            capacity: r.capacity,
+            equipment: r.equipment,
+            unavailableCount: r.unavailableSlots?.length ?? 0,
+          })),
+        semesterAndBatchNodes: roomNodes.map((n) => {
+          const pool = getEffectiveNodeRooms(bp.state, n.id);
+          return {
+            id: n.id,
+            label: n.label,
+            level: n.level as 'semester' | 'batch',
+            strength: n.strength,
+            ownRoomIds: pool.ownRoomIds,
+            inheritedRoomIds: pool.inheritedRoomIds,
+            parentSemesterId: pool.parentSemesterId,
+          };
+        }),
         selectedNodeId: params.selectedNodeId,
       };
+
+      if (isSubjectRoomAssignmentRequest(cleanPrompt)) {
+        const guidance =
+          'Rooms can only be assigned to **Semester** or **Batch** nodes — never directly to subjects.\n\nTry one of these instead:\n- `"Assign Room 201 to Semester 2"`\n- `"Assign Room 301 to Batch 1"`';
+        params.emit('token', { seq: 1, text: guidance });
+        await this.store.saveMessage?.({
+          _id: assistantMsgId,
+          threadId,
+          institutionId: params.institutionId,
+          role: 'assistant',
+          content: guidance,
+          createdAt: this.clock.now(),
+        });
+        const usage = await this.getBudgetUsage(params.institutionId);
+        params.emit('done', { messageId: assistantMsgId, budget: usage });
+        return;
+      }
 
       if (intent === 'greeting') {
         const reply = `Hi! I'm **Slotly AI**, your schedule assistant for **${project.name}** (${bp.state.sections.length} sections, ${bp.state.subjects.length} subjects).\n\nYou can ask me to:\n- **Add sections** or adjust student strength\n- **Assign qualified faculty** or **allocate rooms**\n- **Explain** validation checks or summarize what's missing`;

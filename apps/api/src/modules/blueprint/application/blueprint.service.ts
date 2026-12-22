@@ -9,9 +9,11 @@ import {
 import {
   applyBlueprintOps,
   BlueprintOpSchema,
+  migrateLegacyRoomAssignments,
   type BlueprintDocumentState,
   type BlueprintOp,
 } from '@slotly/ops';
+import type { ValidationSnapshot } from '@slotly/validation';
 import type { IClock } from '../../../shared/domain/ports/clock.port.js';
 import type { IIdGenerator } from '../../../shared/domain/ports/id-generator.port.js';
 import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
@@ -25,6 +27,7 @@ import {
   type IBlueprintRepository,
 } from '../domain/ports.js';
 import { BlueprintAssistService } from './blueprint-assist.service.js';
+import { RoomAllocationService } from '../domain/room-allocation.service.js';
 
 @Injectable()
 export class BlueprintService implements IBlueprintInitializer {
@@ -36,6 +39,7 @@ export class BlueprintService implements IBlueprintInitializer {
     @Inject(CORE_TOKENS.ID_GEN) private readonly idGen: IIdGenerator,
     @Inject(CORE_TOKENS.CLOCK) private readonly clock: IClock,
     @Inject(BlueprintAssistService) private readonly assist: BlueprintAssistService,
+    @Optional() @Inject(RoomAllocationService) private readonly roomAllocation?: RoomAllocationService,
     @Optional() @Inject(BLUEPRINT_TOKENS.BLUEPRINT_CACHE) private readonly bpCache?: IBlueprintCache,
   ) {}
 
@@ -63,18 +67,19 @@ export class BlueprintService implements IBlueprintInitializer {
     if (!state) {
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Blueprint not found' });
     }
-    return state;
+    return migrateLegacyRoomAssignments(state).state;
   }
 
   async getBlueprint(institutionId: string, blueprintId: string) {
-    const [meta, state, latestValidation] = await Promise.all([
+    const [meta, rawState, latestValidation] = await Promise.all([
       this.repo.getMeta(institutionId, blueprintId),
       this.repo.getState(institutionId, blueprintId),
       this.repo.getLatestValidationRun(institutionId, blueprintId),
     ]);
-    if (!meta || !state) {
+    if (!meta || !rawState) {
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Blueprint not found' });
     }
+    const { state } = migrateLegacyRoomAssignments(rawState);
     return {
       blueprintId,
       projectId: meta.projectId,
@@ -116,6 +121,13 @@ export class BlueprintService implements IBlueprintInitializer {
       }
 
       const parsedOps: BlueprintOp[] = rawOps.map((raw) => {
+        const rawType = (raw as { type?: string })?.type;
+        if (rawType === 'assignRoom' || rawType === 'setFixedRoom') {
+          throw new BadRequestException({
+            code: 'ROOM_ASSIGNMENT_RESTRICTED',
+            message: 'Rooms can only be assigned to Semester and Batch nodes.',
+          });
+        }
         const res = BlueprintOpSchema.safeParse({
           ...(raw as Record<string, unknown>),
           actorId: principal.userId,
@@ -129,6 +141,23 @@ export class BlueprintService implements IBlueprintInitializer {
         }
         return res.data;
       });
+
+      const snapshot = await this.projects
+        .findLatestSnapshot(institutionId, meta.projectId)
+        .catch(() => null);
+      const snapRes = (snapshot?.resources as ValidationSnapshot | undefined) ?? null;
+
+      if (this.roomAllocation) {
+        for (const op of parsedOps) {
+          const decision = this.roomAllocation.validateOp(state, snapRes, op);
+          if (!decision.allowed) {
+            throw new BadRequestException({
+              code: decision.code ?? 'ROOM_ASSIGNMENT_RESTRICTED',
+              message: decision.reason ?? 'Rooms can only be assigned to Semester and Batch nodes.',
+            });
+          }
+        }
+      }
 
       // Deduplicate idempotent opIds
       const freshOps: BlueprintOp[] = [];

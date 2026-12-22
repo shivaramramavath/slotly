@@ -158,7 +158,6 @@ describe('canvas UI components', () => {
           isRequired: true,
           electiveGroup: null,
           assignedFacultyId: null,
-          assignedRoomId: null,
         },
       ],
       advanced: { maxConsecutiveSameSubject: 2 },
@@ -218,10 +217,45 @@ describe('canvas UI components', () => {
     expect(html).not.toContain('Slotly AI');
     expect(html).toContain('Subjects');
     expect(html).toContain('Faculty');
-    expect(html).toContain('Rooms');
+    // Institution node must NOT show Rooms tab
+    expect(html).not.toContain('>Rooms ');
     expect(html).toContain('Assign by subject (optional');
     expect(html).toContain('role="combobox"');
     expect(html).not.toContain('text-yellow-400');
+
+    // Semester node DOES show Rooms tab
+    const semHtml = renderToStaticMarkup(
+      <RightInspector
+        projectId="proj_1"
+        collapsed={false}
+        activeTab="Resources"
+        selectedNode={{
+          id: 'sem_1',
+          level: 'semester',
+          parentId: 'inst',
+          label: 'Sem 3',
+          summary: '1 section',
+          status: 'attention',
+          progress: 50,
+          blockingCount: 0,
+          warningCount: 1,
+          childCount: 1,
+          optional: false,
+        }}
+        allNodes={sampleNodes}
+        state={state}
+        issueCount={1}
+        facultyList={[]}
+        subjectList={[]}
+        roomList={[]}
+        autoAssignBusy={false}
+        onToggleCollapse={vi.fn()}
+        onSelectTab={vi.fn()}
+        onEnqueueOp={vi.fn()}
+        onAutoAssign={vi.fn()}
+      />,
+    );
+    expect(semHtml).toContain('Rooms');
 
     const aiHtml = renderToStaticMarkup(
       <AiAssistantDrawer

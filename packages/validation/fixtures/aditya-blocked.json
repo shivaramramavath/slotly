@@ -51,13 +51,13 @@
     ],
     "curriculumSource": "existing",
     "subjects": [
-      { "subjectId": "sub_dbms", "code": "CS-301", "name": "DBMS", "periodsPerWeek": 9, "consecutivePeriods": 1, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": "fac_rao", "assignedRoomId": "room_101", "electiveGroup": null },
-      { "subjectId": "sub_os", "code": "CS-302", "name": "Operating Systems", "periodsPerWeek": 8, "consecutivePeriods": 1, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": "fac_rao", "assignedRoomId": "room_101", "electiveGroup": null },
-      { "subjectId": "sub_ds", "code": "CS-201", "name": "Data Structures", "periodsPerWeek": 4, "consecutivePeriods": 1, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": "fac_devi", "assignedRoomId": "room_102", "electiveGroup": null },
-      { "subjectId": "sub_cloud", "code": "CS-310", "name": "Cloud Computing", "periodsPerWeek": 3, "consecutivePeriods": 1, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": null, "assignedRoomId": null, "electiveGroup": null }
+      { "subjectId": "sub_dbms", "code": "CS-301", "name": "DBMS", "periodsPerWeek": 9, "consecutivePeriods": 1, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": "fac_rao", "electiveGroup": null },
+      { "subjectId": "sub_os", "code": "CS-302", "name": "Operating Systems", "periodsPerWeek": 8, "consecutivePeriods": 1, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": "fac_rao", "electiveGroup": null },
+      { "subjectId": "sub_ds", "code": "CS-201", "name": "Data Structures", "periodsPerWeek": 4, "consecutivePeriods": 1, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": "fac_devi", "electiveGroup": null },
+      { "subjectId": "sub_cloud", "code": "CS-310", "name": "Cloud Computing", "periodsPerWeek": 3, "consecutivePeriods": 1, "requiredRoomType": "classroom", "requiredEquipment": [], "isRequired": true, "assignedFacultyId": null, "electiveGroup": null }
     ],
     "missingRequiredSubjects": ["Project work"],
-    "overrides": {},
+    "overrides": { "nodeResources:sem_default": { "roomIds": ["room_101", "room_102"] } },
     "advanced": {},
     "layoutPositions": {}
   },

@@ -17,9 +17,12 @@ import type { Request, Response } from 'express';
 import { ZodValidationPipe } from '../../../shared/presentation/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import { CurrentPrincipal, RequireRole } from '../../auth/presentation/decorators.js';
+import type { ValidationSnapshot } from '@slotly/validation';
 import { BlueprintGraphService } from '../application/blueprint-graph.service.js';
 import { BlueprintService } from '../application/blueprint.service.js';
+import { RoomAllocationService } from '../domain/room-allocation.service.js';
 import { BlueprintCacheService } from '../infrastructure/blueprint-cache.service.js';
+import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/domain/ports.js';
 
 @Controller('blueprints')
 export class BlueprintController {
@@ -27,6 +30,8 @@ export class BlueprintController {
     @Inject(BlueprintService) private readonly blueprint: BlueprintService,
     @Inject(BlueprintGraphService) private readonly graph: BlueprintGraphService,
     @Inject(BlueprintCacheService) private readonly bpCache: BlueprintCacheService,
+    @Inject(RoomAllocationService) private readonly roomAllocation: RoomAllocationService,
+    @Inject(PROJECTS_TOKENS.PROJECTS_REPO) private readonly projects: IProjectsRepository,
   ) {}
 
   private requireInst(principal: AuthPrincipal): string {
@@ -62,6 +67,24 @@ export class BlueprintController {
     @Param('nodeId') nodeId: string,
   ) {
     return this.graph.getNodeDetail(this.requireInst(principal), id, nodeId);
+  }
+
+  @RequireRole('DESIGNER')
+  @Get(':id/nodes/:nodeId/rooms')
+  async getNodeRooms(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Param('nodeId') nodeId: string,
+  ) {
+    const instId = this.requireInst(principal);
+    const bp = await this.blueprint.getBlueprint(instId, id);
+    const snapshot = await this.projects.findLatestSnapshot(instId, bp.projectId);
+    const snapRes: ValidationSnapshot = (snapshot?.resources as ValidationSnapshot | undefined) ?? {
+      faculty: [],
+      subjects: [],
+      rooms: [],
+    };
+    return this.roomAllocation.getNodeRoomPoolView(bp.state, snapRes, nodeId);
   }
 
   @RequireRole('DESIGNER')

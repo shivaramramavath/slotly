@@ -5,6 +5,9 @@ import {
   applyTimetableOps,
   createEmptyBlueprintState,
   CURRENT_OP_SCHEMA_VERSION,
+  getEffectiveNodeRooms,
+  migrateLegacyRoomAssignments,
+  type BlueprintDocumentState,
   type BlueprintOp,
 } from './index.js';
 
@@ -115,5 +118,64 @@ describe('@slotly/ops', () => {
     }
 
     expect(batch.state).toEqual(seq);
+  });
+
+  it('manages centralized Semester & Batch room pools with inheritance and legacy migration', () => {
+    const base = createEmptyBlueprintState();
+    base.hierarchyNodes = [
+      { id: 'sem_1', level: 'semester', label: 'Sem 1', parentId: 'inst' },
+      { id: 'batch_1', level: 'batch', label: 'Batch 1', parentId: 'sem_1', strength: 30 },
+    ];
+
+    const res1 = applyBlueprintOps(base, [
+      {
+        opId: 'r1',
+        schemaVersion: 1,
+        actorId: 'u1',
+        type: 'assignNodeRoom',
+        nodeId: 'sem_1',
+        nodeLevel: 'semester',
+        roomId: 'room_201',
+      },
+      {
+        opId: 'r2',
+        schemaVersion: 1,
+        actorId: 'u1',
+        type: 'assignNodeRoom',
+        nodeId: 'batch_1',
+        nodeLevel: 'batch',
+        roomId: 'room_301',
+      },
+    ]);
+
+    const semPool = getEffectiveNodeRooms(res1.state, 'sem_1');
+    const batchPool = getEffectiveNodeRooms(res1.state, 'batch_1');
+    expect(semPool.ownRoomIds).toEqual(['room_201']);
+    expect(batchPool.ownRoomIds).toEqual(['room_301']);
+    expect(batchPool.inheritedRoomIds).toEqual(['room_201']);
+    expect(batchPool.effectiveRoomIds).toEqual(['room_301', 'room_201']);
+
+    const undone = applyBlueprintOps(res1.state, res1.inverseOps);
+    expect(getEffectiveNodeRooms(undone.state, 'batch_1').effectiveRoomIds).toEqual([]);
+
+    const legacy = structuredClone(base);
+    legacy.subjects = [
+      {
+        subjectId: 's1',
+        code: 'CS101',
+        name: 'OS',
+        periodsPerWeek: 3,
+        consecutivePeriods: 1,
+        requiredRoomType: 'classroom',
+        requiredEquipment: [],
+        isRequired: true,
+        assignedFacultyId: null,
+        electiveGroup: null,
+        assignedRoomId: 'room_legacy',
+      } as BlueprintDocumentState['subjects'][number],
+    ];
+    const migrated = migrateLegacyRoomAssignments(legacy);
+    expect(migrated.migrated).toBe(true);
+    expect(getEffectiveNodeRooms(migrated.state, 'sem_1').ownRoomIds).toContain('room_legacy');
   });
 });

@@ -115,12 +115,12 @@ export function RightInspector({
     setStrengthDraft(selectedSection?.strength ?? selectedNode?.strength ?? 60);
   }, [selectedNode, selectedSection]);
 
-  const teachableRooms = React.useMemo(
-    () => roomList.filter((r) => r.type !== 'faculty_room' && !r.archivedAt),
-    [roomList],
-  );
-
   const nodeId = selectedNode?.id ?? 'inst';
+  const isRoomEligibleNode =
+    selectedNode?.level === 'semester' || selectedNode?.level === 'batch';
+  const effectiveResourceSubTab: ResourceSubTab =
+    !isRoomEligibleNode && resourceSubTab === 'rooms' ? 'subjects' : resourceSubTab;
+
   const inherited = React.useMemo(
     () => getAncestorInheritedIds(nodeId, allNodes, state.overrides),
     [nodeId, allNodes, state.overrides],
@@ -157,14 +157,15 @@ export function RightInspector({
         nodeId,
         inherited.roomIds,
         (op) => onEnqueueOp(op as never),
+        selectedNode?.level === 'batch' ? 'batch' : 'semester',
       ),
-    [roomList, state, nodeId, inherited.roomIds, onEnqueueOp],
+    [roomList, state, nodeId, inherited.roomIds, onEnqueueOp, selectedNode?.level],
   );
 
   const activeResourceAdapter =
-    resourceSubTab === 'subjects'
+    effectiveResourceSubTab === 'subjects'
       ? subjectsAdapter
-      : resourceSubTab === 'faculty'
+      : effectiveResourceSubTab === 'faculty'
         ? facultyAdapter
         : roomsAdapter;
 
@@ -201,13 +202,15 @@ export function RightInspector({
       return runBlueprintChecks({
         state,
         nodeId,
+        nodeLevel: selectedNode?.level,
+        nodeStrength: selectedNode?.strength,
         selectedFacultyIds,
         selectedRoomIds,
         facultyList,
         roomList,
       });
     },
-    [checkTick, state, nodeId, selectedFacultyIds, selectedRoomIds, facultyList, roomList],
+    [checkTick, state, nodeId, selectedNode?.level, selectedNode?.strength, selectedFacultyIds, selectedRoomIds, facultyList, roomList],
   );
 
   const blockingChecks = React.useMemo(
@@ -405,38 +408,6 @@ export function RightInspector({
                     </Button>
                   </div>
                 </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="sec-fixed-room" className="mono-label block text-[10px] text-zinc-400">
-                    FIXED CLASSROOM (FOR SECTION)
-                  </label>
-                  <Combobox
-                    aria-label="Fixed classroom for section"
-                    value={selectedSection.fixedRoomId ?? ''}
-                    allowClear
-                    clearLabel="Use shared room pool"
-                    placeholder="No fixed classroom (shared pool)"
-                    searchPlaceholder="Search rooms..."
-                    options={teachableRooms.map((r): ComboboxOption => {
-                      const tooSmall =
-                        typeof r.capacity === 'number' && r.capacity < selectedSection.strength;
-                      return {
-                        value: r._id,
-                        label: r.name,
-                        subtitle: `${formatRoomType(r.type)} · Cap ${r.capacity ?? 0}`,
-                        disabled: tooSmall,
-                        disabledReason: tooSmall ? `Cap ${r.capacity} < ${selectedSection.strength}` : undefined,
-                      };
-                    })}
-                    onChange={(val) =>
-                      onEnqueueOp({
-                        type: 'setFixedRoom',
-                        sectionId: selectedSection.sectionId,
-                        roomId: val || null,
-                      } as never)
-                    }
-                  />
-                </div>
               </>
             ) : null}
 
@@ -539,14 +510,18 @@ export function RightInspector({
                       onSelectTab('Resources');
                     },
                   },
-                  {
-                    label: 'Rooms selected',
-                    value: roomsAdapter.getSelectedCount(),
-                    onClick: () => {
-                      setResourceSubTab('rooms');
-                      onSelectTab('Resources');
-                    },
-                  },
+                  ...(isRoomEligibleNode
+                    ? [
+                        {
+                          label: 'Rooms assigned',
+                          value: roomsAdapter.getSelectedCount(),
+                          onClick: () => {
+                            setResourceSubTab('rooms');
+                            onSelectTab('Resources');
+                          },
+                        },
+                      ]
+                    : []),
                   {
                     label: `${pluralize(totalWeeklyPeriods, 'period')}/wk`,
                     value: totalWeeklyPeriods,
@@ -601,17 +576,19 @@ export function RightInspector({
                   [
                     { id: 'subjects', label: 'Subjects', count: subjectsAdapter.getSelectedCount() },
                     { id: 'faculty', label: 'Faculty', count: facultyAdapter.getSelectedCount() },
-                    { id: 'rooms', label: 'Rooms', count: roomsAdapter.getSelectedCount() },
+                    ...(isRoomEligibleNode
+                      ? [{ id: 'rooms' as const, label: 'Rooms', count: roomsAdapter.getSelectedCount() }]
+                      : []),
                   ] as const
                 ).map((sub) => (
                   <button
                     key={sub.id}
                     type="button"
                     role="tab"
-                    aria-selected={resourceSubTab === sub.id}
+                    aria-selected={effectiveResourceSubTab === sub.id}
                     onClick={() => setResourceSubTab(sub.id)}
                     className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
-                      resourceSubTab === sub.id
+                      effectiveResourceSubTab === sub.id
                         ? 'border-white/35 bg-white/10 text-white'
                         : 'border-white/10 bg-zinc-950 text-zinc-400 hover:border-white/25 hover:text-zinc-200'
                     }`}
@@ -631,23 +608,14 @@ export function RightInspector({
                   const localOps = computeAutoFillOps(state, facultyList, roomList, preferredDept);
                   if (localOps.length > 0) {
                     for (const op of localOps) {
-                      onEnqueueOp(
-                        op.type === 'assignFaculty'
-                          ? ({
-                              type: 'assignFaculty',
-                              subjectId: op.subjectId,
-                              facultyId: op.id,
-                              source: 'auto',
-                            } as never)
-                          : ({
-                              type: 'assignRoom',
-                              subjectId: op.subjectId,
-                              roomId: op.id,
-                              source: 'auto',
-                            } as never),
-                      );
+                      onEnqueueOp({
+                        type: 'assignFaculty',
+                        subjectId: op.subjectId,
+                        facultyId: op.id,
+                        source: 'auto',
+                      } as never);
                     }
-                    setAutoAssignResult(`Auto-filled ${localOps.length} assignment(s).`);
+                    setAutoAssignResult(`Auto-filled ${localOps.length} faculty assignment(s).`);
                   } else {
                     onAutoAssign();
                     setAutoAssignResult('Auto-assign completed.');
@@ -725,7 +693,7 @@ export function RightInspector({
                 <div className="max-h-56 space-y-2 overflow-y-auto border-t border-white/10 p-2.5">
                   {state.subjects.length === 0 ? (
                     <p className="text-center text-[11px] text-zinc-500">
-                      Select subjects above to pin faculty or rooms.
+                      Select subjects above to pin faculty.
                     </p>
                   ) : (
                     state.subjects.map((sub) => (
@@ -794,35 +762,6 @@ export function RightInspector({
                                 type: 'assignFaculty',
                                 subjectId: sub.subjectId,
                                 facultyId: val || null,
-                              } as never)
-                            }
-                          />
-
-                          <Combobox
-                            aria-label={`Room for ${sub.name}`}
-                            value={sub.assignedRoomId ?? ''}
-                            allowClear
-                            clearLabel="Auto / shared pool"
-                            placeholder="Room: Auto"
-                            searchPlaceholder="Search rooms..."
-                            options={teachableRooms.map((r): ComboboxOption => {
-                              const reqType = (sub.requiredRoomType ?? 'classroom').toLowerCase();
-                              const rType = (r.type ?? 'classroom').toLowerCase();
-                              const typeMatch = reqType === 'classroom' || rType === reqType;
-                              return {
-                                value: r._id,
-                                label: r.name,
-                                subtitle: `${formatRoomType(r.type)} · Cap ${r.capacity ?? 0}`,
-                                group: typeMatch ? 'Compatible' : 'Other rooms',
-                                disabled: !typeMatch,
-                                disabledReason: !typeMatch ? 'Type mismatch' : undefined,
-                              };
-                            })}
-                            onChange={(val) =>
-                              onEnqueueOp({
-                                type: 'assignRoom',
-                                subjectId: sub.subjectId,
-                                roomId: val || null,
                               } as never)
                             }
                           />

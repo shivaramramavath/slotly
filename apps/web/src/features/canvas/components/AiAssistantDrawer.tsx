@@ -196,7 +196,7 @@ export function AiAssistantDrawer({
       : [
           'Add 2 sections (Sec A, Sec B)',
           'Assign qualified faculty to subjects',
-          'Assign rooms to subjects',
+          'Validate all room assignments',
         ];
 
   const hasHistory =

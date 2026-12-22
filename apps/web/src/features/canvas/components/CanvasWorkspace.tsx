@@ -583,9 +583,13 @@ function CanvasWorkspaceInner() {
     if (unassignedFac > 0) {
       list.push(`Assign qualified faculty to ${unassignedFac} unassigned subjects`);
     }
-    const unassignedRoom = store.state.subjects.filter((s) => !s.assignedRoomId).length;
-    if (unassignedRoom > 0) {
-      list.push(`Assign rooms to ${unassignedRoom} subjects`);
+    const roomNodes = (store.state.hierarchyNodes ?? []).filter(
+      (n) => n.level === 'semester' || n.level === 'batch',
+    );
+    if (roomNodes.length > 0) {
+      list.push(`Validate room capacity & conflicts for ${roomNodes[0]!.label}`);
+    } else {
+      list.push('Show available rooms for Semester');
     }
     if (list.length === 0) {
       list.push('Summarize blueprint readiness and remaining warnings');

@@ -21,6 +21,7 @@
 - `components/AiAssistantDrawer.tsx` & `features/ai-assistant/api/ai-stream.api.ts` — Standalone bottom-anchored conversational AI drawer with SSE streaming, intent routing, thread history, and CSV/TSV/TXT/JSON extraction.
 
 ## Blueprint & Projects Backend (`apps/api/src/modules`)
+- `blueprint/domain/room-allocation.service.ts` — `RoomAllocationService` (`IRoomAllocationService`): centralized Semester/Batch room pool resolution, capacity/conflict checks, and restriction enforcement.
 - `blueprint/application/blueprint-graph.service.ts` — Derives canvas nodes/edges (root `inst` node uses institution name + pluralized summary).
 - `projects/application/projects.service.ts` — Infers initial semester from project name/input rather than hardcoding.
 

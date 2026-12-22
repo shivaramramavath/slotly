@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
-import { applyBlueprintOps, type BlueprintDocumentState } from '@slotly/ops';
+import { applyBlueprintOps, getEffectiveNodeRooms, type BlueprintDocumentState } from '@slotly/ops';
 import { evaluateBlueprint, type ValidationSnapshot } from '@slotly/validation';
 import { validateAndCapProposedOps } from '../domain/guardrails.js';
+import { isSubjectRoomAssignmentRequest } from '../domain/intent.js';
 import {
   AI_TOKENS,
   type AiContextSummary,
@@ -47,6 +48,21 @@ export class LangGraphBlueprintPlanner implements IBlueprintPlannerGraph {
         intent: st.prompt.toLowerCase().startsWith('explain') ? ('explain' as const) : ('plan' as const),
       }))
       .addNode('loadContext', async (st) => {
+        const hierarchyNodes = (params.bpState.hierarchyNodes ?? []).filter(
+          (n) => n.level === 'semester' || n.level === 'batch',
+        );
+        const roomNodes =
+          hierarchyNodes.length > 0
+            ? hierarchyNodes
+            : [
+                {
+                  id: 'sem_default',
+                  level: 'semester' as const,
+                  label: params.bpState.scope.semester || 'Semester',
+                  strength: undefined,
+                },
+              ];
+
         const context: AiContextSummary = {
           blueprintId: params.blueprintId,
           projectId: params.projectId,
@@ -65,13 +81,44 @@ export class LangGraphBlueprintPlanner implements IBlueprintPlannerGraph {
             .filter((f) => !f.archived)
             .map((f) => ({ id: f.id, name: f.name })),
           roomNames: params.snapshotResources.rooms
-            .filter((r) => !r.archived)
-            .map((r) => ({ id: r.id, name: r.name, type: r.type, capacity: r.capacity })),
+            .filter((r) => !r.archived && r.type !== 'faculty_room')
+            .map((r) => ({
+              id: r.id,
+              name: r.name,
+              type: r.type,
+              capacity: r.capacity,
+              equipment: r.equipment,
+              unavailableCount: r.unavailableSlots?.length ?? 0,
+            })),
+          semesterAndBatchNodes: roomNodes.map((n) => {
+            const pool = getEffectiveNodeRooms(params.bpState, n.id);
+            return {
+              id: n.id,
+              label: n.label,
+              level: n.level as 'semester' | 'batch',
+              strength: n.strength,
+              ownRoomIds: pool.ownRoomIds,
+              inheritedRoomIds: pool.inheritedRoomIds,
+              parentSemesterId: pool.parentSemesterId,
+            };
+          }),
           selectedNodeId: st.selectedNodeId,
         };
         return { context, baseRev: params.bpState.rev };
       })
       .addNode('planOps', async (st) => {
+        if (isSubjectRoomAssignmentRequest(st.prompt)) {
+          return {
+            proposal: {
+              proposalId: `prop_${Date.now()}`,
+              summary:
+                'Rooms can only be assigned to Semester or Batch nodes — never directly to subjects. Try asking me to assign rooms to a Semester or Batch instead (for example: "Assign Room 201 to Semester 2" or "Assign Room 301 to Batch 1").',
+              checks: ['Room assignment is centralized at Semester and Batch levels'],
+              ops: [],
+              estimatedTokens: 0,
+            },
+          };
+        }
         try {
           const plan = await this.llm.plan({
             actorId: st.actorId,

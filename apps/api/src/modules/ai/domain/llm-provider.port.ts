@@ -111,7 +111,23 @@ export interface AiContextSummary {
   sectionNames: Array<{ id: string; name: string; strength: number }>;
   subjectNames: Array<{ id: string; code: string; name: string; periodsPerWeek: number }>;
   facultyNames: Array<{ id: string; name: string }>;
-  roomNames: Array<{ id: string; name: string; type: string; capacity: number }>;
+  roomNames: Array<{
+    id: string;
+    name: string;
+    type: string;
+    capacity: number;
+    equipment?: string[];
+    unavailableCount?: number;
+  }>;
+  semesterAndBatchNodes?: Array<{
+    id: string;
+    label: string;
+    level: 'semester' | 'batch';
+    strength?: number;
+    ownRoomIds: string[];
+    inheritedRoomIds: string[];
+    parentSemesterId: string | null;
+  }>;
   selectedNodeId?: string;
 }
 

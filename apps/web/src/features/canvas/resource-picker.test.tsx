@@ -18,7 +18,8 @@ const baseState: BlueprintDocumentState = {
   curriculumSource: 'new',
   missingRequiredSubjects: [],
   overrides: {
-    'nodeResources:inst': { facultyIds: ['fac_1'], roomIds: ['room_1'] },
+    'nodeResources:inst': { facultyIds: ['fac_1'] },
+    'nodeResources:sem_1': { roomIds: ['room_1'] },
   },
   layoutPositions: {},
   scope: {
@@ -42,7 +43,6 @@ const baseState: BlueprintDocumentState = {
       isRequired: true,
       electiveGroup: null,
       assignedFacultyId: 'fac_1',
-      assignedRoomId: null,
     },
   ],
   advanced: {},
@@ -101,7 +101,7 @@ describe('ResourcePicker adapters and rules', () => {
 
   it('inherits parent resources on child nodes and marks them Inherited', () => {
     const inherited = getAncestorInheritedIds(
-      'sem_1',
+      'batch_1',
       [
         {
           id: 'inst',
@@ -126,6 +126,19 @@ describe('ResourcePicker adapters and rules', () => {
           progress: 100,
           blockingCount: 0,
           warningCount: 0,
+          childCount: 1,
+          optional: true,
+        },
+        {
+          id: 'batch_1',
+          level: 'batch',
+          parentId: 'sem_1',
+          label: 'Batch 1',
+          summary: '',
+          status: 'complete',
+          progress: 100,
+          blockingCount: 0,
+          warningCount: 0,
           childCount: 0,
           optional: true,
         },
@@ -138,9 +151,10 @@ describe('ResourcePicker adapters and rules', () => {
     const roomAdapter = new RoomsPickerAdapter(
       sampleRooms,
       baseState,
-      'sem_1',
+      'batch_1',
       inherited.roomIds,
       vi.fn(),
+      'batch',
     );
     const html = renderToStaticMarkup(<ResourcePickerList adapter={roomAdapter} />);
     expect(html).toContain('Inherited');
@@ -167,11 +181,11 @@ describe('ResourcePicker adapters and rules', () => {
     const unpinnedState: BlueprintDocumentState = {
       ...baseState,
       subjects: [
-        { ...baseState.subjects[0]!, assignedFacultyId: null, assignedRoomId: null },
+        { ...baseState.subjects[0]!, assignedFacultyId: null },
       ],
     };
     const ops = computeAutoFillOps(unpinnedState, sampleFaculty, sampleRooms, 'CSE');
     expect(ops).toContainEqual({ type: 'assignFaculty', subjectId: 'sub_1', id: 'fac_1' });
-    expect(ops).toContainEqual({ type: 'assignRoom', subjectId: 'sub_1', id: 'room_1' });
+    expect(ops).toHaveLength(1);
   });
 });

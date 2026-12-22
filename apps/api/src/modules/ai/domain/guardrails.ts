@@ -64,6 +64,13 @@ export function validateAndCapProposedOps(
   const capped = rawOps.slice(0, maxOps);
   const out: BlueprintOp[] = [];
   for (const raw of capped) {
+    const rawType = (raw as { type?: string })?.type;
+    if (rawType === 'assignRoom' || rawType === 'setFixedRoom') {
+      throw new AiGuardrailError(
+        'OP_NOT_WHITELISTED',
+        'Rooms can only be assigned to Semester and Batch nodes, never directly to subjects or sections.',
+      );
+    }
     const parsed = BlueprintOpSchema.safeParse({
       ...(raw as Record<string, unknown>),
       actorId,

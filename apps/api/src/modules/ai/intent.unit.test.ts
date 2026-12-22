@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyAiIntent,
+  isSubjectRoomAssignmentRequest,
   parseStructuredAttachment,
   stripPiiFromText,
 } from './domain/intent.js';
@@ -31,5 +32,12 @@ describe('AI intent classification and attachment safety', () => {
     expect(parsed.totalRows).toBe(2);
     expect(parsed.rows[0]?.code).toBe('CS101');
     expect(parsed.rows[0]?.email).toBe('[redacted-email]');
+  });
+
+  it('rejects subject-level room assignment prompts while allowing Semester and Batch room prompts', () => {
+    expect(isSubjectRoomAssignmentRequest('Assign Room 201 to DBMS subject')).toBe(true);
+    expect(isSubjectRoomAssignmentRequest('Assign rooms to subjects')).toBe(true);
+    expect(isSubjectRoomAssignmentRequest('Assign Room 201 and Room 202 to Semester 2')).toBe(false);
+    expect(isSubjectRoomAssignmentRequest('Assign Room 301 to Batch 1')).toBe(false);
   });
 });
