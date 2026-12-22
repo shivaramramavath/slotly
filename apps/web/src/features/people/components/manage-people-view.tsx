@@ -1,17 +1,24 @@
 ﻿'use client';
 
 import * as React from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PeopleTab, Role } from '@slotly/contracts';
+import type { ColumnDef } from '@tanstack/react-table';
+import { Search } from 'lucide-react';
+import { useDebounce } from 'use-debounce';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { DataTable } from '@/components/ui/data-table';
+import { EmptyState } from '@/components/ui/empty-state';
 import { FormField, inputClassName } from '@/components/ui/form-field';
 import { PageHeader } from '@/components/ui/page-header';
+import { RoleChip } from '@/components/ui/role-chip';
 import { StatusChip, type StatusTone } from '@/components/ui/status-chip';
 import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
 import { ApiClientError, apiFetch } from '@/lib/api-client';
+import { DataBoundary } from '@/shared/data-states/DataBoundary';
+import { TanStackDataTable } from '@/shared/ui/tanstack-table';
 
 interface PersonRow {
   id: string;
@@ -44,9 +51,10 @@ const STATUS_TONE: Record<string, StatusTone> = {
 
 export function ManagePeopleView() {
   const { pushToast } = useToast();
+  const queryClient = useQueryClient();
   const [tab, setTab] = React.useState<PeopleTab>('all');
   const [search, setSearch] = React.useState('');
-  const [rows, setRows] = React.useState<PersonRow[]>([]);
+  const [debouncedSearch] = useDebounce(search, 250);
   const [lastDesignerWarn, setLastDesignerWarn] = React.useState(false);
 
   // Add person 4-step modal
@@ -65,17 +73,18 @@ export function ManagePeopleView() {
     run: () => Promise<void>;
   } | null>(null);
 
-  const loadPeople = React.useCallback(() => {
-    const qs = new URLSearchParams({ tab });
-    if (search.trim()) qs.set('search', search.trim());
-    apiFetch<PersonRow[]>(`/people?${qs.toString()}`)
-      .then(setRows)
-      .catch(() => undefined);
-  }, [tab, search]);
+  const peopleQuery = useQuery({
+    queryKey: ['people', tab, debouncedSearch.trim()],
+    queryFn: () => {
+      const qs = new URLSearchParams({ tab });
+      if (debouncedSearch.trim()) qs.set('search', debouncedSearch.trim());
+      return apiFetch<PersonRow[]>(`/people?${qs.toString()}`);
+    },
+  });
 
-  React.useEffect(() => {
-    loadPeople();
-  }, [loadPeople]);
+  const loadPeople = React.useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ['people'] });
+  }, [queryClient]);
 
   async function runGuarded(fn: () => Promise<void>) {
     try {
@@ -154,147 +163,219 @@ export function ManagePeopleView() {
               </Button>
             ))}
           </div>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, email, or ID..."
-            className="w-64 rounded-lg border border-white/15 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-100"
-          />
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500"
+              aria-hidden="true"
+            />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, email, or ID..."
+              aria-label="Search people"
+              className="h-9 w-64 rounded-lg border border-white/15 bg-zinc-950 pl-8 pr-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-yellow-400/60 focus:outline-none"
+            />
+          </div>
         </div>
 
-        <DataTable
-          rowKey={(r) => r.id}
-          rows={rows}
-          columns={[
-            {
-              key: 'name',
-              header: 'Person',
-              render: (r) => (
-                <div>
-                  <div className="font-medium text-zinc-100">
-                    {r.fullName}{' '}
-                    {r.isOwner ? (
-                      <span className="ml-1 rounded-full border border-white/15 px-2 py-0.5 text-[10px] text-zinc-300">
-                        Owner
+        <DataBoundary
+          isLoading={peopleQuery.isLoading}
+          error={
+            peopleQuery.isError
+              ? ((peopleQuery.error as ApiClientError) ?? new Error('Failed to load people'))
+              : null
+          }
+          data={peopleQuery.data ?? []}
+          isEmpty={(d) => d.length === 0}
+          onRetry={() => void peopleQuery.refetch()}
+          emptyFallback={
+            <EmptyState
+              title="No matching people found"
+              description="Invite designers, faculty, students, or viewers to join this institution."
+              action={
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setAddStep(1);
+                    setInviteName('');
+                    setInviteEmail('');
+                    setAddOpen(true);
+                  }}
+                >
+                  Add person
+                </Button>
+              }
+            />
+          }
+        >
+          {(rows) => {
+            const columns: ColumnDef<PersonRow, unknown>[] = [
+              {
+                accessorKey: 'fullName',
+                header: 'Person',
+                cell: ({ row }) => {
+                  const r = row.original;
+                  const initials = r.fullName
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((p) => p[0]?.toUpperCase() ?? '')
+                    .join('');
+                  return (
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/5 font-mono text-[11px] font-medium text-zinc-200"
+                      >
+                        {initials || '?'}
                       </span>
-                    ) : null}
-                  </div>
-                  <div className="text-xs text-zinc-400">{r.email}</div>
-                </div>
-              ),
-            },
-            { key: 'role', header: 'Role', render: (r) => r.role },
-            {
-              key: 'status',
-              header: 'Status',
-              render: (r) => (
-                <StatusChip tone={STATUS_TONE[r.status] ?? 'neutral'} label={r.status} />
-              ),
-            },
-            {
-              key: 'actions',
-              header: 'Actions',
-              render: (r) => (
-                <div className="flex flex-wrap gap-1.5">
-                  {r.kind === 'invitation' ? (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() =>
-                          setConfirmAction({
-                            title: `Resend invitation to ${r.email}?`,
-                            description: 'This generates a fresh 7-day link.',
-                            run: async () => {
-                              await apiFetch(`/people/invitations/${r.id}/resend`, {
-                                method: 'POST',
-                              });
-                              pushToast('Invitation resent', 'success');
-                            },
-                          })
-                        }
-                      >
-                        Resend
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        onClick={() =>
-                          setConfirmAction({
-                            title: `Revoke invitation for ${r.email}?`,
-                            description: 'The invitation link will stop working immediately.',
-                            destructive: true,
-                            run: async () => {
-                              await apiFetch(`/people/invitations/${r.id}/revoke`, {
-                                method: 'POST',
-                              });
-                              pushToast('Invitation revoked', 'warning');
-                            },
-                          })
-                        }
-                      >
-                        Revoke
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      {r.status === 'ACTIVE' ? (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() =>
-                            setConfirmAction({
-                              title: `Suspend access for ${r.fullName}?`,
-                              description:
-                                'They will be signed out and cannot open this institution until reactivated.',
-                              destructive: true,
-                              run: async () => {
-                                await apiFetch(`/people/${r.id}/suspend`, { method: 'POST' });
-                                pushToast('Access suspended', 'warning');
-                              },
-                            })
-                          }
-                        >
-                          Suspend
-                        </Button>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 font-medium text-zinc-100">
+                          <span className="truncate">{r.fullName}</span>
+                          {r.isOwner ? (
+                            <span className="rounded-full border border-slotly-yellow/40 bg-slotly-yellow/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-slotly-yellow">
+                              Owner
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="truncate text-xs text-zinc-400">{r.email}</div>
+                      </div>
+                    </div>
+                  );
+                },
+              },
+              {
+                accessorKey: 'role',
+                header: 'Role',
+                cell: ({ row }) => <RoleChip role={row.original.role} />,
+              },
+              {
+                accessorKey: 'status',
+                header: 'Status',
+                cell: ({ row }) => (
+                  <StatusChip
+                    tone={STATUS_TONE[row.original.status] ?? 'neutral'}
+                    icon={
+                      row.original.status === 'ACTIVE'
+                        ? 'check'
+                        : row.original.status === 'INVITED'
+                          ? 'dot'
+                          : 'alert'
+                    }
+                    label={row.original.status}
+                  />
+                ),
+              },
+              {
+                id: 'actions',
+                enableSorting: false,
+                header: () => <div className="text-right">Actions</div>,
+                cell: ({ row }) => {
+                  const r = row.original;
+                  return (
+                    <div className="flex flex-wrap justify-end gap-1.5">
+                      {r.kind === 'invitation' ? (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() =>
+                              setConfirmAction({
+                                title: `Resend invitation to ${r.email}?`,
+                                description: 'This generates a fresh 7-day link.',
+                                run: async () => {
+                                  await apiFetch(`/people/invitations/${r.id}/resend`, {
+                                    method: 'POST',
+                                  });
+                                  pushToast('Invitation resent', 'success');
+                                },
+                              })
+                            }
+                          >
+                            Resend
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            onClick={() =>
+                              setConfirmAction({
+                                title: `Revoke invitation for ${r.email}?`,
+                                description: 'The invitation link will stop working immediately.',
+                                destructive: true,
+                                run: async () => {
+                                  await apiFetch(`/people/invitations/${r.id}/revoke`, {
+                                    method: 'POST',
+                                  });
+                                  pushToast('Invitation revoked', 'warning');
+                                },
+                              })
+                            }
+                          >
+                            Revoke
+                          </Button>
+                        </>
                       ) : (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() =>
-                            void runGuarded(async () => {
-                              await apiFetch(`/people/${r.id}/reactivate`, { method: 'POST' });
-                              pushToast('Access reactivated', 'success');
-                            })
-                          }
-                        >
-                          Reactivate
-                        </Button>
+                        <>
+                          {r.status === 'ACTIVE' ? (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() =>
+                                setConfirmAction({
+                                  title: `Suspend access for ${r.fullName}?`,
+                                  description:
+                                    'They will be signed out and cannot open this institution until reactivated.',
+                                  destructive: true,
+                                  run: async () => {
+                                    await apiFetch(`/people/${r.id}/suspend`, { method: 'POST' });
+                                    pushToast('Access suspended', 'warning');
+                                  },
+                                })
+                              }
+                            >
+                              Suspend
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() =>
+                                void runGuarded(async () => {
+                                  await apiFetch(`/people/${r.id}/reactivate`, { method: 'POST' });
+                                  pushToast('Access reactivated', 'success');
+                                })
+                              }
+                            >
+                              Reactivate
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            onClick={() =>
+                              setConfirmAction({
+                                title: `Remove ${r.fullName}?`,
+                                description: 'Their membership in this institution will be removed.',
+                                destructive: true,
+                                run: async () => {
+                                  await apiFetch(`/people/${r.id}`, { method: 'DELETE' });
+                                  pushToast('Member removed', 'warning');
+                                },
+                              })
+                            }
+                          >
+                            Remove
+                          </Button>
+                        </>
                       )}
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        onClick={() =>
-                          setConfirmAction({
-                            title: `Remove ${r.fullName}?`,
-                            description: 'Their membership in this institution will be removed.',
-                            destructive: true,
-                            run: async () => {
-                              await apiFetch(`/people/${r.id}`, { method: 'DELETE' });
-                              pushToast('Member removed', 'warning');
-                            },
-                          })
-                        }
-                      >
-                        Remove
-                      </Button>
-                    </>
-                  )}
-                </div>
-              ),
-            },
-          ]}
-        />
+                    </div>
+                  );
+                },
+              },
+            ];
+            return <TanStackDataTable data={rows} columns={columns} />;
+          }}
+        </DataBoundary>
       </main>
 
       {addOpen ? (
