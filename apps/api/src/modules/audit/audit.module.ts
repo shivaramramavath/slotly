@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { ListAuditLogsQueryHandler } from './application/list-audit-logs.query.js';
-import { AUDIT_QUERY_REPO } from './domain/audit.port.js';
-import { AuditQueryRepository } from './infrastructure/audit-query.repository.js';
-import { AuditController } from './presentation/audit.controller.js';
+import { AUDIT_QUERY_REPO } from './application/interfaces/audit-query.port.js';
+import { ListAuditLogsQueryHandler } from './application/use-cases/list-audit-logs/list-audit-logs.use-case.js';
+import { AuditQueryRepository } from './infrastructure/persistence/repositories/audit-query.repository.js';
+import { AuditController } from './presentation/http/controllers/audit.controller.js';
 
 @Module({
   controllers: [AuditController],
@@ -10,5 +10,6 @@ import { AuditController } from './presentation/audit.controller.js';
     { provide: AUDIT_QUERY_REPO, useClass: AuditQueryRepository },
     ListAuditLogsQueryHandler,
   ],
+  exports: [ListAuditLogsQueryHandler],
 })
 export class AuditModule {}

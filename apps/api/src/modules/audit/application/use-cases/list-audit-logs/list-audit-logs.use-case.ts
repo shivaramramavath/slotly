@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { sanitizeCsvCell, type AuditLogQuery } from '@slotly/contracts';
-import { AUDIT_QUERY_REPO, type IAuditQueryRepository } from '../domain/audit.port.js';
+import { AUDIT_QUERY_REPO, type IAuditQueryRepository } from '../../interfaces/audit-query.port.js';
 
 @Injectable()
 export class ListAuditLogsQueryHandler {
