@@ -49,7 +49,7 @@ import {
 } from '@slotly/contracts';
 import { ZodValidationPipe } from '../../../shared/common/pipes/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { CurrentPrincipal, RequireRole } from '../../auth/presentation/decorators.js';
+import { CurrentPrincipal, RequireRole } from '../../auth/presentation/http/decorators/decorators.js';
 import { ImportExportService } from '../application/import-export.service.js';
 import { ResourceQualificationService } from '../application/resource-qualification.service.js';
 import { ResourceService } from '../application/resource.service.js';

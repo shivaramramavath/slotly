@@ -15,7 +15,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../../shared/common/pipes/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { CurrentPrincipal, RequireRole } from '../../auth/presentation/decorators.js';
+import { CurrentPrincipal, RequireRole } from '../../auth/presentation/http/decorators/decorators.js';
 import { AiAgentService } from '../application/ai-agent.service.js';
 
 const ProposeSchema = z.object({

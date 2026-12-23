@@ -6,7 +6,7 @@ import { AppConfigService } from '../config/config.service.js';
 import { REDIS_CLIENT } from '../infrastructure/cache/cache.module.js';
 import { MONGO_CLIENT } from '../infrastructure/database/database.module.js';
 import type { InProcessSolverAdapter } from '../infrastructure/solver/solver-in-process.adapter.js';
-import { Public } from '../modules/auth/presentation/decorators.js';
+import { Public } from '../modules/auth/presentation/http/decorators/decorators.js';
 import type { ISolver } from '../shared/application/interfaces/solver.port.js';
 import { CORE_TOKENS } from '../shared/application/interfaces/tokens.js';
 

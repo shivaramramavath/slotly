@@ -5,7 +5,7 @@ import {
   DomainForbiddenError,
   DomainNotFoundError,
 } from '../../../shared/domain/exceptions/domain.error.js';
-import { AUTH_TOKENS, type IMembershipRepository } from '../../auth/domain/ports.js';
+import { AUTH_TOKENS, type IMembershipRepository } from '../../auth/index.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
 import { ProjectsService } from '../../projects/application/projects.service.js';
 import type { FacultyResource } from '../../resources/domain/entities.js';

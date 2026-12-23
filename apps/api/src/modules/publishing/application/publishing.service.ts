@@ -15,7 +15,7 @@ import {
   AUTH_TOKENS,
   type IInstitutionRepository,
   type IMembershipRepository,
-} from '../../auth/domain/ports.js';
+} from '../../auth/index.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
 import { ProjectsService } from '../../projects/application/projects.service.js';
 import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/domain/ports.js';

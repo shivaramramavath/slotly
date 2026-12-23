@@ -12,23 +12,23 @@ import {
   InvitationRepository,
   MembershipRepository,
 } from '../tenancy/infrastructure/repositories.js';
-import { AuthInvitationService } from './application/auth-invitation.service.js';
-import { AuthPasswordService } from './application/auth-password.service.js';
-import { AuthProfileService } from './application/auth-profile.service.js';
-import { AuthRegistrationService } from './application/auth-registration.service.js';
-import { AuthSessionService } from './application/auth-session.service.js';
-import { AuthTokenService } from './application/auth-token.service.js';
-import { AuthService } from './application/auth.service.js';
-import { GoogleOAuthService } from './application/google-oauth.service.js';
+import { AuthInvitationService } from './application/use-cases/auth-invitation/auth-invitation.service.js';
+import { AuthPasswordService } from './application/use-cases/auth-password/auth-password.service.js';
+import { AuthProfileService } from './application/use-cases/auth-profile/auth-profile.service.js';
+import { AuthRegistrationService } from './application/use-cases/auth-registration/auth-registration.service.js';
+import { AuthSessionService } from './application/use-cases/auth-session/auth-session.service.js';
+import { AuthTokenService } from './application/use-cases/auth-token/auth-token.service.js';
+import { AuthService } from './application/services/auth.service.js';
+import { GoogleOAuthService } from './application/use-cases/google-oauth/google-oauth.service.js';
 import { AppConfigService } from '../../config/config.service.js';
-import { AUTH_TOKENS } from './domain/ports.js';
-import { GoogleIdentityAdapter } from './infrastructure/google-identity.adapter.js';
-import { IdentityRepository } from './infrastructure/identity.repository.js';
-import { RedisRateLimiter } from './infrastructure/rate-limiter.adapter.js';
-import { SessionRepository, UserRepository } from './infrastructure/repositories.js';
-import { LiveRevocationService } from './infrastructure/revocation.service.js';
-import { AuthController } from './presentation/auth.controller.js';
-import { GoogleOAuthController } from './presentation/google-oauth.controller.js';
+import { AUTH_TOKENS } from './application/interfaces/auth.ports.js';
+import { GoogleIdentityAdapter } from './infrastructure/external/google-identity.adapter.js';
+import { IdentityRepository } from './infrastructure/persistence/repositories/identity.repository.js';
+import { RedisRateLimiter } from './infrastructure/external/rate-limiter.adapter.js';
+import { SessionRepository, UserRepository } from './infrastructure/persistence/repositories/repositories.js';
+import { LiveRevocationService } from './infrastructure/cache/revocation.service.js';
+import { AuthController } from './presentation/http/controllers/auth.controller.js';
+import { GoogleOAuthController } from './presentation/http/controllers/google-oauth.controller.js';
 import {
   AuthGuard,
   INSTITUTION_REPO,
@@ -36,9 +36,9 @@ import {
   MEMBERSHIP_REPO,
   SESSION_REPO,
   USER_REPO,
-} from './presentation/auth.guard.js';
-import { CsrfGuard } from './presentation/csrf.guard.js';
-import { RolesGuard } from './presentation/roles.guard.js';
+} from './presentation/http/guards/auth.guard.js';
+import { CsrfGuard } from './presentation/http/guards/csrf.guard.js';
+import { RolesGuard } from './presentation/http/guards/roles.guard.js';
 
 @Global()
 @Module({

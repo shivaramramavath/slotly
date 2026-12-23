@@ -7,8 +7,8 @@ import request from 'supertest';
 import { ulid } from 'ulid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
-import { hashPassword, signAccessToken } from '../modules/auth/domain/tokens.js';
-import { AUTH_TOKENS, type IUserRepository } from '../modules/auth/domain/ports.js';
+import { hashPassword, signAccessToken } from '../../src/modules/auth/index.js';
+import { AUTH_TOKENS, type IUserRepository } from '../../src/modules/auth/index.js';
 import { MONGO_CLIENT } from '../../src/health/health.controller.js';
 import { GlobalExceptionFilter } from '../../src/shared/common/filters/global-exception.filter.js';
 

@@ -12,7 +12,7 @@ import {
   AUTH_TOKENS,
   type IInstitutionRepository,
   type ILiveRevocation,
-} from '../../auth/domain/ports.js';
+} from '../../auth/index.js';
 
 @Injectable()
 export class TenancyLifecycleService {

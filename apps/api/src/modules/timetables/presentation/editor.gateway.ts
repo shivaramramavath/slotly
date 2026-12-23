@@ -14,12 +14,12 @@ import type { Redis } from 'ioredis';
 import type { Server, Socket } from 'socket.io';
 import { REDIS_CLIENT } from '../../../infrastructure/cache/cache.module.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { AUTH_TOKENS, type IMembershipRepository, type IUserRepository } from '../../auth/domain/ports.js';
-import { verifyAccessToken } from '../../auth/domain/tokens.js';
+import { AUTH_TOKENS, type IMembershipRepository, type IUserRepository } from '../../auth/index.js';
+import { verifyAccessToken } from '../../auth/index.js';
 import {
   L1PermissionCache,
   subscribePermissionSync,
-} from '../../auth/infrastructure/l1-permission-cache.js';
+} from '../../auth/infrastructure/cache/l1-permission-cache.js';
 import { TimetableService } from '../application/timetable.service.js';
 import { TIMETABLES_TOKENS, type ITimetableOpsRepository } from '../domain/ports.js';
 

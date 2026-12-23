@@ -2,7 +2,7 @@ import { Body, Controller, ForbiddenException, Get, Inject, Param, Post, Query }
 import { TogglePublicLinkSchema } from '@slotly/contracts';
 import { ZodValidationPipe } from '../../../shared/common/pipes/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { CurrentPrincipal, Public, RequireRole } from '../../auth/presentation/decorators.js';
+import { CurrentPrincipal, Public, RequireRole } from '../../auth/presentation/http/decorators/decorators.js';
 import { PublishingService } from '../application/publishing.service.js';
 
 @Controller()

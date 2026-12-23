@@ -13,8 +13,8 @@ import { FakeLlmProvider } from '../../../test/support/llm-provider.fake.js';
 import { GlobalExceptionFilter } from '../../shared/common/filters/global-exception.filter.js';
 import { MONGO_CLIENT, REDIS_CLIENT } from '../../infrastructure/cache/cache.module.js';
 import type { UserRepository } from '../auth/infrastructure/repositories.js';
-import { LiveRevocationService } from '../auth/infrastructure/revocation.service.js';
-import { USER_REPO } from '../auth/presentation/auth.guard.js';
+import { LiveRevocationService } from '../auth/infrastructure/cache/revocation.service.js';
+import { USER_REPO } from '../auth/presentation/http/guards/auth.guard.js';
 
 function extractCookies(setCookie: string[] | string | undefined): Record<string, string> {
   const arr = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];

@@ -9,8 +9,8 @@ import {
 } from '@nestjs/websockets';
 import { AppConfigService } from '../../../config/config.service.js';
 import type { Server, Socket } from 'socket.io';
-import { AUTH_TOKENS, type IMembershipRepository } from '../../auth/domain/ports.js';
-import { verifyAccessToken } from '../../auth/domain/tokens.js';
+import { AUTH_TOKENS, type IMembershipRepository } from '../../auth/index.js';
+import { verifyAccessToken } from '../../auth/index.js';
 
 interface LiveAuth {
   userId: string;

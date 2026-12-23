@@ -11,8 +11,8 @@ import {
   type IInstitutionRepository,
   type ILiveRevocation,
   type IUserRepository,
-} from '../../auth/domain/ports.js';
-import { generateOpaqueToken, hashToken } from '../../auth/domain/tokens.js';
+} from '../../auth/index.js';
+import { generateOpaqueToken, hashToken } from '../../auth/index.js';
 import { PEOPLE_TOKENS, type IPeopleRepository } from '../domain/ports.js';
 
 @Injectable()

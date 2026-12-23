@@ -27,7 +27,7 @@ import {
   type IInstitutionRepository,
   type ILiveRevocation,
   type IMembershipRepository,
-} from '../../auth/domain/ports.js';
+} from '../../auth/index.js';
 import { StructureService } from '../../structure/application/structure.service.js';
 import type { InstitutionEntity } from '../domain/entities.js';
 import { TENANCY_TOKENS, type IFirstProjectCreator } from '../domain/ports.js';

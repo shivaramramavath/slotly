@@ -8,7 +8,7 @@ import {
 } from '@nestjs/websockets';
 import { AppConfigService } from '../../../config/config.service.js';
 import type { Server, Socket } from 'socket.io';
-import { verifyAccessToken } from '../../auth/domain/tokens.js';
+import { verifyAccessToken } from '../../auth/index.js';
 import type { InAppNotificationEntity, IUserNotifier } from '../domain/ports.js';
 
 @WebSocketGateway({ namespace: '/user', cors: { origin: true, credentials: true } })

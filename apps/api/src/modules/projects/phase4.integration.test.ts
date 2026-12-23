@@ -12,7 +12,7 @@ import { GlobalExceptionFilter } from '../../shared/common/filters/global-except
 import { MONGO_CLIENT, REDIS_CLIENT } from '../../infrastructure/cache/cache.module.js';
 import type { UserRepository } from '../auth/infrastructure/repositories.js';
 import { StructureService } from '../structure/application/structure.service.js';
-import { USER_REPO } from '../auth/presentation/auth.guard.js';
+import { USER_REPO } from '../auth/presentation/http/guards/auth.guard.js';
 
 function extractCookies(setCookie: string[] | string | undefined): Record<string, string> {
   const arr = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];

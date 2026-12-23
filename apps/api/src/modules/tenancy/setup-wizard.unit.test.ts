@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthPrincipal } from '../auth/domain/entities.js';
-import type { IInstitutionRepository } from '../auth/domain/ports.js';
+import type { IInstitutionRepository } from '../auth/index.js';
 import type { InstitutionEntity } from '../tenancy/domain/entities.js';
 import { TenancyService } from './application/tenancy.service.js';
 

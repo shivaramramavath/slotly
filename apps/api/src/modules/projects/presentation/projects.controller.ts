@@ -24,7 +24,7 @@ import {
 } from '@slotly/contracts';
 import { ZodValidationPipe } from '../../../shared/common/pipes/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { CurrentPrincipal, RequireRole } from '../../auth/presentation/decorators.js';
+import { CurrentPrincipal, RequireRole } from '../../auth/presentation/http/decorators/decorators.js';
 import { ProjectsService } from '../application/projects.service.js';
 
 @Controller()

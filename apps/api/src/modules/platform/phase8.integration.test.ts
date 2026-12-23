@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestAppModule } from '../../../test/support/create-test-app.js';
 import { FakeSolverAdapter } from '../../../test/support/solver-fake.adapter.js';
 import { AnalyticsService } from '../analytics/application/analytics.service.js';
-import { AUTH_TOKENS, type IInstitutionRepository, type IMembershipRepository, type IUserRepository } from '../auth/domain/ports.js';
+import { AUTH_TOKENS, type IInstitutionRepository, type IMembershipRepository, type IUserRepository } from '../auth/index.js';
 import { NotificationCenterService } from '../notifications/application/notification-center.service.js';
 import { ProjectsService } from '../projects/application/projects.service.js';
 import { AvailabilityRequestsService } from '../resources/application/availability-requests.service.js';

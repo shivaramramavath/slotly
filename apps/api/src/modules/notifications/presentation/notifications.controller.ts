@@ -1,7 +1,7 @@
 import { Controller, ForbiddenException, Get, Inject, Param, Post, Query } from '@nestjs/common';
 import { NotificationFilterSchema } from '@slotly/contracts';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { CurrentPrincipal, RequireRole } from '../../auth/presentation/decorators.js';
+import { CurrentPrincipal, RequireRole } from '../../auth/presentation/http/decorators/decorators.js';
 import { NotificationCenterService } from '../application/notification-center.service.js';
 
 @Controller('notifications')

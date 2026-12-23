@@ -1,5 +1,5 @@
-import type { ExternalIdentity } from '../../src/modules/auth/domain/entities.js';
-import type { IIdentityProvider } from '../../src/modules/auth/domain/ports.js';
+import type { ExternalIdentity } from '../../src/modules/auth/index.js';
+import type { IIdentityProvider } from '../../src/modules/auth/index.js';
 
 export class FakeIdentityProvider implements IIdentityProvider {
   public configured = true;
