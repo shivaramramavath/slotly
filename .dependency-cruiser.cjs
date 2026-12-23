@@ -57,6 +57,62 @@ module.exports = {
         path: '^(apps/api|apps/worker)/src/',
       },
     },
+    {
+      name: 'domain-no-framework-imports',
+      severity: 'warn',
+      comment: 'Domain layer must remain framework-agnostic (no @nestjs/*).',
+      from: {
+        path: '^apps/api/src/modules/[^/]+/domain/',
+      },
+      to: {
+        path: 'node_modules/@nestjs/',
+      },
+    },
+    {
+      name: 'modules-only-via-public-index',
+      severity: 'warn',
+      comment: 'Feature modules must import other modules only via their index.ts public API.',
+      from: {
+        path: '^apps/api/src/modules/([^/]+)/',
+      },
+      to: {
+        path: '^apps/api/src/modules/(?!$1/)[^/]+/.+',
+        pathNot: '^apps/api/src/modules/[^/]+/index\\.ts$',
+      },
+    },
+    {
+      name: 'shared-no-feature-imports',
+      severity: 'warn',
+      comment: 'Shared layer must not import feature modules.',
+      from: {
+        path: '^apps/api/src/shared/',
+      },
+      to: {
+        path: '^apps/api/src/modules/',
+      },
+    },
+    {
+      name: 'infrastructure-no-feature-imports',
+      severity: 'warn',
+      comment: 'Infrastructure layer must not import feature modules.',
+      from: {
+        path: '^apps/api/src/infrastructure/',
+      },
+      to: {
+        path: '^apps/api/src/modules/',
+      },
+    },
+    {
+      name: 'no-circular-dependencies',
+      severity: 'warn',
+      comment: 'No circular dependencies in API source.',
+      from: {
+        path: '^apps/api/src/',
+      },
+      to: {
+        circular: true,
+      },
+    },
   ],
   options: {
     doNotFollow: {
