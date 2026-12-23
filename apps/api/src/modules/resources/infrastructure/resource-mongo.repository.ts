@@ -70,6 +70,8 @@ export class MongoResourceRepository implements IResourceRepository {
       query.archivedAt = null;
     }
     if (filter.department) query.department = filter.department;
+    if (filter.programScope) query.programScope = filter.programScope;
+    if (filter.semester) query.semester = filter.semester;
     if (filter.type) query.type = filter.type;
     if (filter.building) query.building = filter.building;
     if (filter.ownerDepartment) query.ownerDepartment = filter.ownerDepartment;
@@ -120,6 +122,18 @@ export class MongoResourceRepository implements IResourceRepository {
     return this.col<FacultyResource>('faculty').findOne({
       institutionId,
       facultyId,
+      deletedAt: null,
+    });
+  }
+
+  async findFacultyByEmail(
+    institutionId: string,
+    email: string,
+  ): Promise<FacultyResource | null> {
+    requireTenant(institutionId, 'findFacultyByEmail');
+    return this.col<FacultyResource>('faculty').findOne({
+      institutionId,
+      email: email.trim().toLowerCase(),
       deletedAt: null,
     });
   }
@@ -235,6 +249,8 @@ export class MongoResourceRepository implements IResourceRepository {
         query.department = filter.department;
       }
     }
+    if (filter.programScope) query.programScope = filter.programScope;
+    if (filter.semester) query.semester = filter.semester;
     if (filter.type) query.type = filter.type;
     if (filter.building) query.building = filter.building;
     if (filter.ownerDepartment) query.ownerDepartment = filter.ownerDepartment;
@@ -387,5 +403,90 @@ export class MongoResourceUsageProvider implements IResourceUsageProvider {
       }
     }
     return items;
+  }
+
+  async getQualificationRemovalImpact(
+    institutionId: string,
+    facultyId: string,
+    removedSubjectIds: string[],
+  ) {
+    requireTenant(institutionId, 'getQualificationRemovalImpact');
+    if (removedSubjectIds.length === 0) {
+      return { affectedDrafts: [], publishedCount: 0 };
+    }
+    const removedSet = new Set(removedSubjectIds);
+    const projects = await this.db
+      .collection('projects')
+      .find({ institutionId, deletedAt: null })
+      .toArray();
+
+    const affectedDrafts: Array<{
+      projectId: string;
+      projectName: string;
+      status: string;
+      sectionNames: string[];
+      periodsPerWeek: number;
+    }> = [];
+    let publishedCount = 0;
+
+    for (const p of projects) {
+      const bpId = p.blueprintId ? String(p.blueprintId) : null;
+      if (!bpId) continue;
+      const bpNode = await this.db
+        .collection('bp_nodes')
+        .findOne({ institutionId, blueprintId: bpId });
+      const state = (bpNode?.state ?? {}) as {
+        subjects?: Array<{
+          subjectId?: string;
+          assignedFacultyId?: string | null;
+          periodsPerWeek?: number;
+        }>;
+        sections?: Array<{ name?: string }>;
+      };
+
+      const matching = (state.subjects ?? []).filter(
+        (s) => s.assignedFacultyId === facultyId && s.subjectId && removedSet.has(s.subjectId),
+      );
+      if (matching.length === 0) continue;
+
+      const status = String(p.status ?? 'DRAFT');
+      if (status === 'PUBLISHED') {
+        publishedCount++;
+        continue;
+      }
+      if (status === 'ARCHIVED') continue;
+
+      const periodsPerWeek = matching.reduce((sum, s) => sum + Number(s.periodsPerWeek ?? 0), 0);
+      const sectionNames = (state.sections ?? []).map((sec) => String(sec.name ?? 'Section'));
+      affectedDrafts.push({
+        projectId: String(p._id),
+        projectName: String(p.name ?? 'Project'),
+        status,
+        sectionNames,
+        periodsPerWeek,
+      });
+    }
+
+    return { affectedDrafts, publishedCount };
+  }
+
+  async markDraftsForQualificationReview(institutionId: string, projectIds: string[]): Promise<void> {
+    requireTenant(institutionId, 'markDraftsForQualificationReview');
+    if (projectIds.length === 0) return;
+    await this.db.collection('projects').updateMany(
+      {
+        institutionId,
+        _id: { $in: projectIds },
+        status: { $ne: 'PUBLISHED' },
+        deletedAt: null,
+      } as never,
+      {
+        $set: {
+          resourceNeedsReview: true,
+          updatedAt: new Date(),
+        },
+        $inc: { v: 1 },
+      } as never,
+    );
   }
 }

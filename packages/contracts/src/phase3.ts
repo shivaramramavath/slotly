@@ -29,10 +29,15 @@ export const CreateFacultySchema = z.object({
   department: z.string().trim().min(1).max(80),
   designation: z.string().trim().min(1).max(80),
   facultyRoom: z.string().trim().max(80).optional(),
-  qualifiedSubjectIds: z.array(z.string()).default([]),
+  qualifiedSubjectIds: z
+    .array(z.string().min(1))
+    .max(50, 'At most 50 qualified subjects allowed')
+    .transform((ids) => Array.from(new Set(ids)))
+    .default([]),
   workload: FacultyWorkloadSchema,
   unavailableCells: z.array(UnavailableCellSchema).default([]),
   loginUserId: z.string().nullable().optional(),
+  sendInvite: z.boolean().optional(),
 });
 export type CreateFacultyInput = z.infer<typeof CreateFacultySchema>;
 
@@ -202,3 +207,67 @@ export const ResourceChangeDecisionSchema = z.object({
   decision: z.enum(['keep', 'update']),
 });
 export type ResourceChangeDecisionInput = z.infer<typeof ResourceChangeDecisionSchema>;
+
+export const QualifiedSubjectSummarySchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  department: z.string(),
+  programScope: z.string(),
+  yearOfStudy: z.string(),
+  semester: z.string(),
+  type: SubjectTypeSchema,
+  periodsPerWeek: z.number().int(),
+  archived: z.boolean(),
+  assignedPeriods: z.number().int().optional(),
+  eligibleFacultyCount: z.number().int().optional(),
+});
+export type QualifiedSubjectSummary = z.infer<typeof QualifiedSubjectSummarySchema>;
+
+export const QualificationRemovalImpactSchema = z.object({
+  affectedDrafts: z.array(
+    z.object({
+      projectId: z.string(),
+      projectName: z.string(),
+      status: z.string(),
+      sectionNames: z.array(z.string()),
+      periodsPerWeek: z.number().int(),
+    }),
+  ),
+  publishedCount: z.number().int(),
+});
+export type QualificationRemovalImpact = z.infer<typeof QualificationRemovalImpactSchema>;
+
+export const FacultyCheckIdResponseSchema = z.object({
+  available: z.boolean(),
+  usedByName: z.string().optional(),
+  usedById: z.string().optional(),
+});
+export type FacultyCheckIdResponse = z.infer<typeof FacultyCheckIdResponseSchema>;
+
+export const SubjectPickerQuerySchema = z.object({
+  search: z.string().trim().optional(),
+  department: z.string().trim().optional(),
+  programScope: z.string().trim().optional(),
+  semester: z.string().trim().optional(),
+  type: z.string().trim().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type SubjectPickerQuery = z.infer<typeof SubjectPickerQuerySchema>;
+
+export const UpdateFacultyQualificationsSchema = z.object({
+  qualifiedSubjectIds: z
+    .array(z.string().min(1))
+    .max(50, 'At most 50 qualified subjects allowed')
+    .transform((ids) => Array.from(new Set(ids))),
+  expectedV: z.number().int().positive().optional(),
+});
+export type UpdateFacultyQualificationsInput = z.infer<typeof UpdateFacultyQualificationsSchema>;
+
+export function formatPeriodsToHours(periods: number, periodMinutes = 50): string {
+  const safePeriods = Number.isFinite(periods) && periods > 0 ? periods : 0;
+  const safeMinutes = Number.isFinite(periodMinutes) && periodMinutes > 0 ? periodMinutes : 50;
+  const hours = Math.round((safePeriods * safeMinutes) / 60);
+  return `${safePeriods} periods \u2248 ${hours} hours at ${safeMinutes} min`;
+}

@@ -36,6 +36,7 @@ import {
 } from '../domain/ports.js';
 import { validateRoomDomainRules, validateSubjectSchedule } from '../domain/resource.rules.js';
 import { ResourceLifecycleService } from './resource-lifecycle.service.js';
+import { ResourceQualificationService } from './resource-qualification.service.js';
 
 @Injectable()
 export class ResourceService {
@@ -46,6 +47,8 @@ export class ResourceService {
     @Inject(CORE_TOKENS.CLOCK) private readonly clock: IClock,
     @Inject(StructureService) private readonly structureService: StructureService,
     @Inject(ResourceLifecycleService) private readonly lifecycle: ResourceLifecycleService,
+    @Inject(ResourceQualificationService)
+    private readonly qualifications: ResourceQualificationService,
   ) {}
 
   list(institutionId: string, kind: ResourceKind, filter: ResourceListFilter) {
@@ -79,30 +82,40 @@ export class ResourceService {
     if (existing) {
       throw new ConflictException({
         code: 'DUPLICATE_RESOURCE',
-        message: `Faculty ID ${input.facultyId} already exists`,
+        message: `${input.facultyId} is used by ${existing.name}`,
       });
     }
 
-    // Only existing subjects can be chosen as faculty qualifications
-    for (const subId of input.qualifiedSubjectIds) {
-      const sub = await this.repo.findById<SubjectResource>(institutionId, 'subject', subId);
-      if (!sub) {
-        throw new BadRequestException({
-          code: 'VALIDATION_FAILED',
-          message: `Qualified subject ${subId} does not exist`,
-        });
-      }
+    const emailDup = await this.repo.findFacultyByEmail(institutionId, input.email);
+    if (emailDup) {
+      throw new ConflictException({
+        code: 'DUPLICATE_RESOURCE',
+        message: `Email ${input.email} is already used by ${emailDup.name}`,
+      });
     }
 
+    const qualifiedSubjectIds = await this.qualifications.validateQualifiedSubjectIds(
+      institutionId,
+      input.qualifiedSubjectIds,
+    );
+
+    const { sendInvite: _sendInvite, ...facultyFields } = input;
     const created = await this.repo.insert<FacultyResource>(institutionId, 'faculty', {
       kind: 'faculty',
-      ...input,
+      ...facultyFields,
+      qualifiedSubjectIds,
       loginUserId: input.loginUserId ?? null,
       archivedAt: null,
       createdBy: principal.userId,
     });
 
     await this.cache.syncAfterWrite(institutionId, 'faculty', created, 0);
+    await this.qualifications.syncSubjectEligibilityFromFaculty(
+      institutionId,
+      created._id,
+      [],
+      qualifiedSubjectIds,
+    );
     await this.audit.record({
       institutionId,
       actorId: principal.userId,
@@ -110,6 +123,7 @@ export class ResourceService {
       action: 'FACULTY_CREATED',
       targetType: 'Faculty',
       targetId: created._id,
+      metadata: { qualifiedSubjectIds },
     });
     return created;
   }
@@ -159,6 +173,14 @@ export class ResourceService {
     });
 
     await this.cache.syncAfterWrite(institutionId, 'subject', created, 0);
+    if (created.eligibleFacultyIds.length > 0) {
+      await this.qualifications.syncFacultyFromSubjectEligibility(
+        institutionId,
+        created._id,
+        [],
+        created.eligibleFacultyIds,
+      );
+    }
     await this.audit.record({
       institutionId,
       actorId: principal.userId,
@@ -337,24 +359,34 @@ export class ResourceService {
       if (dup && dup._id !== id) {
         throw new ConflictException({
           code: 'DUPLICATE_RESOURCE',
-          message: `Faculty ID ${input.facultyId} already exists`,
+          message: `${input.facultyId} is used by ${dup.name}`,
         });
       }
     }
 
-    if (input.qualifiedSubjectIds) {
-      for (const subId of input.qualifiedSubjectIds) {
-        const sub = await this.repo.findById<SubjectResource>(institutionId, 'subject', subId);
-        if (!sub) {
-          throw new BadRequestException({
-            code: 'VALIDATION_FAILED',
-            message: `Qualified subject ${subId} does not exist`,
-          });
-        }
+    if (input.email && input.email !== current.email) {
+      const emailDup = await this.repo.findFacultyByEmail(institutionId, input.email);
+      if (emailDup && emailDup._id !== id) {
+        throw new ConflictException({
+          code: 'DUPLICATE_RESOURCE',
+          message: `Email ${input.email} is already used by ${emailDup.name}`,
+        });
       }
     }
 
+    let nextQualifiedIds: string[] | undefined;
+    if (input.qualifiedSubjectIds) {
+      nextQualifiedIds = await this.qualifications.validateQualifiedSubjectIds(
+        institutionId,
+        input.qualifiedSubjectIds,
+        current.qualifiedSubjectIds,
+      );
+    }
+
     const { expectedV: _omit, ...patch } = input;
+    if (nextQualifiedIds) {
+      patch.qualifiedSubjectIds = nextQualifiedIds;
+    }
     const updated = await this.repo.updateWithVersion<FacultyResource>(
       institutionId,
       'faculty',
@@ -369,6 +401,14 @@ export class ResourceService {
       });
     }
     await this.cache.syncAfterWrite(institutionId, 'faculty', updated, expectedV);
+    if (nextQualifiedIds) {
+      await this.qualifications.syncSubjectEligibilityFromFaculty(
+        institutionId,
+        id,
+        current.qualifiedSubjectIds,
+        nextQualifiedIds,
+      );
+    }
     await this.audit.record({
       institutionId,
       actorId: principal.userId,
@@ -446,6 +486,14 @@ export class ResourceService {
       });
     }
     await this.cache.syncAfterWrite(institutionId, 'subject', updated, expectedV);
+    if (input.eligibleFacultyIds) {
+      await this.qualifications.syncFacultyFromSubjectEligibility(
+        institutionId,
+        id,
+        current.eligibleFacultyIds,
+        input.eligibleFacultyIds,
+      );
+    }
     await this.audit.record({
       institutionId,
       actorId: principal.userId,
@@ -497,6 +545,14 @@ export class ResourceService {
       createdBy: principal.userId,
     });
     await this.cache.syncAfterWrite(institutionId, 'subject', created, 0);
+    if (created.eligibleFacultyIds.length > 0) {
+      await this.qualifications.syncFacultyFromSubjectEligibility(
+        institutionId,
+        created._id,
+        [],
+        created.eligibleFacultyIds,
+      );
+    }
     await this.audit.record({
       institutionId,
       actorId: principal.userId,

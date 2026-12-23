@@ -24,7 +24,9 @@ import {
   ResourceKindSchema,
   ResourceListQuerySchema,
   StageCsvImportSchema,
+  SubjectPickerQuerySchema,
   UpdateAvailabilitySchema,
+  UpdateFacultyQualificationsSchema,
   UpdateFacultySchema,
   UpdateRoomSchema,
   UpdateSubjectSchema,
@@ -38,8 +40,10 @@ import {
   type ResourceKind,
   type ResourceListQuery,
   type StageCsvImportInput,
+  type SubjectPickerQuery,
   type UpdateAvailabilityInput,
   type UpdateFacultyInput,
+  type UpdateFacultyQualificationsInput,
   type UpdateRoomInput,
   type UpdateSubjectInput,
 } from '@slotly/contracts';
@@ -47,6 +51,7 @@ import { ZodValidationPipe } from '../../../shared/presentation/zod-validation.p
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import { CurrentPrincipal, RequireRole } from '../../auth/presentation/decorators.js';
 import { ImportExportService } from '../application/import-export.service.js';
+import { ResourceQualificationService } from '../application/resource-qualification.service.js';
 import { ResourceService } from '../application/resource.service.js';
 
 @Controller('resources')
@@ -54,6 +59,8 @@ export class ResourceController {
   constructor(
     @Inject(ResourceService) private readonly resources: ResourceService,
     @Inject(ImportExportService) private readonly importExport: ImportExportService,
+    @Inject(ResourceQualificationService)
+    private readonly qualifications: ResourceQualificationService,
   ) {}
 
   private requireInst(principal: AuthPrincipal): string {
@@ -132,6 +139,76 @@ export class ResourceController {
     @Body(new ZodValidationPipe(ExportResourcesSchema)) body: ExportResourcesInput,
   ) {
     return this.importExport.exportCsv(this.requireInst(principal), body);
+  }
+
+  @RequireRole('DESIGNER')
+  @Get('faculty/check-id')
+  checkFacultyId(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Query('facultyId') facultyId = '',
+    @Query('excludeId') excludeId?: string,
+  ) {
+    return this.qualifications.checkFacultyIdAvailability(
+      this.requireInst(principal),
+      facultyId,
+      excludeId,
+    );
+  }
+
+  @RequireRole('DESIGNER')
+  @Get('faculty/next-id')
+  nextFacultyId(@CurrentPrincipal() principal: AuthPrincipal) {
+    return this.qualifications.getNextFacultyIdSuggestion(this.requireInst(principal));
+  }
+
+  @RequireRole('DESIGNER')
+  @Get('subjects/picker')
+  subjectsPicker(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Query(new ZodValidationPipe(SubjectPickerQuerySchema)) query: SubjectPickerQuery,
+  ) {
+    return this.qualifications.listSubjectsForPicker(this.requireInst(principal), query);
+  }
+
+  @RequireRole('DESIGNER')
+  @Get('faculty/:id/detail')
+  facultyDetail(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+  ) {
+    return this.qualifications.getFacultyDetail(this.requireInst(principal), id);
+  }
+
+  @RequireRole('DESIGNER')
+  @Post('faculty/:id/qualification-impact')
+  @HttpCode(200)
+  qualificationImpact(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Body() body: { removedSubjectIds?: string[] },
+  ) {
+    return this.qualifications.getRemovalImpact(
+      this.requireInst(principal),
+      id,
+      Array.isArray(body?.removedSubjectIds) ? body.removedSubjectIds : [],
+    );
+  }
+
+  @RequireRole('DESIGNER')
+  @Put('faculty/:id/qualifications')
+  updateQualifications(
+    @CurrentPrincipal() principal: AuthPrincipal,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(UpdateFacultyQualificationsSchema))
+    body: UpdateFacultyQualificationsInput,
+  ) {
+    return this.qualifications.updateQualifications(
+      principal,
+      this.requireInst(principal),
+      id,
+      body.qualifiedSubjectIds,
+      body.expectedV,
+    );
   }
 
   @RequireRole('DESIGNER')

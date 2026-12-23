@@ -19,6 +19,8 @@ export const RESOURCES_TOKENS = {
 export interface ResourceListFilter {
   search?: string;
   department?: string;
+  programScope?: string;
+  semester?: string;
   status?: string;
   type?: string;
   building?: string;
@@ -69,6 +71,7 @@ export interface IResourceRepository {
   ): Promise<boolean>;
   countByKind(institutionId: string): Promise<{ faculty: number; subjects: number; rooms: number }>;
   findFacultyByFacultyId(institutionId: string, facultyId: string): Promise<FacultyResource | null>;
+  findFacultyByEmail(institutionId: string, email: string): Promise<FacultyResource | null>;
   findSubjectByCodeScope(
     institutionId: string,
     code: string,
@@ -122,12 +125,31 @@ export interface IResourceUsageProvider {
     kind: ResourceKind,
     resourceId: string,
   ): Promise<ResourceUsageItem[]>;
+  getQualificationRemovalImpact(
+    institutionId: string,
+    facultyId: string,
+    removedSubjectIds: string[],
+  ): Promise<{
+    affectedDrafts: Array<{
+      projectId: string;
+      projectName: string;
+      status: string;
+      sectionNames: string[];
+      periodsPerWeek: number;
+    }>;
+    publishedCount: number;
+  }>;
+  markDraftsForQualificationReview(institutionId: string, projectIds: string[]): Promise<void>;
 }
 
 export class NoopResourceUsageProvider implements IResourceUsageProvider {
   async getUsage(): Promise<ResourceUsageItem[]> {
     return [];
   }
+  async getQualificationRemovalImpact() {
+    return { affectedDrafts: [], publishedCount: 0 };
+  }
+  async markDraftsForQualificationReview() {}
 }
 
 export interface IResourceCache {

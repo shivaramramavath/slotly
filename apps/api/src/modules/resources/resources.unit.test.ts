@@ -5,6 +5,7 @@ import { FakeClock } from '../../../test/support/clock.fake.js';
 import { FakeIdGenerator } from '../../../test/support/id-generator.fake.js';
 import { InMemoryOutbox } from '../../../test/support/outbox.inmemory.js';
 import { createDefaultTimetableDefaults, getLevelPreset } from '../structure/domain/structure.rules.js';
+import { ResourceQualificationService } from './application/resource-qualification.service.js';
 import { ResourceService } from './application/resource.service.js';
 import { parseCsvText } from './domain/csv-parser.js';
 import {
@@ -257,6 +258,11 @@ describe('Phase 3 unit tests: resource domain rules, CSV fuzzing & P0 cache CAS'
       clock,
       { getOrCreate: vi.fn(async () => ({ nodes: [], timetableDefaults: createDefaultTimetableDefaults() })) } as never,
       {} as never,
+      {
+        validateQualifiedSubjectIds: vi.fn(async (_i: string, ids: string[]) => ids),
+        syncSubjectEligibilityFromFaculty: vi.fn(async () => ({ added: [], removed: [] })),
+        syncFacultyFromSubjectEligibility: vi.fn(async () => undefined),
+      } as never,
     );
     const principal = { userId: 'u1', email: 'u1@inst.edu', role: 'DESIGNER', institutionId: 'inst_1', platformRole: null, permVersion: 1 };
 
@@ -280,5 +286,135 @@ describe('Phase 3 unit tests: resource domain rules, CSV fuzzing & P0 cache CAS'
     await expect(
       svc.updateRoom(principal, 'inst_1', 'room_1', { type: 'faculty_room', fixedForSectionId: 'sec_1' }),
     ).rejects.toThrowError(BadRequestException);
+  });
+
+  it('enforces single-source-of-truth qualification rules, archived check, and sync', async () => {
+    const subjects = new Map<string, Record<string, unknown>>([
+      [
+        'sub_active',
+        {
+          _id: 'sub_active',
+          institutionId: 'inst_1',
+          kind: 'subject',
+          code: 'CS101',
+          name: 'Algorithms',
+          department: 'CSE',
+          programScope: 'All',
+          yearOfStudy: 'All',
+          semester: 'Sem 3',
+          type: 'theory',
+          periodsPerWeek: 4,
+          eligibleFacultyIds: [],
+          archivedAt: null,
+          v: 1,
+        },
+      ],
+      [
+        'sub_arch',
+        {
+          _id: 'sub_arch',
+          institutionId: 'inst_1',
+          kind: 'subject',
+          code: 'CS000',
+          name: 'Legacy',
+          department: 'CSE',
+          programScope: 'All',
+          yearOfStudy: 'All',
+          semester: 'Sem 1',
+          type: 'theory',
+          periodsPerWeek: 2,
+          eligibleFacultyIds: [],
+          archivedAt: new Date(),
+          v: 1,
+        },
+      ],
+    ]);
+    const faculties = new Map<string, Record<string, unknown>>([
+      [
+        'fac_1',
+        {
+          _id: 'fac_1',
+          institutionId: 'inst_1',
+          kind: 'faculty',
+          facultyId: 'FAC-001',
+          name: 'Dr. Rao',
+          email: 'rao@inst.edu',
+          qualifiedSubjectIds: [],
+          v: 1,
+        },
+      ],
+    ]);
+
+    const repo = {
+      findById: vi.fn(async (_inst: string, kind: string, id: string) =>
+        kind === 'subject' ? (subjects.get(id) ?? null) : (faculties.get(id) ?? null),
+      ),
+      findFacultyByFacultyId: vi.fn(async (_inst: string, fId: string) =>
+        Array.from(faculties.values()).find((f) => f.facultyId === fId) ?? null,
+      ),
+      updateWithVersion: vi.fn(
+        async (_inst: string, kind: string, id: string, expectedV: number, patch: Record<string, unknown>) => {
+          const map = kind === 'subject' ? subjects : faculties;
+          const cur = map.get(id);
+          if (!cur || cur.v !== expectedV) return null;
+          const next = { ...cur, ...patch, v: expectedV + 1 };
+          map.set(id, next);
+          return next;
+        },
+      ),
+    };
+    const cache = { syncAfterWrite: vi.fn(async () => undefined) };
+    const usage = {
+      getQualificationRemovalImpact: vi.fn(async () => ({
+        affectedDrafts: [
+          {
+            projectId: 'proj_1',
+            projectName: 'Autumn 2026',
+            status: 'DRAFT',
+            sectionNames: ['CSE-A'],
+            periodsPerWeek: 4,
+          },
+        ],
+        publishedCount: 1,
+      })),
+      markDraftsForQualificationReview: vi.fn(async () => undefined),
+    };
+    const audit = { record: vi.fn(async () => undefined) };
+    const eventBus = { publish: vi.fn(async () => undefined) };
+
+    const qualSvc = new ResourceQualificationService(
+      repo as never,
+      cache as never,
+      usage as never,
+      audit as never,
+      eventBus as never,
+    );
+
+    // Rejects adding an archived subject
+    await expect(
+      qualSvc.validateQualifiedSubjectIds('inst_1', ['sub_arch']),
+    ).rejects.toThrowError(BadRequestException);
+
+    // Syncs eligibleFacultyIds when faculty qualifications update
+    const principal = {
+      userId: 'u1',
+      email: 'u1@inst.edu',
+      role: 'DESIGNER' as const,
+      institutionId: 'inst_1',
+      platformRole: null,
+      permVersion: 1,
+    };
+    await qualSvc.updateQualifications(principal, 'inst_1', 'fac_1', ['sub_active'], 1);
+    expect(subjects.get('sub_active')?.eligibleFacultyIds).toEqual(['fac_1']);
+    expect(faculties.get('fac_1')?.qualifiedSubjectIds).toEqual(['sub_active']);
+
+    // Check ID uniqueness returns existing owner's name
+    const check = await qualSvc.checkFacultyIdAvailability('inst_1', 'FAC-001');
+    expect(check).toEqual({ available: false, usedByName: 'Dr. Rao', usedById: 'fac_1' });
+
+    // Removing qualification flags affected drafts without touching published
+    await qualSvc.updateQualifications(principal, 'inst_1', 'fac_1', [], 2);
+    expect(subjects.get('sub_active')?.eligibleFacultyIds).toEqual([]);
+    expect(usage.markDraftsForQualificationReview).toHaveBeenCalledWith('inst_1', ['proj_1']);
   });
 });

@@ -3,6 +3,7 @@ import type { ImportRowStatus, ResourceKind } from '@slotly/contracts';
 export interface RowValidationContext {
   readonly seenFacIds: Set<string>;
   readonly seenSubCodes: Set<string>;
+  readonly archivedSubCodes?: Set<string>;
   readonly seenRooms: Set<string>;
 }
 
@@ -42,6 +43,13 @@ class FacultyRowValidator implements RowValidator {
         .split(/[;|]/)
         .map((c) => c.trim())
         .filter(Boolean);
+      const archived = codes.filter((c) => ctx.archivedSubCodes?.has(c.toLowerCase()));
+      if (archived.length > 0) {
+        return {
+          status: 'error',
+          messages: [`Archived subject code(s) cannot be added: ${archived.join(', ')}`],
+        };
+      }
       const unknown = codes.filter((c) => !ctx.seenSubCodes.has(c.toLowerCase()));
       if (unknown.length > 0) {
         return {

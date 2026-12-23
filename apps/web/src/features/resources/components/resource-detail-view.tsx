@@ -4,7 +4,12 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ResourceKind, RoomType, SubjectType } from '@slotly/contracts';
+import type {
+  QualificationRemovalImpact,
+  ResourceKind,
+  RoomType,
+  SubjectType,
+} from '@slotly/contracts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -19,16 +24,22 @@ import { notifyError, notifySuccess, notifyWarning } from '@/shared/ui/sonner-to
 import {
   archiveResource,
   duplicateSubject,
+  fetchFacultyDetail,
+  fetchInstitutionStructureSummary,
+  fetchQualificationImpact,
   fetchResourceById,
   fetchResourceUsage,
   hardDeleteResource,
   resourcesQueryKeys,
   restoreResource,
   updateFaculty,
+  updateFacultyQualifications,
   updateRoom,
   updateSubject,
+  type FacultyDetailDto,
   type ResourceRowDto,
 } from '../api/resources.api';
+import { SubjectQualificationsPicker } from './subject-qualifications-picker';
 
 export function ResourceDetailView() {
   const params = useParams<{ kind: ResourceKind; id: string }>();
@@ -37,7 +48,15 @@ export function ResourceDetailView() {
 
   const detailQuery = useQuery({
     queryKey: resourcesQueryKeys.detail(params.kind, params.id),
-    queryFn: () => fetchResourceById(params.kind, params.id),
+    queryFn: () =>
+      params.kind === 'faculty'
+        ? fetchFacultyDetail(params.id)
+        : fetchResourceById(params.kind, params.id),
+  });
+
+  const structureQuery = useQuery({
+    queryKey: ['institution', 'structure-summary'],
+    queryFn: fetchInstitutionStructureSummary,
   });
 
   const usageQuery = useQuery({
@@ -49,6 +68,13 @@ export function ResourceDetailView() {
   const [saving, setSaving] = React.useState(false);
   const [archiveOpen, setArchiveOpen] = React.useState(false);
   const [restoreOpen, setRestoreOpen] = React.useState(false);
+  const [qualifiedSubjectIds, setQualifiedSubjectIds] = React.useState<string[]>([]);
+  const [impactConfirm, setImpactConfirm] = React.useState<{
+    open: boolean;
+    impact: QualificationRemovalImpact | null;
+    nextSubjectIds: string[];
+    fromEditForm: boolean;
+  }>({ open: false, impact: null, nextSubjectIds: [], fromEditForm: false });
 
   // Editable fields
   const [name, setName] = React.useState('');
@@ -73,6 +99,7 @@ export function ResourceDetailView() {
     setEmail(item.email ?? '');
     setMaxPeriods(item.workload?.maxPeriods ?? 20);
     setMinPeriods(item.workload?.minPeriods ?? 0);
+    setQualifiedSubjectIds(item.qualifiedSubjectIds ?? []);
     setPeriodsPerWeek(item.periodsPerWeek ?? 4);
     setConsecutivePeriods(item.consecutivePeriods ?? 1);
     setSessionsPerWeek(item.sessionsPerWeek ?? 4);
@@ -81,23 +108,83 @@ export function ResourceDetailView() {
     setCapacity(item.capacity ?? 60);
   }, [detailQuery.data, params.kind]);
 
-  async function handleSaveEdit(e: React.FormEvent) {
-    e.preventDefault();
+  async function commitFacultySave(nextSubjectIds: string[]) {
     const item = detailQuery.data;
     if (!item) return;
     setSaving(true);
     try {
+      const updated = await updateFaculty(item._id, {
+        name,
+        department,
+        designation,
+        email,
+        qualifiedSubjectIds: nextSubjectIds,
+        workload: { minPeriods, maxPeriods },
+        expectedV: item.v,
+      });
+      await detailQuery.refetch();
+      void queryClient.invalidateQueries({ queryKey: resourcesQueryKeys.all });
+      setEditing(false);
+      notifySuccess('Faculty updated');
+      void updated;
+    } catch (err) {
+      notifyError(
+        err instanceof ApiClientError ? err.message : 'Unable to save changes',
+        err instanceof ApiClientError ? err.requestId : undefined,
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleQuickRemoveQualification(subjectId: string) {
+    const item = detailQuery.data;
+    if (!item) return;
+    const prev = item.qualifiedSubjectIds ?? [];
+    const next = prev.filter((id) => id !== subjectId);
+    const impact = await fetchQualificationImpact(item._id, [subjectId]);
+    if (impact.affectedDrafts.length > 0) {
+      setImpactConfirm({ open: true, impact, nextSubjectIds: next, fromEditForm: false });
+      return;
+    }
+    try {
+      await updateFacultyQualifications(item._id, next, item.v);
+      await detailQuery.refetch();
+      void queryClient.invalidateQueries({ queryKey: resourcesQueryKeys.all });
+      notifySuccess('Qualification removed');
+    } catch (err) {
+      notifyError(err instanceof ApiClientError ? err.message : 'Unable to update qualifications');
+    }
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    const item = detailQuery.data;
+    if (!item) return;
+
+    if (params.kind === 'faculty') {
+      const prev = item.qualifiedSubjectIds ?? [];
+      const removed = prev.filter((id) => !qualifiedSubjectIds.includes(id));
+      if (removed.length > 0) {
+        const impact = await fetchQualificationImpact(item._id, removed);
+        if (impact.affectedDrafts.length > 0) {
+          setImpactConfirm({
+            open: true,
+            impact,
+            nextSubjectIds: qualifiedSubjectIds,
+            fromEditForm: true,
+          });
+          return;
+        }
+      }
+      await commitFacultySave(qualifiedSubjectIds);
+      return;
+    }
+
+    setSaving(true);
+    try {
       let updated: ResourceRowDto;
-      if (params.kind === 'faculty') {
-        updated = await updateFaculty(item._id, {
-          name,
-          department,
-          designation,
-          email,
-          workload: { minPeriods, maxPeriods },
-          expectedV: item.v,
-        });
-      } else if (params.kind === 'subject') {
+      if (params.kind === 'subject') {
         updated = await updateSubject(item._id, {
           name,
           department,
@@ -202,7 +289,13 @@ export function ResourceDetailView() {
           onRetry={() => void detailQuery.refetch()}
           emptyFallback={null}
         >
-          {(item) => (
+          {(item) => {
+            const facultyQualifiedSubjects = Array.isArray(
+              (item as FacultyDetailDto).qualifiedSubjects,
+            )
+              ? (item as FacultyDetailDto).qualifiedSubjects
+              : [];
+            return (
             <>
               <PageHeader
                 eyebrow={`RESOURCE LIBRARY / ${params.kind.toUpperCase()}`}
@@ -307,6 +400,7 @@ export function ResourceDetailView() {
                       </div>
 
                       {params.kind === 'faculty' ? (
+                        <>
                         <div className="grid gap-4 sm:grid-cols-4">
                           <FormField id="edit-email" label="EMAIL" className="sm:col-span-2">
                             <input
@@ -337,6 +431,19 @@ export function ResourceDetailView() {
                             />
                           </FormField>
                         </div>
+                        <div className="pt-2">
+                          <p className="mb-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                            SUBJECTS THIS FACULTY CAN TEACH
+                          </p>
+                          <SubjectQualificationsPicker
+                            selectedIds={qualifiedSubjectIds}
+                            onChange={setQualifiedSubjectIds}
+                            selectedSubjectsCache={facultyQualifiedSubjects}
+                            department={department}
+                            departments={structureQuery.data?.departments ?? []}
+                          />
+                        </div>
+                      </>
                       ) : null}
 
                       {params.kind === 'subject' ? (
@@ -446,6 +553,89 @@ export function ResourceDetailView() {
                 </Card>
               ) : null}
 
+              {params.kind === 'faculty' ? (
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <span className="mono-label">
+                      QUALIFIED SUBJECTS ({facultyQualifiedSubjects.length})
+                    </span>
+                    <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+                      Manage subjects
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="p-5">
+                    {facultyQualifiedSubjects.length === 0 ? (
+                      <p className="text-xs text-amber-300">
+                        No qualified subjects assigned. Cannot be auto-assigned until subjects are
+                        added.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-border/60">
+                        {facultyQualifiedSubjects.map((sub) => (
+                          <div
+                            key={sub.id}
+                            className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                          >
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-xs text-muted-foreground">
+                                  {sub.code}
+                                </span>
+                                <Link
+                                  href={`/resources/subject/${sub.id}`}
+                                  className="font-medium text-foreground hover:underline"
+                                >
+                                  {sub.name}
+                                </Link>
+                                {sub.archived && (
+                                  <span className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] uppercase text-amber-300">
+                                    Archived
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-muted-foreground">
+                                {sub.department} · {sub.programScope} · {sub.semester} · {sub.type}{' '}
+                                · {sub.periodsPerWeek} periods/wk
+                              </p>
+                            </div>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => void handleQuickRemoveQualification(sub.id)}
+                            >
+                              Remove
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ) : null}
+
+              {params.kind === 'subject' ? (
+                <Card>
+                  <CardHeader>
+                    <span className="mono-label">
+                      ELIGIBLE FACULTY ({item.eligibleFacultyIds?.length ?? 0})
+                    </span>
+                  </CardHeader>
+                  <CardContent className="p-5 text-sm text-zinc-400">
+                    {(item.eligibleFacultyIds?.length ?? 0) === 0 ? (
+                      <p className="text-amber-300">
+                        No eligible faculty linked yet. Add this subject to a faculty member&apos;s
+                        qualifications.
+                      </p>
+                    ) : (
+                      <p className="text-zinc-200">
+                        {item.eligibleFacultyIds!.length} qualified faculty member(s) can teach this
+                        subject (derived from faculty qualifications).
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              ) : null}
+
               <div className="grid gap-6 md:grid-cols-2">
                 <Card>
                   <CardHeader>
@@ -491,7 +681,8 @@ export function ResourceDetailView() {
                 </Card>
               </div>
             </>
-          )}
+            );
+          }}
         </DataBoundary>
 
         <ConfirmDialog
@@ -510,6 +701,37 @@ export function ResourceDetailView() {
           confirmLabel="Restore"
           onCancel={() => setRestoreOpen(false)}
           onConfirm={() => void handleRestore()}
+        />
+        <ConfirmDialog
+          open={impactConfirm.open}
+          title="Remove qualification used in draft projects?"
+          description={
+            impactConfirm.impact
+              ? `${impactConfirm.impact.affectedDrafts.length} draft project(s) (${impactConfirm.impact.affectedDrafts
+                  .map((d) => `${d.projectName}: ${d.periodsPerWeek} periods`)
+                  .join(', ')}) will be marked for review. Published timetables (${impactConfirm.impact.publishedCount}) will not be modified.`
+              : ''
+          }
+          confirmLabel="Remove & mark drafts"
+          destructive
+          onCancel={() =>
+            setImpactConfirm({ open: false, impact: null, nextSubjectIds: [], fromEditForm: false })
+          }
+          onConfirm={() => {
+            const nextIds = impactConfirm.nextSubjectIds;
+            const fromEdit = impactConfirm.fromEditForm;
+            setImpactConfirm({ open: false, impact: null, nextSubjectIds: [], fromEditForm: false });
+            if (fromEdit) {
+              void commitFacultySave(nextIds);
+            } else if (currentItem) {
+              void updateFacultyQualifications(currentItem._id, nextIds, currentItem.v)
+                .then(() => detailQuery.refetch())
+                .then(() => {
+                  void queryClient.invalidateQueries({ queryKey: resourcesQueryKeys.all });
+                  notifySuccess('Qualification removed and affected drafts flagged');
+                });
+            }
+          }}
         />
       </main>
     </div>

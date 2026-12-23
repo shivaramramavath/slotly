@@ -13,6 +13,7 @@ import { AvailabilityRequestsService } from './application/availability-requests
 import { ImportExportService } from './application/import-export.service.js';
 import { ResourceExportService } from './application/resource-export.service.js';
 import { ResourceLifecycleService } from './application/resource-lifecycle.service.js';
+import { ResourceQualificationService } from './application/resource-qualification.service.js';
 import { ResourceService } from './application/resource.service.js';
 import { AVAILABILITY_REQ_TOKENS } from './domain/availability-requests.port.js';
 import { RESOURCES_TOKENS } from './domain/ports.js';
@@ -53,6 +54,7 @@ import { ResourceController } from './presentation/resource.controller.js';
       inject: [CACHE_PORT, OUTBOX_PORT],
     },
     ResourceLifecycleService,
+    ResourceQualificationService,
     ResourceExportService,
     ResourceService,
     ImportExportService,

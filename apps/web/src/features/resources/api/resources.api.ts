@@ -4,8 +4,12 @@ import type {
   CreateRoomInput,
   CreateSubjectInput,
   ExportResourcesInput,
+  FacultyCheckIdResponse,
+  QualificationRemovalImpact,
+  QualifiedSubjectSummary,
   ResourceKind,
   ResourceListQuery,
+  SubjectPickerQuery,
   UnavailableCell,
   UpdateAvailabilityInput,
   UpdateFacultyInput,
@@ -198,4 +202,108 @@ export function decideResourceChange(
     `/resources/changes/${projectId}/decide`,
     { method: 'POST', body: { decision } },
   );
+}
+
+export function checkFacultyId(
+  facultyId: string,
+  excludeId?: string,
+): Promise<FacultyCheckIdResponse> {
+  const qs = new URLSearchParams({ facultyId });
+  if (excludeId) qs.set('excludeId', excludeId);
+  return apiFetch<FacultyCheckIdResponse>(`/resources/faculty/check-id?${qs.toString()}`);
+}
+
+export function fetchNextFacultyId(): Promise<{ suggestedId: string }> {
+  return apiFetch<{ suggestedId: string }>('/resources/faculty/next-id');
+}
+
+export function fetchSubjectsForPicker(
+  query: Partial<SubjectPickerQuery>,
+): Promise<{ items: QualifiedSubjectSummary[]; total: number; page: number; limit: number }> {
+  const qs = new URLSearchParams();
+  if (query.search) qs.set('search', query.search);
+  if (query.department) qs.set('department', query.department);
+  if (query.programScope) qs.set('programScope', query.programScope);
+  if (query.semester) qs.set('semester', query.semester);
+  if (query.type) qs.set('type', query.type);
+  if (query.page) qs.set('page', String(query.page));
+  if (query.limit) qs.set('limit', String(query.limit));
+  return apiFetch<{ items: QualifiedSubjectSummary[]; total: number; page: number; limit: number }>(
+    `/resources/subjects/picker?${qs.toString()}`,
+  );
+}
+
+export interface FacultyDetailDto extends ResourceRowDto {
+  qualifiedSubjects: QualifiedSubjectSummary[];
+}
+
+export function fetchFacultyDetail(id: string): Promise<FacultyDetailDto> {
+  return apiFetch<FacultyDetailDto>(`/resources/faculty/${id}/detail`);
+}
+
+export function fetchQualificationImpact(
+  id: string,
+  removedSubjectIds: string[],
+): Promise<QualificationRemovalImpact> {
+  return apiFetch<QualificationRemovalImpact>(`/resources/faculty/${id}/qualification-impact`, {
+    method: 'POST',
+    body: { removedSubjectIds },
+  });
+}
+
+export function updateFacultyQualifications(
+  id: string,
+  qualifiedSubjectIds: string[],
+  expectedV?: number,
+): Promise<FacultyDetailDto> {
+  return apiFetch<FacultyDetailDto>(`/resources/faculty/${id}/qualifications`, {
+    method: 'PUT',
+    body: { qualifiedSubjectIds, expectedV },
+  });
+}
+
+export interface InstitutionStructureSummary {
+  departments: Array<{ id: string; name: string }>;
+  workingDays: string[];
+  periods: Array<{ id: string; label: string; isBreak: boolean; durationMinutes: number }>;
+  periodDurationMinutes: number;
+}
+
+export async function fetchInstitutionStructureSummary(): Promise<InstitutionStructureSummary> {
+  const data = await apiFetch<{
+    nodes?: Array<{ id: string; level?: string; name: string }>;
+    timetableDefaults?: {
+      workingDays?: string[];
+      periods?: Array<{ id: string; label?: string; name?: string; kind?: string; isBreak?: boolean; durationMinutes?: number }>;
+    };
+  }>('/structure');
+
+  const departments = (data.nodes ?? [])
+    .filter((n) => n.level === 'department')
+    .map((n) => ({ id: n.id, name: n.name }));
+
+  const workingDays = data.timetableDefaults?.workingDays ?? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const rawPeriods = data.timetableDefaults?.periods ?? [];
+  const periods =
+    rawPeriods.length > 0
+      ? rawPeriods.map((p, idx) => ({
+          id: p.id ?? `P${idx + 1}`,
+          label: p.label ?? p.name ?? `P${idx + 1}`,
+          isBreak: Boolean(p.isBreak || p.kind === 'break' || p.kind === 'lunch'),
+          durationMinutes: p.durationMinutes ?? 50,
+        }))
+      : Array.from({ length: 6 }, (_, i) => ({
+          id: `P${i + 1}`,
+          label: `P${i + 1}`,
+          isBreak: false,
+          durationMinutes: 50,
+        }));
+
+  const firstTeaching = periods.find((p) => !p.isBreak);
+  return {
+    departments,
+    workingDays,
+    periods,
+    periodDurationMinutes: firstTeaching?.durationMinutes ?? 50,
+  };
 }

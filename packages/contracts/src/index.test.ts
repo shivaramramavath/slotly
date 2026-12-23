@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CreateFacultySchema,
   ErrorResponseSchema,
+  formatPeriodsToHours,
   normalizePhoneNumber,
   RoleSchema,
   SocketEventSchema,
@@ -79,5 +81,19 @@ describe('@slotly/contracts', () => {
       website: 'https://aditya.edu',
     });
     expect(valid.shortCode).toBe('AIT');
+  });
+
+  it('deduplicates qualifiedSubjectIds and formats period-to-hours cleanly with UTF-8 ≈', () => {
+    const parsed = CreateFacultySchema.parse({
+      facultyId: 'FAC-001',
+      name: 'Dr. Rao',
+      email: 'rao@inst.edu',
+      department: 'CSE',
+      designation: 'Professor',
+      qualifiedSubjectIds: ['sub-1', 'sub-2', 'sub-1'],
+      workload: { minPeriods: 8, maxPeriods: 20, maxConsecutive: 3 },
+    });
+    expect(parsed.qualifiedSubjectIds).toEqual(['sub-1', 'sub-2']);
+    expect(formatPeriodsToHours(20, 50)).toBe('20 periods ≈ 17 hours at 50 min');
   });
 });

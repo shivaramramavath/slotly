@@ -9,17 +9,28 @@ import type {
 import { RESOURCES_TOKENS, type IResourceRepository } from '../domain/ports.js';
 
 export interface ExportFormatter {
-  format(items: AnyResource[]): string;
+  format(items: AnyResource[], subjectCodeById?: Map<string, string>): string;
 }
 
 class FacultyCsvFormatter implements ExportFormatter {
-  format(items: AnyResource[]): string {
-    const header = 'Faculty ID,Name,Email,Department,Designation,Max periods';
-    const lines = (items as FacultyResource[]).map((f) =>
-      [f.facultyId, f.name, f.email, f.department, f.designation, f.workload.maxPeriods]
+  format(items: AnyResource[], subjectCodeById?: Map<string, string>): string {
+    const header = 'Faculty ID,Name,Email,Department,Designation,Max periods,Qualified subjects';
+    const lines = (items as FacultyResource[]).map((f) => {
+      const codes = (f.qualifiedSubjectIds ?? [])
+        .map((id) => subjectCodeById?.get(id) ?? id)
+        .join(';');
+      return [
+        f.facultyId,
+        f.name,
+        f.email,
+        f.department,
+        f.designation,
+        f.workload.maxPeriods,
+        codes,
+      ]
         .map(sanitizeCsvCell)
-        .join(','),
-    );
+        .join(',');
+    });
     return [header, ...lines].join('\n');
   }
 }
@@ -65,6 +76,13 @@ export class ResourceExportService {
       department: input.department,
       includeArchived: input.status === 'archived',
     });
-    return FORMATTERS[input.kind].format(items);
+    let subjectCodeById: Map<string, string> | undefined;
+    if (input.kind === 'faculty') {
+      const subjects = await this.repo.findMany<SubjectResource>(institutionId, 'subject', {
+        includeArchived: true,
+      });
+      subjectCodeById = new Map(subjects.map((s) => [s._id, s.code]));
+    }
+    return FORMATTERS[input.kind].format(items, subjectCodeById);
   }
 }

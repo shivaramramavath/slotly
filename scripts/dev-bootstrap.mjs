@@ -8,7 +8,6 @@ const envPairs = [
   ['apps/api/.env.example', 'apps/api/.env'],
   ['apps/worker/.env.example', 'apps/worker/.env'],
   ['apps/web/.env.example', 'apps/web/.env.local'],
-  ['services/solver/.env.example', 'services/solver/.env'],
 ];
 
 for (const [src, dest] of envPairs) {
