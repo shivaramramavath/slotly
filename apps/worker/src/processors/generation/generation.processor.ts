@@ -1,4 +1,5 @@
 import type { WorkerConfig } from '@slotly/config';
+import { SolverThreadPool } from '@slotly/solver';
 import type { ConnectionOptions } from 'bullmq';
 import type { Redis } from 'ioredis';
 import type { MongoClient } from 'mongodb';
@@ -17,7 +18,14 @@ export function createGenerationProcessor(deps: {
   logger: Logger;
   metrics: WorkerMetricsRegistry;
 }) {
-  return createQueueWorker<GenerationJobPayload>({
+  const pool = new SolverThreadPool({
+    poolSize: deps.cfg.solver.poolSize,
+    maxQueueSize: deps.cfg.solver.maxQueueSize,
+    maxPerInstitution: deps.cfg.solver.maxPerInstitution,
+    workerMaxMemoryMb: deps.cfg.solver.workerMaxMemoryMb,
+  });
+
+  const created = createQueueWorker<GenerationJobPayload>({
     def: deps.def,
     connection: deps.connection,
     logger: deps.logger,
@@ -26,10 +34,18 @@ export function createGenerationProcessor(deps: {
       await handleGenerationJob({
         db: deps.mongoClient.db(),
         pubRedis: deps.pubRedis,
-        solverUrl: deps.cfg.solver.url,
+        solverPool: pool,
         redisUrl: deps.cfg.redis.url,
         payload: job.data,
       });
     },
   });
+
+  const origClose = created.worker.close.bind(created.worker);
+  created.worker.close = async (force?: boolean) => {
+    await origClose(force);
+    await pool.shutdown();
+  };
+
+  return created;
 }

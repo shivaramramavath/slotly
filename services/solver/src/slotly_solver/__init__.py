@@ -1,1 +1,0 @@
-"""Slotly Solver package."""

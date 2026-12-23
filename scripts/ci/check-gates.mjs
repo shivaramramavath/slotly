@@ -49,13 +49,16 @@ for (const base of ['apps/api/src', 'apps/worker/src', 'apps/web/src', 'packages
   }
 }
 
-// 1b. No os.environ in services/solver outside settings.py
-for (const file of walkFiles(path.join(ROOT, 'services/solver'), ['.py'])) {
-  const r = rel(file);
-  if (r.endsWith('settings.py') || r.includes('test')) continue;
-  const content = fs.readFileSync(file, 'utf8');
-  if (/\bos\.environ\b/.test(content)) {
-    failures.push(`[raw-env-py] ${r} references os.environ`);
+// 1b. Standalone Python solver and SOLVER_URL must remain deleted
+if (fs.existsSync(path.join(ROOT, 'services/solver'))) {
+  failures.push('[solver-removed] services/solver directory must not exist');
+}
+for (const base of ['apps/api/src', 'apps/worker/src', 'packages/config/src']) {
+  for (const file of walkFiles(path.join(ROOT, base), ['.ts'])) {
+    const content = fs.readFileSync(file, 'utf8');
+    if (/\bSOLVER_URL\b/.test(content)) {
+      failures.push(`[solver-removed] ${rel(file)} references SOLVER_URL`);
+    }
   }
 }
 

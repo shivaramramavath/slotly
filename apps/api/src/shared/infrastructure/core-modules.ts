@@ -14,7 +14,7 @@ import { BrevoEmailAdapter } from './adapters/email-brevo.adapter.js';
 import { NodemailerEmailAdapter } from './adapters/email-nodemailer.adapter.js';
 import { BullMqJobQueue } from './adapters/job-queue-bullmq.adapter.js';
 import { MinioObjectStorageAdapter } from './adapters/object-storage-minio.adapter.js';
-import { HttpSolverAdapter } from './adapters/solver-http.adapter.js';
+import { InProcessSolverAdapter } from './adapters/solver-in-process.adapter.js';
 
 @Module({})
 export class CacheModule {
@@ -81,8 +81,17 @@ export class SolverModule {
           ? { provide: CORE_TOKENS.SOLVER, useValue: override }
           : {
               provide: CORE_TOKENS.SOLVER,
-              useFactory: (config: AppConfigService) => new HttpSolverAdapter(config.solver.url),
-              inject: [AppConfigService],
+              useFactory: (config: AppConfigService, redis: Redis): ISolver =>
+                new InProcessSolverAdapter(
+                  {
+                    poolSize: config.solver.poolSize,
+                    maxQueueSize: config.solver.maxQueueSize,
+                    maxPerInstitution: config.solver.maxPerInstitution,
+                    workerMaxMemoryMb: config.solver.workerMaxMemoryMb,
+                  },
+                  redis,
+                ),
+              inject: [AppConfigService, REDIS_CLIENT],
             },
       ],
       exports: [CORE_TOKENS.SOLVER],

@@ -1,5 +1,6 @@
-import { GENERATION_STAGE_NAMES, SolverSolveResponseSchema } from '@slotly/contracts';
+import { GENERATION_STAGE_NAMES, SolverSolveResponseSchema, type OptimizationPriorities } from '@slotly/contracts';
 import type { BlueprintDocumentState } from '@slotly/ops';
+import type { SolverSolveRequest, SolverThreadPool } from '@slotly/solver';
 import { evaluateBlueprint, evaluateCandidate, type ValidationSnapshot } from '@slotly/validation';
 import type { Redis } from 'ioredis';
 import type { Db } from 'mongodb';
@@ -15,10 +16,9 @@ export interface GenerationJobPayload {
 export async function handleGenerationJob(deps: {
   db: Db;
   pubRedis: Pick<Redis, 'publish' | 'get'>;
-  solverUrl: string;
+  solverPool: Pick<SolverThreadPool, 'solve' | 'cancel'>;
   redisUrl: string;
   payload: GenerationJobPayload;
-  fetchFn?: typeof fetch;
 }): Promise<{ status: 'Completed' | 'Failed' | 'Cancelled' | 'Skipped' }> {
   const { institutionId, projectId, runId } = deps.payload ?? {};
   if (!institutionId || !projectId || !runId) {
@@ -104,29 +104,57 @@ export async function handleGenerationJob(deps: {
   const periodsPerDay =
     (snapshot.timetableDefaults as { periodsPerDay?: number })?.periodsPerDay ?? 6;
 
-  const doFetch = deps.fetchFn ?? fetch;
-  const res = await doFetch(`${deps.solverUrl.replace(/\/$/, '')}/solve`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      runId,
-      snapshotHash: run.snapshotHash,
-      workingDays,
-      periodsPerDay,
-      alternatives: run.alternativesRequested ?? 3,
-      timeLimitSeconds: Number(run.timeLimitMinutes ?? 2) * 60,
-      seed: run.seed ?? 42,
-      redisUrl: deps.redisUrl,
-      faculty: snapRes.faculty,
-      subjects: snapRes.subjects,
-      rooms: snapRes.rooms,
-      sections: bpState.sections,
-      blueprintSubjects: bpState.subjects,
-    }),
-  });
-  if (!res.ok) throw new Error(`Solver HTTP ${res.status}`);
+  const defaultPriorities: OptimizationPriorities = {
+    studentGaps: 'Medium',
+    workloadBalance: 'Medium',
+    labScheduling: 'Medium',
+    roomUtilization: 'Medium',
+    evenDistribution: 'Medium',
+  };
 
-  const solverRes = SolverSolveResponseSchema.parse(await res.json());
+  const solverRequest: SolverSolveRequest = {
+    runId,
+    institutionId,
+    snapshotHash: String(run.snapshotHash),
+    workingDays,
+    periodsPerDay,
+    alternatives: Number(run.alternativesRequested ?? 3),
+    timeLimitSeconds: Number(run.timeLimitMinutes ?? 2) * 60,
+    seed: Number(run.seed ?? 42),
+    snapshot: snapRes,
+    state: bpState,
+    constraints: {
+      workloadHardLimitEnabled: true,
+      facultyMaxPeriodsPerDay: 6,
+      facultyMaxConsecutive: 4,
+      sectionMaxPeriodsPerDay: periodsPerDay,
+      sectionMaxConsecutive: 4,
+      labRequiredConsecutive: 2,
+    },
+    priorities: (run.priorities as OptimizationPriorities | undefined) ?? defaultPriorities,
+  };
+
+  const cancelPoll = setInterval(() => {
+    void deps.pubRedis
+      .get(`slotly:gen_cancel:${runId}`)
+      .then((val) => {
+        if (val) deps.solverPool.cancel(runId);
+      })
+      .catch(() => {});
+  }, 500);
+
+  let rawSolverRes;
+  try {
+    rawSolverRes = await deps.solverPool.solve(solverRequest, (ev) => {
+      void deps.pubRedis
+        .publish(`slotly:gen_progress:${runId}`, JSON.stringify(ev))
+        .catch(() => {});
+    });
+  } finally {
+    clearInterval(cancelPoll);
+  }
+
+  const solverRes = SolverSolveResponseSchema.parse(rawSolverRes);
   if (solverRes.snapshotHash !== run.snapshotHash) {
     throw new PermanentJobError('SNAPSHOT_HASH_MISMATCH', 'Solver snapshotHash mismatch');
   }

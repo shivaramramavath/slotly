@@ -4,6 +4,9 @@ import type { Redis } from 'ioredis';
 import type { MongoClient } from 'mongodb';
 import { AppConfigService } from '../../config/config.service.js';
 import { Public } from '../../modules/auth/presentation/decorators.js';
+import type { ISolver } from '../domain/ports/solver.port.js';
+import { CORE_TOKENS } from '../domain/ports/tokens.js';
+import type { InProcessSolverAdapter } from '../infrastructure/adapters/solver-in-process.adapter.js';
 
 export const MONGO_CLIENT = Symbol('MONGO_CLIENT');
 export const REDIS_CLIENT = Symbol('REDIS_CLIENT');
@@ -15,6 +18,7 @@ export class HealthController {
     @Optional() @Inject(MONGO_CLIENT) private readonly mongo?: MongoClient,
     @Optional() @Inject(REDIS_CLIENT) private readonly redis?: Redis,
     @Optional() @Inject(AppConfigService) private readonly config?: AppConfigService,
+    @Optional() @Inject(CORE_TOKENS.SOLVER) private readonly solver?: ISolver,
   ) {}
 
   @Get('health')
@@ -86,20 +90,51 @@ export class HealthController {
       });
     }
 
-    return { status: 'ready', checks };
+    const solverStats =
+      this.solver && 'getStats' in this.solver
+        ? (this.solver as InProcessSolverAdapter).getStats()
+        : undefined;
+    if (solverStats) {
+      checks.solver = 'in-process';
+    }
+
+    return { status: 'ready', checks, ...(solverStats ? { solver: solverStats } : {}) };
   }
 
   @Get('metrics')
   metrics() {
     const mem = process.memoryUsage();
-    return [
+    const lines = [
       '# HELP slotly_process_uptime_seconds Process uptime in seconds',
       '# TYPE slotly_process_uptime_seconds gauge',
       `slotly_process_uptime_seconds ${Math.round(process.uptime())}`,
       '# HELP slotly_process_heap_used_bytes Resident heap bytes',
       '# TYPE slotly_process_heap_used_bytes gauge',
       `slotly_process_heap_used_bytes ${mem.heapUsed}`,
-    ].join('\n');
+    ];
+
+    if (this.solver && 'getStats' in this.solver) {
+      const s = (this.solver as InProcessSolverAdapter).getStats();
+      lines.push(
+        '# HELP slotly_solver_pool_workers_active Active worker threads in solver pool',
+        '# TYPE slotly_solver_pool_workers_active gauge',
+        `slotly_solver_pool_workers_active ${s.activeWorkers}`,
+        '# HELP slotly_solver_pool_workers_busy Busy worker threads in solver pool',
+        '# TYPE slotly_solver_pool_workers_busy gauge',
+        `slotly_solver_pool_workers_busy ${s.busyWorkers}`,
+        '# HELP slotly_solver_pool_queued_jobs Queued solve jobs',
+        '# TYPE slotly_solver_pool_queued_jobs gauge',
+        `slotly_solver_pool_queued_jobs ${s.queuedJobs}`,
+        '# HELP slotly_solver_pool_completed_jobs Completed solve jobs',
+        '# TYPE slotly_solver_pool_completed_jobs counter',
+        `slotly_solver_pool_completed_jobs ${s.completedJobs}`,
+        '# HELP slotly_solver_event_loop_lag_p95_ms Event loop lag p95 in milliseconds',
+        '# TYPE slotly_solver_event_loop_lag_p95_ms gauge',
+        `slotly_solver_event_loop_lag_p95_ms ${s.eventLoopLagMs.p95}`,
+      );
+    }
+
+    return lines.join('\n');
   }
 
   @Get('dev/emails')
