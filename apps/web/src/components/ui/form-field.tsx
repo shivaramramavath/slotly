@@ -26,14 +26,17 @@ export function FormField({
 }: FormFieldProps) {
   return (
     <div className={cn('space-y-1.5', className)}>
-      <label htmlFor={id} className="mono-label block text-zinc-300">
+      <label htmlFor={id} className="block font-mono text-xs uppercase tracking-wider text-zinc-300">
         {label}
         {required ? (
-          <span className="ml-1 text-slotly-yellow" aria-hidden="true">
-            *
-          </span>
+          <>
+            <span className="ml-1 text-slotly-yellow" aria-hidden="true">
+              *
+            </span>
+            <span className="sr-only"> (required)</span>
+          </>
         ) : null}
-        {optional ? <span className="ml-1.5 text-zinc-400">· OPTIONAL</span> : null}
+        {optional ? <span className="ml-1.5 text-[11px] text-zinc-400">· OPTIONAL</span> : null}
       </label>
       {children}
       {error ? (

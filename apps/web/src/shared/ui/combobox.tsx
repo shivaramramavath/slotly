@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, ChevronsUpDown, Search, X } from 'lucide-react';
+import { Check, ChevronsUpDown, Plus, Search, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 export interface ComboboxOption {
@@ -24,6 +24,8 @@ export interface ComboboxProps {
   disabled?: boolean;
   allowClear?: boolean;
   clearLabel?: string;
+  addNewLabel?: string;
+  onAddNew?: (query: string) => void;
   className?: string;
   'aria-label'?: string;
 }
@@ -38,6 +40,8 @@ export function Combobox({
   disabled = false,
   allowClear = false,
   clearLabel = 'Clear selection',
+  addNewLabel,
+  onAddNew,
   className,
   'aria-label': ariaLabel,
 }: ComboboxProps) {
@@ -256,6 +260,25 @@ export function Combobox({
                 </div>
               ))
             )}
+            {onAddNew ? (
+              <div className="mt-1 border-t border-white/10 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onAddNew(query.trim());
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium text-zinc-200 hover:bg-white/10"
+                >
+                  <Plus className="h-3.5 w-3.5 text-zinc-400" />
+                  <span>
+                    {query.trim()
+                      ? `${addNewLabel ?? 'Add'} "${query.trim()}"`
+                      : addNewLabel ?? 'Add new'}
+                  </span>
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import {
   CreateSubjectSchema,
   type CreateSubjectInput,
@@ -13,6 +13,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { FormField, inputClassName } from '@/components/ui/form-field';
 import { ApiClientError } from '@/lib/api-client';
+import { Combobox } from '@/shared/ui/combobox';
+import { NumberStepper } from '@/shared/ui/form-section';
 import { notifyError, notifySuccess } from '@/shared/ui/sonner-toast';
 import { createSubject } from '../api/resources.api';
 
@@ -24,6 +26,24 @@ interface CreateSubjectDialogProps {
   onCreated: (subject: QualifiedSubjectSummary) => void;
 }
 
+const SUBJECT_TYPE_OPTIONS: Array<{ value: SubjectType; label: string }> = [
+  { value: 'theory', label: 'Theory' },
+  { value: 'laboratory', label: 'Laboratory' },
+  { value: 'tutorial', label: 'Tutorial' },
+  { value: 'seminar', label: 'Seminar' },
+  { value: 'practical', label: 'Practical' },
+  { value: 'other', label: 'Other' },
+];
+
+const ROOM_TYPE_OPTIONS: Array<{ value: RoomType; label: string }> = [
+  { value: 'classroom', label: 'Classroom' },
+  { value: 'laboratory', label: 'Laboratory' },
+  { value: 'computer_lab', label: 'Computer Lab' },
+  { value: 'science_lab', label: 'Science Lab' },
+  { value: 'seminar_hall', label: 'Seminar Hall' },
+  { value: 'other', label: 'Other' },
+];
+
 export function CreateSubjectDialog({
   open,
   onClose,
@@ -33,6 +53,7 @@ export function CreateSubjectDialog({
 }: CreateSubjectDialogProps) {
   const {
     register,
+    control,
     handleSubmit,
     reset,
     watch,
@@ -46,13 +67,13 @@ export function CreateSubjectDialog({
       programScope: 'All',
       yearOfStudy: 'All',
       semester: 'All',
-      type: 'theory',
+      type: 'theory' as SubjectType,
       periodsPerWeek: 4,
       consecutivePeriods: 1,
       sessionsPerWeek: 4,
-      requiredRoomType: 'classroom',
-      requiredEquipment: [],
-      eligibleFacultyIds: [],
+      requiredRoomType: 'classroom' as RoomType,
+      requiredEquipment: [] as string[],
+      eligibleFacultyIds: [] as string[],
     },
   });
 
@@ -78,9 +99,10 @@ export function CreateSubjectDialog({
 
   if (!open) return null;
 
-  const periodsPerWeek = watch('periodsPerWeek');
-  const consecutivePeriods = watch('consecutivePeriods');
-  const sessionsPerWeek = watch('sessionsPerWeek');
+  const periodsPerWeek = watch('periodsPerWeek') ?? 4;
+  const consecutivePeriods = watch('consecutivePeriods') ?? 1;
+  const sessionsPerWeek = watch('sessionsPerWeek') ?? 4;
+  const departmentOptions = departments.map((d) => ({ value: d.name, label: d.name }));
 
   async function onSubmit(values: CreateSubjectInput) {
     try {
@@ -113,15 +135,15 @@ export function CreateSubjectDialog({
       role="dialog"
       aria-modal="true"
       aria-label="Create subject"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-lg rounded-lg border border-border bg-card p-6 shadow-xl">
-        <div className="mb-4 flex items-center justify-between">
+      <div className="w-full max-w-lg rounded-xl border border-white/15 bg-zinc-950 p-6 shadow-2xl">
+        <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
               SUBJECT LIBRARY SHORTCUT
             </p>
-            <h3 className="text-lg font-semibold text-foreground">Create new subject</h3>
+            <h3 className="text-lg font-semibold text-zinc-100">Create new subject</h3>
           </div>
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>
             Close
@@ -130,7 +152,7 @@ export function CreateSubjectDialog({
 
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField id="cs-name" label="SUBJECT NAME *" error={errors.name?.message}>
+            <FormField id="cs-name" label="SUBJECT NAME" required error={errors.name?.message}>
               <input
                 id="cs-name"
                 {...register('name')}
@@ -138,7 +160,7 @@ export function CreateSubjectDialog({
                 className={inputClassName}
               />
             </FormField>
-            <FormField id="cs-code" label="CODE *" error={errors.code?.message}>
+            <FormField id="cs-code" label="CODE" required error={errors.code?.message}>
               <input
                 id="cs-code"
                 {...register('code')}
@@ -149,24 +171,30 @@ export function CreateSubjectDialog({
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <FormField id="cs-dept" label="DEPARTMENT *" error={errors.department?.message}>
-              {departments.length > 0 ? (
-                <select id="cs-dept" {...register('department')} className={inputClassName}>
-                  <option value="">Select department</option>
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.name}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  id="cs-dept"
-                  {...register('department')}
-                  placeholder="Department"
-                  className={inputClassName}
-                />
-              )}
+            <FormField id="cs-dept" label="DEPARTMENT" required error={errors.department?.message}>
+              <Controller
+                name="department"
+                control={control}
+                render={({ field }) =>
+                  departmentOptions.length > 0 ? (
+                    <Combobox
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={departmentOptions}
+                      placeholder="Select department"
+                      aria-label="Subject department"
+                    />
+                  ) : (
+                    <input
+                      id="cs-dept"
+                      value={field.value ?? ''}
+                      onChange={field.onChange}
+                      placeholder="Department"
+                      className={inputClassName}
+                    />
+                  )
+                }
+              />
             </FormField>
             <FormField id="cs-scope" label="PROGRAM" error={errors.programScope?.message}>
               <input
@@ -187,48 +215,62 @@ export function CreateSubjectDialog({
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField id="cs-type" label="TYPE *" error={errors.type?.message}>
-              <select id="cs-type" {...register('type')} className={inputClassName}>
-                <option value="theory">Theory</option>
-                <option value="laboratory">Laboratory</option>
-                <option value="tutorial">Tutorial</option>
-                <option value="seminar">Seminar</option>
-                <option value="practical">Practical</option>
-                <option value="other">Other</option>
-              </select>
+            <FormField id="cs-type" label="TYPE" required error={errors.type?.message}>
+              <Controller
+                name="type"
+                control={control}
+                render={({ field }) => (
+                  <Combobox
+                    value={field.value}
+                    onChange={(v) => field.onChange(v as SubjectType)}
+                    options={SUBJECT_TYPE_OPTIONS}
+                    placeholder="Select type"
+                    aria-label="Subject type"
+                  />
+                )}
+              />
             </FormField>
             <FormField
               id="cs-room-type"
               label="REQUIRED ROOM TYPE"
               error={errors.requiredRoomType?.message}
             >
-              <select
-                id="cs-room-type"
-                {...register('requiredRoomType')}
-                className={inputClassName}
-              >
-                {(['classroom', 'laboratory', 'computer_lab', 'science_lab', 'seminar_hall', 'other'] as RoomType[]).map(
-                  (rt) => (
-                    <option key={rt} value={rt}>
-                      {rt.replace(/_/g, ' ')}
-                    </option>
-                  ),
+              <Controller
+                name="requiredRoomType"
+                control={control}
+                render={({ field }) => (
+                  <Combobox
+                    value={field.value}
+                    onChange={(v) => field.onChange(v as RoomType)}
+                    options={ROOM_TYPE_OPTIONS}
+                    placeholder="Select room type"
+                    aria-label="Required room type"
+                  />
                 )}
-              </select>
+              />
             </FormField>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <FormField
               id="cs-ppw"
-              label="PERIODS / WK *"
+              label="PERIODS / WK"
+              required
               error={errors.periodsPerWeek?.message}
             >
-              <input
-                id="cs-ppw"
-                type="number"
-                {...register('periodsPerWeek', { valueAsNumber: true })}
-                className={inputClassName}
+              <Controller
+                name="periodsPerWeek"
+                control={control}
+                render={({ field }) => (
+                  <NumberStepper
+                    id="cs-ppw"
+                    value={field.value}
+                    onChange={(v) => field.onChange(v ?? 1)}
+                    min={1}
+                    max={30}
+                    aria-label="Periods per week"
+                  />
+                )}
               />
             </FormField>
             <FormField
@@ -236,36 +278,53 @@ export function CreateSubjectDialog({
               label="CONSECUTIVE"
               error={errors.consecutivePeriods?.message}
             >
-              <input
-                id="cs-consec"
-                type="number"
-                {...register('consecutivePeriods', { valueAsNumber: true })}
-                className={inputClassName}
+              <Controller
+                name="consecutivePeriods"
+                control={control}
+                render={({ field }) => (
+                  <NumberStepper
+                    id="cs-consec"
+                    value={field.value}
+                    onChange={(v) => field.onChange(v ?? 1)}
+                    min={1}
+                    max={8}
+                    aria-label="Consecutive periods"
+                  />
+                )}
               />
             </FormField>
             <FormField
               id="cs-sess"
-              label="SESSIONS / WK *"
+              label="SESSIONS / WK"
+              required
               error={errors.sessionsPerWeek?.message}
             >
-              <input
-                id="cs-sess"
-                type="number"
-                {...register('sessionsPerWeek', { valueAsNumber: true })}
-                className={inputClassName}
+              <Controller
+                name="sessionsPerWeek"
+                control={control}
+                render={({ field }) => (
+                  <NumberStepper
+                    id="cs-sess"
+                    value={field.value}
+                    onChange={(v) => field.onChange(v ?? 1)}
+                    min={1}
+                    max={30}
+                    aria-label="Sessions per week"
+                  />
+                )}
               />
             </FormField>
           </div>
 
           {Number(sessionsPerWeek) * Number(consecutivePeriods) !== Number(periodsPerWeek) && (
-            <p className="text-xs text-amber-400">
+            <p className="text-xs text-amber-300">
               Sessions per week ({sessionsPerWeek}) × consecutive ({consecutivePeriods}) must equal{' '}
               {periodsPerWeek}.
             </p>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" onClick={onClose}>
+          <div className="flex justify-end gap-2 border-t border-white/10 pt-3">
+            <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" disabled={isSubmitting}>
