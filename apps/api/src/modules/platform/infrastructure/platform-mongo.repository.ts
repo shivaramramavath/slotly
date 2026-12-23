@@ -5,7 +5,7 @@ import {
 } from './platform-compliance.helper.js';
 import type { ReviewTemplateInput } from '@slotly/contracts';
 import type { MongoClient } from 'mongodb';
-import { MONGO_CLIENT } from '../../../shared/presentation/health.controller.js';
+import { MONGO_CLIENT } from '../../../infrastructure/database/database.module.js';
 import type {
   IPlatformStore,
   SupportAccessGrantEntity,

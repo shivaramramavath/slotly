@@ -2,12 +2,16 @@ import { MiddlewareConsumer, Module, type NestModule, type Type } from '@nestjs/
 import type { AppConfig } from '@slotly/config';
 import { FEATURE_MODULES } from '../../src/app.module.js';
 import { AppConfigModule } from '../../src/config/config.module.js';
-import { CoreModule, type CoreAdapterOverrides } from '../../src/core.module.js';
+import { HealthModule } from '../../src/health/health.module.js';
+import {
+  InfrastructureModule,
+  type InfrastructureOverrides,
+} from '../../src/infrastructure/infrastructure.module.js';
 import { AiModule } from '../../src/modules/ai/ai.module.js';
 import type { ILlmProvider } from '../../src/modules/ai/domain/llm-provider.port.js';
-import { RequestIdMiddleware } from '../../src/shared/presentation/request-id.middleware.js';
+import { RequestIdMiddleware } from '../../src/shared/common/middleware/request-id.middleware.js';
 
-export interface TestAppOverrides extends CoreAdapterOverrides {
+export interface TestAppOverrides extends InfrastructureOverrides {
   config?: AppConfig;
   llmProvider?: ILlmProvider;
 }
@@ -16,7 +20,8 @@ export function createTestAppModule(overrides: TestAppOverrides = {}): Type<Nest
   @Module({
     imports: [
       AppConfigModule.forRoot(overrides.config),
-      CoreModule.forRoot(overrides),
+      InfrastructureModule.forRoot(overrides),
+      HealthModule,
       AiModule.forRoot(overrides.llmProvider),
       ...FEATURE_MODULES,
     ],

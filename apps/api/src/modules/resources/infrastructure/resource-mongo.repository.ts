@@ -1,10 +1,10 @@
 ﻿import type { ResourceKind } from '@slotly/contracts';
 import type { Collection, Db, Filter, OptionalUnlessRequiredId } from 'mongodb';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import type { IIdGenerator } from '../../../shared/domain/ports/id-generator.port.js';
-import { SystemClock } from '../../../shared/infrastructure/adapters/clock.adapter.js';
-import { UlidGenerator } from '../../../shared/infrastructure/adapters/id-generator.adapter.js';
-import { TenantRequiredError } from '../../../shared/infrastructure/persistence/base.repository.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
+import { SystemClock } from '../../../shared/common/utils/clock.adapter.js';
+import { UlidGenerator } from '../../../shared/common/utils/id-generator.adapter.js';
+import { TenantRequiredError } from '../../../infrastructure/database/mongodb/base.repository.js';
 import type {
   AnyResource,
   FacultyResource,

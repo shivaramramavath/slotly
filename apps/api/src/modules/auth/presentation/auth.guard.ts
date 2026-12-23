@@ -9,8 +9,8 @@ import {
 import { Reflector } from '@nestjs/core';
 import { AppConfigService } from '../../../config/config.service.js';
 import type { Request } from 'express';
-import type { ICache } from '../../../shared/domain/ports/cache.port.js';
-import { CACHE_PORT } from '../../../shared/presentation/idempotency.interceptor.js';
+import type { ICache } from '../../../shared/application/interfaces/cache.port.js';
+import { CACHE_PORT } from '../../../shared/common/interceptors/idempotency.interceptor.js';
 import { AbilityFactory, type AppAbility } from '../domain/ability.factory.js';
 import type { AuthPrincipal } from '../domain/entities.js';
 import { verifyAccessToken } from '../domain/tokens.js';

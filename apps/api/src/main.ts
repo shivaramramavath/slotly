@@ -1,16 +1,17 @@
 import 'reflect-metadata';
 import 'dotenv/config';
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module.js';
-import { applyGlobalSetup } from './bootstrap/global-setup.js';
-import { initTelemetry } from './bootstrap/otel.js';
+import { createApp } from './bootstrap/app.factory.js';
+import { configureApp } from './bootstrap/configure-app.js';
+import { registerShutdownHooks } from './bootstrap/shutdown.js';
 import { AppConfigService } from './config/config.service.js';
+import { initTelemetry } from './infrastructure/observability/tracing/otel.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await createApp();
   const cfg = app.get(AppConfigService);
   initTelemetry(cfg.observability.otelEnabled);
-  applyGlobalSetup(app, cfg);
+  configureApp(app, cfg);
+  registerShutdownHooks(app);
   await app.listen(cfg.app.port);
 }
 

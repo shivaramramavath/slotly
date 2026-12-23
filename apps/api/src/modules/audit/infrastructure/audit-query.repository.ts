@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { AuditLogQuery } from '@slotly/contracts';
-import type { AuditEntry, IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+import type { AuditEntry, IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import type { IAuditQueryRepository } from '../domain/audit.port.js';
 
 @Injectable()

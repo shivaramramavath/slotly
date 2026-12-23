@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { TimetableGridCell } from '@slotly/ops';
 import type { MongoClient } from 'mongodb';
-import { MONGO_CLIENT } from '../../../shared/presentation/health.controller.js';
+import { MONGO_CLIENT } from '../../../infrastructure/database/database.module.js';
 import type { AnalyticsSnapshotData, IAnalyticsReadStore } from '../domain/ports.js';
 
 @Injectable()

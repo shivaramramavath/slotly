@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { BrevoWebhookEventSchema, type BrevoWebhookEvent } from '@slotly/contracts';
 import { AppConfigService } from '../../../config/config.service.js';
-import { ZodValidationPipe } from '../../../shared/presentation/zod-validation.pipe.js';
+import { ZodValidationPipe } from '../../../shared/common/pipes/zod-validation.pipe.js';
 import { Public } from '../../auth/presentation/decorators.js';
 import { INVITATION_REPO } from '../../auth/presentation/auth.guard.js';
 import { InvitationRepository } from '../../tenancy/infrastructure/repositories.js';

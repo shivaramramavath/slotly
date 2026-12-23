@@ -1,7 +1,7 @@
 import { GENERATION_STAGE_NAMES, type SolverCandidateOutput } from '@slotly/contracts';
 import type { BlueprintDocumentState } from '@slotly/ops';
 import { evaluateCandidate, type CandidateConstraintOptions } from '@slotly/validation';
-import type { IObjectStorage } from '../../../shared/domain/ports/object-storage.port.js';
+import type { IObjectStorage } from '../../../shared/application/interfaces/object-storage.port.js';
 import type { ProjectSnapshotEntity } from '../../projects/domain/entities.js';
 import type { GenerationAlternative, GenerationStageState } from '../domain/entities.js';
 

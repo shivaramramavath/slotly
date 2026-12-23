@@ -1,6 +1,6 @@
 import type { AuthConfig } from '@slotly/config';
 import type { Response } from 'express';
-import type { RequestWithId } from '../../../shared/presentation/request-id.middleware.js';
+import type { RequestWithId } from '../../../shared/common/middleware/request-id.middleware.js';
 import type { AuthTokenBundle } from '../application/auth.service.js';
 
 export function setAuthCookies(

@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ICache } from '../../../shared/domain/ports/cache.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+import type { ICache } from '../../../shared/application/interfaces/cache.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import {
   DomainForbiddenError,
   DomainNotFoundError,
-} from '../../../common/errors/domain.error.js';
+} from '../../../shared/domain/exceptions/domain.error.js';
 import { AUTH_TOKENS, type IMembershipRepository } from '../../auth/domain/ports.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
 import { ProjectsService } from '../../projects/application/projects.service.js';

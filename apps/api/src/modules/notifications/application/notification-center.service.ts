@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { NotificationFilter, NotificationType } from '@slotly/contracts';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import {
   NOTIFICATIONS_TOKENS,
   type IInAppNotificationsRepository,

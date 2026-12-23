@@ -1,4 +1,4 @@
-import { DomainValidationError } from '../../../common/errors/domain.error.js';
+import { DomainValidationError } from '../../../shared/domain/exceptions/domain.error.js';
 
 const COMMON_PASSWORDS = new Set([
   'password123',

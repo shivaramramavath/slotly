@@ -1,8 +1,8 @@
-import type { IClock } from '../../src/shared/domain/ports/clock.port.js';
-import type { IIdGenerator } from '../../src/shared/domain/ports/id-generator.port.js';
-import type { IOutbox, OutboxMessage } from '../../src/shared/domain/ports/outbox.port.js';
-import { SystemClock } from '../../src/shared/infrastructure/adapters/clock.adapter.js';
-import { UlidGenerator } from '../../src/shared/infrastructure/adapters/id-generator.adapter.js';
+import type { IClock } from '../../src/shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../src/shared/application/interfaces/id-generator.port.js';
+import type { IOutbox, OutboxMessage } from '../../src/shared/application/interfaces/outbox.port.js';
+import { SystemClock } from '../../src/shared/common/utils/clock.adapter.js';
+import { UlidGenerator } from '../../src/shared/common/utils/id-generator.adapter.js';
 
 export class InMemoryOutbox implements IOutbox {
   private readonly store = new Map<string, OutboxMessage>();

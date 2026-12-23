@@ -12,7 +12,7 @@ import { ProjectsService } from '../projects/application/projects.service.js';
 import { AvailabilityRequestsService } from '../resources/application/availability-requests.service.js';
 import { ResourceService } from '../resources/application/resource.service.js';
 import { PlatformService } from './application/platform.service.js';
-import { MONGO_CLIENT } from '../../shared/presentation/health.controller.js';
+import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
 
 const MONGO_URI =
   process.env.MONGO_URI ?? 'mongodb://127.0.0.1:27017/slotly_test_p8?replicaSet=rs0';

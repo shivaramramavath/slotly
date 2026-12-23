@@ -1,9 +1,9 @@
 import type { Collection, Db } from 'mongodb';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import type { IIdGenerator } from '../../../shared/domain/ports/id-generator.port.js';
-import { SystemClock } from '../../../shared/infrastructure/adapters/clock.adapter.js';
-import { UlidGenerator } from '../../../shared/infrastructure/adapters/id-generator.adapter.js';
-import { PlatformRepository } from '../../../shared/infrastructure/persistence/base.repository.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
+import { SystemClock } from '../../../shared/common/utils/clock.adapter.js';
+import { UlidGenerator } from '../../../shared/common/utils/id-generator.adapter.js';
+import { PlatformRepository } from '../../../infrastructure/database/mongodb/base.repository.js';
 import type { SessionEntity, UserEntity } from '../domain/entities.js';
 
 export class UserRepository extends PlatformRepository<UserEntity> {

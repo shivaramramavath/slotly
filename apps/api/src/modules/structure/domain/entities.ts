@@ -4,7 +4,7 @@ import type {
   StructureNode,
   TimetableDefaults,
 } from '@slotly/contracts';
-import type { BaseEntity } from '../../../shared/domain/ports/repository.port.js';
+import type { BaseEntity } from '../../../shared/application/interfaces/repository.port.js';
 
 export interface InstitutionStructureEntity extends BaseEntity {
   defaultsVersion: number;

@@ -1,4 +1,4 @@
-import type { IClock } from '../../src/shared/domain/ports/clock.port.js';
+import type { IClock } from '../../src/shared/application/interfaces/clock.port.js';
 
 export class FakeClock implements IClock {
   private currentMs: number;

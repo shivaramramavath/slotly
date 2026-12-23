@@ -22,9 +22,9 @@ import {
 } from '@slotly/validation';
 import { TimetableValidationService } from './timetable-validation.service.js';
 import { TimetableVersionsService } from './timetable-versions.service.js';
-import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
 import { ConstraintsService } from '../../constraints/application/constraints.service.js';

@@ -1,7 +1,7 @@
 import { Controller, Get, Header, Inject, Query } from '@nestjs/common';
 import { AuditLogQuerySchema, type AuditLogQuery } from '@slotly/contracts';
-import { Tenant } from '../../../common/decorators/tenant.decorator.js';
-import { ZodValidationPipe } from '../../../shared/presentation/zod-validation.pipe.js';
+import { Tenant } from '../../../shared/common/decorators/tenant.decorator.js';
+import { ZodValidationPipe } from '../../../shared/common/pipes/zod-validation.pipe.js';
 import { RequireRole } from '../../auth/presentation/decorators.js';
 import { ListAuditLogsQueryHandler } from '../application/list-audit-logs.query.js';
 

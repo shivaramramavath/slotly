@@ -1,5 +1,5 @@
 import type { SolverCandidateOutput, SolverSolveResponse, TimetableCell } from '@slotly/contracts';
-import type { ISolver, SolverSolveInput } from '../../src/shared/domain/ports/solver.port.js';
+import type { ISolver, SolverSolveInput } from '../../src/shared/application/interfaces/solver.port.js';
 
 export class FakeSolverAdapter implements ISolver {
   public scriptedResponses = new Map<string, SolverSolveResponse>();

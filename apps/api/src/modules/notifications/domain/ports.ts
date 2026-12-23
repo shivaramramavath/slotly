@@ -1,5 +1,5 @@
 import type { NotificationFilter, NotificationType } from '@slotly/contracts';
-import type { BaseEntity } from '../../../shared/domain/ports/repository.port.js';
+import type { BaseEntity } from '../../../shared/application/interfaces/repository.port.js';
 
 export const NOTIFICATIONS_TOKENS = {
   IN_APP_REPO: Symbol('IN_APP_NOTIFICATIONS_REPO'),

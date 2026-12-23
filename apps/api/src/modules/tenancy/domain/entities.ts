@@ -1,5 +1,5 @@
 import type { Role, SetupProgress } from '@slotly/contracts';
-import type { BaseEntity, PlatformEntity } from '../../../shared/domain/ports/repository.port.js';
+import type { BaseEntity, PlatformEntity } from '../../../shared/application/interfaces/repository.port.js';
 
 export type InstitutionType =
   | 'University'

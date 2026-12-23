@@ -14,9 +14,9 @@ import {
   type BlueprintOp,
 } from '@slotly/ops';
 import type { ValidationSnapshot } from '@slotly/validation';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import type { IIdGenerator } from '../../../shared/domain/ports/id-generator.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import type { IBlueprintInitializer } from '../../projects/application/projects.service.js';
 import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/domain/ports.js';

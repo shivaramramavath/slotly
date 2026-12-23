@@ -9,10 +9,10 @@ import {
   evaluateBlueprint,
   type CandidateConstraintOptions,
 } from '@slotly/validation';
-import type { ICache } from '../../../shared/domain/ports/cache.port.js';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import type { IObjectStorage } from '../../../shared/domain/ports/object-storage.port.js';
-import type { ISolver } from '../../../shared/domain/ports/solver.port.js';
+import type { ICache } from '../../../shared/application/interfaces/cache.port.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import type { IObjectStorage } from '../../../shared/application/interfaces/object-storage.port.js';
+import type { ISolver } from '../../../shared/application/interfaces/solver.port.js';
 import type { ConstraintSetEntity } from '../../constraints/domain/entities.js';
 import type { ProjectSnapshotEntity } from '../../projects/domain/entities.js';
 import type {

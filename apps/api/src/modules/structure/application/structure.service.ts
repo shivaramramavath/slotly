@@ -4,8 +4,8 @@ import type {
   InstitutionStructureInput,
   InstitutionType,
 } from '@slotly/contracts';
-import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import type { InstitutionStructureEntity } from '../domain/entities.js';
 import {

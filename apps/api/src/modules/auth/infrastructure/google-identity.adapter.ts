@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { DomainUnauthorizedError } from '../../../common/errors/domain.error.js';
+import { DomainUnauthorizedError } from '../../../shared/domain/exceptions/domain.error.js';
 import { AppConfigService } from '../../../config/config.service.js';
 import type { ExternalIdentity } from '../domain/entities.js';
 import type { IIdentityProvider } from '../domain/ports.js';

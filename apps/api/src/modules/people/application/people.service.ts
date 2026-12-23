@@ -1,10 +1,10 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { AddPersonRequest, PeopleListQuery, Role } from '@slotly/contracts';
 import { AppConfigService } from '../../../config/config.service.js';
-import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import type { IOutbox } from '../../../shared/domain/ports/outbox.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import type { IOutbox } from '../../../shared/application/interfaces/outbox.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import {
   AUTH_TOKENS,

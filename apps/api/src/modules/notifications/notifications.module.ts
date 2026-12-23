@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import type { MongoClient } from 'mongodb';
-import { CLOCK_PORT, ID_GEN_PORT } from '../../core.module.js';
-import type { IClock } from '../../shared/domain/ports/clock.port.js';
-import type { IIdGenerator } from '../../shared/domain/ports/id-generator.port.js';
-import { MONGO_CLIENT } from '../../shared/presentation/health.controller.js';
+import { CLOCK_PORT, ID_GEN_PORT } from '../../shared/application/interfaces/tokens.js';
+import type { IClock } from '../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../shared/application/interfaces/id-generator.port.js';
+import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
 import { NotificationCenterService } from './application/notification-center.service.js';
 import { NOTIFICATIONS_TOKENS } from './domain/ports.js';
 import { InAppNotificationsMongoRepository } from './infrastructure/in-app-notifications.repository.js';

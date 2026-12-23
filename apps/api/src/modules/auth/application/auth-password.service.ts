@@ -12,9 +12,9 @@ import {
   DomainRateLimitError,
   DomainUnauthorizedError,
   DomainValidationError,
-} from '../../../common/errors/domain.error.js';
-import type { IOutbox } from '../../../shared/domain/ports/outbox.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+} from '../../../shared/domain/exceptions/domain.error.js';
+import type { IOutbox } from '../../../shared/application/interfaces/outbox.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import {
   AUTH_TOKENS,
   type ILiveRevocation,

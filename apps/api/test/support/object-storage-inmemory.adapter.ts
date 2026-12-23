@@ -1,4 +1,4 @@
-import type { IObjectStorage } from '../../src/shared/domain/ports/object-storage.port.js';
+import type { IObjectStorage } from '../../src/shared/application/interfaces/object-storage.port.js';
 
 export class InMemoryObjectStorageAdapter implements IObjectStorage {
   private readonly store = new Map<string, Buffer>();

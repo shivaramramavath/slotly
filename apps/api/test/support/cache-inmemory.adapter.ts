@@ -1,6 +1,6 @@
-import type { CacheEntry, ICache } from '../../src/shared/domain/ports/cache.port.js';
-import type { IClock } from '../../src/shared/domain/ports/clock.port.js';
-import { SystemClock } from '../../src/shared/infrastructure/adapters/clock.adapter.js';
+import type { CacheEntry, ICache } from '../../src/shared/application/interfaces/cache.port.js';
+import type { IClock } from '../../src/shared/application/interfaces/clock.port.js';
+import { SystemClock } from '../../src/shared/common/utils/clock.adapter.js';
 
 interface StoredRecord {
   entry: CacheEntry<unknown>;

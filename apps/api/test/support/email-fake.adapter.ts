@@ -2,9 +2,9 @@ import type {
   EmailMessage,
   EmailSendResult,
   IEmailProvider,
-} from '../../src/shared/domain/ports/email-provider.port.js';
-import type { IIdGenerator } from '../../src/shared/domain/ports/id-generator.port.js';
-import { UlidGenerator } from '../../src/shared/infrastructure/adapters/id-generator.adapter.js';
+} from '../../src/shared/application/interfaces/email-provider.port.js';
+import type { IIdGenerator } from '../../src/shared/application/interfaces/id-generator.port.js';
+import { UlidGenerator } from '../../src/shared/common/utils/id-generator.adapter.js';
 
 export interface StoredEmail extends EmailMessage {
   messageId: string;

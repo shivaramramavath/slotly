@@ -1,10 +1,11 @@
 import { Global, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import type { MongoClient } from 'mongodb';
-import { CLOCK_PORT, ID_GEN_PORT } from '../../core.module.js';
-import type { IClock } from '../../shared/domain/ports/clock.port.js';
-import type { IIdGenerator } from '../../shared/domain/ports/id-generator.port.js';
-import { MONGO_CLIENT, REDIS_CLIENT } from '../../shared/presentation/health.controller.js';
+import { CLOCK_PORT, ID_GEN_PORT } from '../../shared/application/interfaces/tokens.js';
+import type { IClock } from '../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../shared/application/interfaces/id-generator.port.js';
+import { REDIS_CLIENT } from '../../infrastructure/cache/cache.module.js';
+import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
 import type { Redis } from 'ioredis';
 import {
   InstitutionRepository,

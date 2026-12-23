@@ -6,11 +6,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { TogglePublicLinkInput } from '@slotly/contracts';
-import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
-import type { ICache } from '../../../shared/domain/ports/cache.port.js';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
-import type { IUnitOfWork } from '../../../shared/domain/ports/unit-of-work.port.js';
+import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
+import type { ICache } from '../../../shared/application/interfaces/cache.port.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
+import type { IUnitOfWork } from '../../../shared/application/interfaces/unit-of-work.port.js';
 import {
   AUTH_TOKENS,
   type IInstitutionRepository,

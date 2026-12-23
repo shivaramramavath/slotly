@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { evaluateBlueprint } from '@slotly/validation';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import type { IIdGenerator } from '../../../shared/domain/ports/id-generator.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
 import { ConstraintsService } from '../../constraints/application/constraints.service.js';
 import { ProjectsService } from '../../projects/application/projects.service.js';

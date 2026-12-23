@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { MongoClient } from 'mongodb';
-import { BaseRepository } from '../../../shared/infrastructure/persistence/base.repository.js';
-import { MONGO_CLIENT } from '../../../shared/presentation/health.controller.js';
+import { BaseRepository } from '../../../infrastructure/database/mongodb/base.repository.js';
+import { MONGO_CLIENT } from '../../../infrastructure/database/database.module.js';
 import type {
   AvailabilityRequestEntity,
   AvailabilitySlot,

@@ -1,9 +1,9 @@
 import { forwardRef, Module } from '@nestjs/common';
 import type { MongoClient } from 'mongodb';
-import { CLOCK_PORT, ID_GEN_PORT } from '../../core.module.js';
-import type { IClock } from '../../shared/domain/ports/clock.port.js';
-import type { IIdGenerator } from '../../shared/domain/ports/id-generator.port.js';
-import { MONGO_CLIENT } from '../../shared/presentation/health.controller.js';
+import { CLOCK_PORT, ID_GEN_PORT } from '../../shared/application/interfaces/tokens.js';
+import type { IClock } from '../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../shared/application/interfaces/id-generator.port.js';
+import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
 import { ProjectsModule } from '../projects/projects.module.js';
 import { BlueprintAssistService } from './application/blueprint-assist.service.js';
 import { BlueprintGraphService } from './application/blueprint-graph.service.js';

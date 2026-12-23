@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { AcceptInvitationRequest, InvitationInspectState, Role } from '@slotly/contracts';
-import { DomainValidationError } from '../../../common/errors/domain.error.js';
-import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+import { DomainValidationError } from '../../../shared/domain/exceptions/domain.error.js';
+import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import { DEFAULT_NOTIFICATION_PREFS } from '../domain/entities.js';
 import {
   AUTH_TOKENS,

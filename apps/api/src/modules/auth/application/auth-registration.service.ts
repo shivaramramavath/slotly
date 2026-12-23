@@ -4,11 +4,11 @@ import {
   DomainConflictError,
   DomainRateLimitError,
   DomainValidationError,
-} from '../../../common/errors/domain.error.js';
-import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
-import type { IOutbox } from '../../../shared/domain/ports/outbox.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
-import type { IUnitOfWork } from '../../../shared/domain/ports/unit-of-work.port.js';
+} from '../../../shared/domain/exceptions/domain.error.js';
+import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
+import type { IOutbox } from '../../../shared/application/interfaces/outbox.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
+import type { IUnitOfWork } from '../../../shared/application/interfaces/unit-of-work.port.js';
 import { DEFAULT_NOTIFICATION_PREFS, type AuthPrincipal } from '../domain/entities.js';
 import {
   AUTH_TOKENS,

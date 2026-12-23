@@ -1,7 +1,8 @@
 import { MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
 import type { AppConfig } from '@slotly/config';
 import { AppConfigModule } from './config/config.module.js';
-import { CoreModule } from './core.module.js';
+import { HealthModule } from './health/health.module.js';
+import { InfrastructureModule } from './infrastructure/infrastructure.module.js';
 import { AiModule } from './modules/ai/ai.module.js';
 import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
@@ -19,7 +20,7 @@ import { StructureModule } from './modules/structure/structure.module.js';
 import { TenancyModule } from './modules/tenancy/tenancy.module.js';
 import { TimetablesModule } from './modules/timetables/timetables.module.js';
 import { ValidationModule } from './modules/validation/validation.module.js';
-import { RequestIdMiddleware } from './shared/presentation/request-id.middleware.js';
+import { RequestIdMiddleware } from './shared/common/middleware/request-id.middleware.js';
 
 export const FEATURE_MODULES = [
   AuthModule,
@@ -43,7 +44,8 @@ export const FEATURE_MODULES = [
 @Module({
   imports: [
     AppConfigModule.forRoot(),
-    CoreModule.forRoot(),
+    InfrastructureModule.forRoot(),
+    HealthModule,
     AiModule.forRoot(),
     ...FEATURE_MODULES,
   ],

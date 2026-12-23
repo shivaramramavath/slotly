@@ -7,7 +7,7 @@ import type {
   SubjectType,
   UnavailableCell,
 } from '@slotly/contracts';
-import type { BaseEntity } from '../../../shared/domain/ports/repository.port.js';
+import type { BaseEntity } from '../../../shared/application/interfaces/repository.port.js';
 
 export interface FacultyResource extends BaseEntity {
   kind: 'faculty';

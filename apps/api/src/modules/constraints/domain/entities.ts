@@ -3,7 +3,7 @@ import type {
   HardRuleConfig,
   SoftPreferenceConfig,
 } from '@slotly/contracts';
-import type { BaseEntity } from '../../../shared/domain/ports/repository.port.js';
+import type { BaseEntity } from '../../../shared/application/interfaces/repository.port.js';
 
 export interface ConstraintSetEntity extends BaseEntity {
   projectId: string;

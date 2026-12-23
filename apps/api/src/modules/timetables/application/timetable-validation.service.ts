@@ -5,7 +5,7 @@ import {
   evaluateFinal,
   type CandidateConstraintOptions,
 } from '@slotly/validation';
-import { DomainNotFoundError } from '../../../common/errors/domain.error.js';
+import { DomainNotFoundError } from '../../../shared/domain/exceptions/domain.error.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
 import { ConstraintsService } from '../../constraints/application/constraints.service.js';
 import { ProjectsService } from '../../projects/application/projects.service.js';

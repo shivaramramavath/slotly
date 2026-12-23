@@ -6,12 +6,12 @@ import {
   DomainForbiddenError,
   DomainUnauthorizedError,
   DomainValidationError,
-} from '../../../common/errors/domain.error.js';
+} from '../../../shared/domain/exceptions/domain.error.js';
 import { AppConfigService } from '../../../config/config.service.js';
-import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
-import type { ICache } from '../../../shared/domain/ports/cache.port.js';
-import type { IUnitOfWork } from '../../../shared/domain/ports/unit-of-work.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
+import type { ICache } from '../../../shared/application/interfaces/cache.port.js';
+import type { IUnitOfWork } from '../../../shared/application/interfaces/unit-of-work.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import {
   DEFAULT_NOTIFICATION_PREFS,
   type ExternalIdentity,

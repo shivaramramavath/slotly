@@ -2,13 +2,13 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   DomainNotFoundError,
   DomainValidationError,
-} from '../../../common/errors/domain.error.js';
-import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
-import type { ICache } from '../../../shared/domain/ports/cache.port.js';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import type { IIdGenerator } from '../../../shared/domain/ports/id-generator.port.js';
-import type { IObjectStorage } from '../../../shared/domain/ports/object-storage.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+} from '../../../shared/domain/exceptions/domain.error.js';
+import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
+import type { ICache } from '../../../shared/application/interfaces/cache.port.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
+import type { IObjectStorage } from '../../../shared/application/interfaces/object-storage.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import type { GenerationRunEntity, TimetableDraftVersionEntity } from '../domain/entities.js';
 import {
   GENERATION_TOKENS,

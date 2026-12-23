@@ -5,9 +5,9 @@ import type { RuleIssue } from '@slotly/validation';
 import {
   DomainNotFoundError,
   DomainValidationError,
-} from '../../../common/errors/domain.error.js';
-import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+} from '../../../shared/domain/exceptions/domain.error.js';
+import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
 import { ProjectsService } from '../../projects/application/projects.service.js';
 import type { TimetableVersionEntity } from '../domain/entities.js';

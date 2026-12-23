@@ -1,6 +1,6 @@
 import { Body, Controller, ForbiddenException, Get, Inject, Param, Post, Put } from '@nestjs/common';
 import { UpdateConstraintSetSchema } from '@slotly/contracts';
-import { ZodValidationPipe } from '../../../shared/presentation/zod-validation.pipe.js';
+import { ZodValidationPipe } from '../../../shared/common/pipes/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import { CurrentPrincipal, RequireRole } from '../../auth/presentation/decorators.js';
 import { ConstraintsService } from '../application/constraints.service.js';

@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
-import type { ICache } from '../../../shared/domain/ports/cache.port.js';
-import { REDIS_CLIENT } from '../../../shared/presentation/health.controller.js';
-import { CACHE_PORT } from '../../../shared/presentation/idempotency.interceptor.js';
+import type { ICache } from '../../../shared/application/interfaces/cache.port.js';
+import { REDIS_CLIENT } from '../../../infrastructure/cache/cache.module.js';
+import { CACHE_PORT } from '../../../shared/common/interceptors/idempotency.interceptor.js';
 import { SESSION_REPO, USER_REPO } from '../presentation/auth.guard.js';
 import type { SessionRepository, UserRepository } from './repositories.js';
 

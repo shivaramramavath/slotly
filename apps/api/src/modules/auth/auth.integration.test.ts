@@ -8,8 +8,8 @@ import request from 'supertest';
 import { ulid } from 'ulid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../app.module.js';
-import { MONGO_CLIENT, REDIS_CLIENT } from '../../shared/presentation/health.controller.js';
-import { GlobalExceptionFilter } from '../../shared/presentation/global-exception.filter.js';
+import { MONGO_CLIENT, REDIS_CLIENT } from '../../infrastructure/cache/cache.module.js';
+import { GlobalExceptionFilter } from '../../shared/common/filters/global-exception.filter.js';
 import { hashToken } from './domain/tokens.js';
 import { LiveRevocationService } from './infrastructure/revocation.service.js';
 import {

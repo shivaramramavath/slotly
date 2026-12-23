@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { TimetableGridCell } from '@slotly/ops';
 import type { Redis } from 'ioredis';
-import { REDIS_CLIENT } from '../../../shared/presentation/health.controller.js';
+import { REDIS_CLIENT } from '../../../infrastructure/cache/cache.module.js';
 import type {
   IOccupancyIndex,
   OccupancyMoveCheck,

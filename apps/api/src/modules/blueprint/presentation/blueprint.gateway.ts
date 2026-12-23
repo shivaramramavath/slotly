@@ -11,7 +11,7 @@ import {
 import { AppConfigService } from '../../../config/config.service.js';
 import type { Redis } from 'ioredis';
 import type { Server, Socket } from 'socket.io';
-import { REDIS_CLIENT } from '../../../shared/presentation/health.controller.js';
+import { REDIS_CLIENT } from '../../../infrastructure/cache/cache.module.js';
 import { AI_TOKENS, type ILlmProvider } from '../../ai/domain/llm-provider.port.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import { AUTH_TOKENS, type IMembershipRepository, type IUserRepository } from '../../auth/domain/ports.js';

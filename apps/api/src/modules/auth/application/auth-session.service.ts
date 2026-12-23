@@ -4,7 +4,7 @@ import {
   DomainForbiddenError,
   DomainNotFoundError,
   DomainUnauthorizedError,
-} from '../../../common/errors/domain.error.js';
+} from '../../../shared/domain/exceptions/domain.error.js';
 import type { AuthPrincipal } from '../domain/entities.js';
 import {
   AUTH_TOKENS,

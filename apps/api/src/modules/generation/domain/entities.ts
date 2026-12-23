@@ -6,7 +6,7 @@ import type {
   TimetableCell,
 } from '@slotly/contracts';
 import type { RuleIssue } from '@slotly/validation';
-import type { BaseEntity } from '../../../shared/domain/ports/repository.port.js';
+import type { BaseEntity } from '../../../shared/application/interfaces/repository.port.js';
 
 export interface GenerationStageState {
   index: number;

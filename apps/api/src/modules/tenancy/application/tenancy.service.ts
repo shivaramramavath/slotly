@@ -16,11 +16,11 @@ import {
   type WizardDraftSave,
   type WizardStep1Submit,
 } from '@slotly/contracts';
-import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import type { IJobQueue } from '../../../shared/domain/ports/job-queue.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
-import type { IUnitOfWork } from '../../../shared/domain/ports/unit-of-work.port.js';
+import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import type { IJobQueue } from '../../../shared/application/interfaces/job-queue.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
+import type { IUnitOfWork } from '../../../shared/application/interfaces/unit-of-work.port.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import {
   AUTH_TOKENS,

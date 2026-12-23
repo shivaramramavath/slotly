@@ -7,9 +7,9 @@ import {
   type BlueprintOp,
 } from '@slotly/ops';
 import { AppConfigService } from '../../../config/config.service.js';
-import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
 import { ProjectsService } from '../../projects/application/projects.service.js';

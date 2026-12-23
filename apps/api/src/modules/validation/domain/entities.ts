@@ -1,5 +1,5 @@
 import type { RuleIssue, ValidationStage } from '@slotly/validation';
-import type { BaseEntity } from '../../../shared/domain/ports/repository.port.js';
+import type { BaseEntity } from '../../../shared/application/interfaces/repository.port.js';
 
 export interface ResolvedIssueEntry {
   ruleId: string;

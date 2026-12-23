@@ -1,4 +1,4 @@
-import type { IIdGenerator } from '../../src/shared/domain/ports/id-generator.port.js';
+import type { IIdGenerator } from '../../src/shared/application/interfaces/id-generator.port.js';
 
 export class FakeIdGenerator implements IIdGenerator {
   private seq = 0;

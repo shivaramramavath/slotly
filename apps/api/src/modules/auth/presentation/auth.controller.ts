@@ -29,8 +29,8 @@ import {
 } from '@slotly/contracts';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
-import type { RequestWithId } from '../../../shared/presentation/request-id.middleware.js';
-import { ZodValidationPipe } from '../../../shared/presentation/zod-validation.pipe.js';
+import type { RequestWithId } from '../../../shared/common/middleware/request-id.middleware.js';
+import { ZodValidationPipe } from '../../../shared/common/pipes/zod-validation.pipe.js';
 import { AuthService } from '../application/auth.service.js';
 import { clearAuthCookies, clientMeta, setAuthCookies } from './auth-cookie.helper.js';
 import type { AuthPrincipal } from '../domain/entities.js';

@@ -1,4 +1,4 @@
-import { DomainConflictError } from '../../../common/errors/domain.error.js';
+import { DomainConflictError } from '../../../shared/domain/exceptions/domain.error.js';
 
 export type InstitutionLifecycleStatus = 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
 export type InstitutionLifecycleAction = 'SUSPEND' | 'REACTIVATE' | 'DEACTIVATE';

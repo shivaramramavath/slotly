@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { applyBlueprintOps, type BlueprintDocumentState } from '@slotly/ops';
-import { ttlWithJitter, type ICache } from '../../../shared/domain/ports/cache.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+import { ttlWithJitter, type ICache } from '../../../shared/application/interfaces/cache.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import { BLUEPRINT_TOKENS, type IBlueprintCache, type IBlueprintRepository } from '../domain/ports.js';
 
 export interface BlueprintCacheMetrics {

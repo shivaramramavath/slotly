@@ -9,10 +9,10 @@ import type {
 } from '@slotly/contracts';
 import { createEmptyBlueprintState, type BlueprintDocumentState } from '@slotly/ops';
 import { ProjectSnapshotBuilder } from './project-snapshot.builder.js';
-import type { IAuditLog } from '../../../shared/domain/ports/audit-log.port.js';
-import type { IIdGenerator } from '../../../shared/domain/ports/id-generator.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
-import type { IUnitOfWork } from '../../../shared/domain/ports/unit-of-work.port.js';
+import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
+import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
+import type { IUnitOfWork } from '../../../shared/application/interfaces/unit-of-work.port.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/domain/ports.js';
 import { StructureService } from '../../structure/application/structure.service.js';

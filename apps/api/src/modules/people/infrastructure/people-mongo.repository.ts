@@ -1,9 +1,9 @@
 import type { PeopleListQuery, Role } from '@slotly/contracts';
 import type { Db } from 'mongodb';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import type { IIdGenerator } from '../../../shared/domain/ports/id-generator.port.js';
-import { SystemClock } from '../../../shared/infrastructure/adapters/clock.adapter.js';
-import { UlidGenerator } from '../../../shared/infrastructure/adapters/id-generator.adapter.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
+import { SystemClock } from '../../../shared/common/utils/clock.adapter.js';
+import { UlidGenerator } from '../../../shared/common/utils/id-generator.adapter.js';
 import type { UserEntity } from '../../auth/domain/entities.js';
 import type { InvitationEntity, MembershipEntity } from '../../tenancy/domain/entities.js';
 import type { IPeopleRepository, PersonRecord } from '../domain/ports.js';

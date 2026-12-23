@@ -1,7 +1,7 @@
 import type { ProjectStartFrom, ProjectStatus, TemplateVisibility } from '@slotly/contracts';
 import type { BlueprintDocumentState } from '@slotly/ops';
 import type { ValidationSnapshot } from '@slotly/validation';
-import type { BaseEntity } from '../../../shared/domain/ports/repository.port.js';
+import type { BaseEntity } from '../../../shared/application/interfaces/repository.port.js';
 import type { StructureLevel, StructureNode, TimetableDefaults } from '@slotly/contracts';
 
 export interface ProjectEntity extends BaseEntity {

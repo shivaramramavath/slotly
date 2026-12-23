@@ -4,7 +4,7 @@ import { authenticator } from 'otplib';
 import {
   DomainNotFoundError,
   DomainValidationError,
-} from '../../../common/errors/domain.error.js';
+} from '../../../shared/domain/exceptions/domain.error.js';
 import { DEFAULT_NOTIFICATION_PREFS } from '../domain/entities.js';
 import { AUTH_TOKENS, type IUserRepository } from '../domain/ports.js';
 

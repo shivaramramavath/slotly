@@ -10,7 +10,7 @@ import {
 import { AppConfigService } from '../../../config/config.service.js';
 import type { Redis } from 'ioredis';
 import type { Server, Socket } from 'socket.io';
-import { REDIS_CLIENT } from '../../../shared/presentation/health.controller.js';
+import { REDIS_CLIENT } from '../../../infrastructure/cache/cache.module.js';
 import { verifyAccessToken } from '../../auth/domain/tokens.js';
 
 interface SocketAuth {

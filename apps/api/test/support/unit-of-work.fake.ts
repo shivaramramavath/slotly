@@ -1,6 +1,6 @@
-import type { IIdGenerator } from '../../src/shared/domain/ports/id-generator.port.js';
-import type { IUnitOfWork, TransactionContext } from '../../src/shared/domain/ports/unit-of-work.port.js';
-import { UlidGenerator } from '../../src/shared/infrastructure/adapters/id-generator.adapter.js';
+import type { IIdGenerator } from '../../src/shared/application/interfaces/id-generator.port.js';
+import type { IUnitOfWork, TransactionContext } from '../../src/shared/application/interfaces/unit-of-work.port.js';
+import { UlidGenerator } from '../../src/shared/common/utils/id-generator.adapter.js';
 
 export class FakeUnitOfWork implements IUnitOfWork {
   constructor(private readonly idGen: IIdGenerator = new UlidGenerator()) {}

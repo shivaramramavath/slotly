@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import type { MongoClient } from 'mongodb';
-import { MONGO_CLIENT, REDIS_CLIENT } from '../../../shared/presentation/health.controller.js';
+import { REDIS_CLIENT } from '../../../infrastructure/cache/cache.module.js';
+import { MONGO_CLIENT } from '../../../infrastructure/database/database.module.js';
 import type {
   AiFeedbackRecord,
   AiMessageRecord,

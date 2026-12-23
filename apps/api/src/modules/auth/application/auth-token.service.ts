@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Role } from '@slotly/contracts';
 import { AppConfigService } from '../../../config/config.service.js';
-import type { IClock } from '../../../shared/domain/ports/clock.port.js';
-import type { IIdGenerator } from '../../../shared/domain/ports/id-generator.port.js';
-import { CORE_TOKENS } from '../../../shared/domain/ports/tokens.js';
+import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
+import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import type { SessionEntity, UserEntity } from '../domain/entities.js';
 import { AUTH_TOKENS, type ISessionRepository } from '../domain/ports.js';
 import { generateOpaqueToken, hashToken, signAccessToken } from '../domain/tokens.js';

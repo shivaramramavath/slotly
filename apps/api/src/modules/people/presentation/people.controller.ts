@@ -19,7 +19,7 @@ import {
   type ChangePersonRole,
   type PeopleListQuery,
 } from '@slotly/contracts';
-import { ZodValidationPipe } from '../../../shared/presentation/zod-validation.pipe.js';
+import { ZodValidationPipe } from '../../../shared/common/pipes/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import { buildRolesMatrixFromCasl } from '../../auth/domain/roles-matrix.js';
 import { CurrentPrincipal, RequireRole } from '../../auth/presentation/decorators.js';
