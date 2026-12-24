@@ -1,7 +1,7 @@
 import { Controller, ForbiddenException, Get, Inject, Param, Post } from '@nestjs/common';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { CurrentPrincipal, RequireRole } from '../../auth/presentation/http/decorators/decorators.js';
-import { ValidationService } from '../application/validation.service.js';
+import type { AuthPrincipal } from '../../../../auth/index.js';
+import { CurrentPrincipal, RequireRole } from '../../../../auth/presentation/http/decorators/decorators.js';
+import { ValidationService } from '../../../application/services/validation.service.js';
 
 @Controller('projects/:projectId/validation')
 export class ValidationController {

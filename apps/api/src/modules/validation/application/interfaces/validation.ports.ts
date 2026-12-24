@@ -1,5 +1,5 @@
 import type { ValidationStage } from '@slotly/validation';
-import type { ValidationRunEntity } from './entities.js';
+import type { ValidationRunEntity } from '../../domain/entities.js';
 
 export const VALIDATION_TOKENS = {
   REPO: Symbol('VALIDATION_RUNS_REPO'),

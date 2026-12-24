@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ValidationRuleRegistry, type ValidationRule } from './domain/rule-registry.js';
+import { ValidationRuleRegistry, type ValidationRule } from '../../../../src/modules/validation/domain/rule-registry.js';
 
 describe('ValidationRuleRegistry (OCP)', () => {
   it('supports registering a new dummy rule without editing existing classes', () => {

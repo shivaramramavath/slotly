@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ValidationStage } from '@slotly/validation';
 import type { MongoClient } from 'mongodb';
-import { BaseRepository } from '../../../infrastructure/database/mongodb/base.repository.js';
-import { MONGO_CLIENT } from '../../../infrastructure/database/database.module.js';
-import type { ValidationRunEntity } from '../domain/entities.js';
-import type { IValidationRunsRepository } from '../domain/ports.js';
+import { BaseRepository } from '../../../../../infrastructure/database/mongodb/base.repository.js';
+import { MONGO_CLIENT } from '../../../../../infrastructure/database/database.module.js';
+import type { ValidationRunEntity } from '../../../domain/entities.js';
+import type { IValidationRunsRepository } from '../../../application/interfaces/validation.ports.js';
 
 @Injectable()
 export class ValidationMongoRepository
