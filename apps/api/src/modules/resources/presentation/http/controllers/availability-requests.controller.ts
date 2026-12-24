@@ -5,7 +5,7 @@ import {
 } from '@slotly/contracts';
 import { ZodValidationPipe } from '../../../../../shared/common/pipes/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../../../auth/index.js';
-import { CurrentPrincipal, RequireRole } from '../../../../auth/presentation/http/decorators/decorators.js';
+import { CurrentPrincipal, RequireRole } from '../../../../auth/index.js';
 import { AvailabilityRequestsService } from '../../../application/use-cases/availability-requests/availability-requests.service.js';
 
 @Controller('availability-requests')

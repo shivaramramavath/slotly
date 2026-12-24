@@ -10,8 +10,8 @@ import {
 import { BrevoWebhookEventSchema, type BrevoWebhookEvent } from '@slotly/contracts';
 import { AppConfigService } from '../../../../../config/config.service.js';
 import { ZodValidationPipe } from '../../../../../shared/common/pipes/zod-validation.pipe.js';
-import { Public } from '../../../../auth/presentation/http/decorators/decorators.js';
-import { INVITATION_REPO } from '../../../../auth/presentation/http/guards/auth.guard.js';
+import { Public } from '../../../../auth/index.js';
+import { INVITATION_REPO } from '../../../../auth/index.js';
 import { InvitationRepository } from '../../../../tenancy/index.js';
 import { EmailLogRepository, SuppressionListRepository } from '../../../infrastructure/persistence/repositories/repositories.js';
 

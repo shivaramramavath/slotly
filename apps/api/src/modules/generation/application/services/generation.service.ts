@@ -15,10 +15,10 @@ import type { IObjectStorage } from '../../../../shared/application/interfaces/o
 import type { IOutbox } from '../../../../shared/application/interfaces/outbox.port.js';
 import type { ISolver } from '../../../../shared/application/interfaces/solver.port.js';
 import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
-import { BlueprintService } from '../../../blueprint/application/services/blueprint.service.js';
-import { ConstraintsService } from '../../../constraints/application/services/constraints.service.js';
-import { ProjectsService } from '../../../projects/application/services/projects.service.js';
-import { ValidationService } from '../../../validation/application/services/validation.service.js';
+import { BlueprintService } from '../../../blueprint/index.js';
+import { ConstraintsService } from '../../../constraints/index.js';
+import { ProjectsService } from '../../../projects/index.js';
+import { ValidationService } from '../../../validation/index.js';
 import type { GenerationRunEntity, TimetableDraftVersionEntity } from '../../domain/entities.js';
 import {
   GENERATION_TOKENS,

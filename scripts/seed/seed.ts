@@ -1,10 +1,9 @@
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../../apps/api/src/app.module.js';
-import { AuthService } from '../../apps/api/src/modules/auth/application/auth.service.js';
-import { AUTH_TOKENS, type IUserRepository } from '../../apps/api/src/modules/auth/domain/ports.js';
-import { ProjectsService } from '../../apps/api/src/modules/projects/application/projects.service.js';
-import { ResourceService } from '../../apps/api/src/modules/resources/application/resource.service.js';
+import { AuthService, AUTH_TOKENS, type IUserRepository } from '../../apps/api/src/modules/auth/index.js';
+import { ProjectsService } from '../../apps/api/src/modules/projects/index.js';
+import { ResourceService } from '../../apps/api/src/modules/resources/index.js';
 import { collegeProfile, type SeedProfile } from './profiles/college.profile.js';
 import { coachingProfile } from './profiles/coaching.profile.js';
 import { schoolProfile } from './profiles/school.profile.js';

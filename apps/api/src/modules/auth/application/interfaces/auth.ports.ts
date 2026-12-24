@@ -2,7 +2,7 @@ import type {
   InstitutionEntity,
   InvitationEntity,
   MembershipEntity,
-} from '../../../tenancy/domain/entities.js';
+} from '../../../tenancy/index.js';
 import type {
   ExternalIdentity,
   IdentityEntity,

@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import {
   computePropagationImpact,
   hasNodeResourceOverrides,
@@ -48,7 +47,6 @@ export interface IResourceValidationService {
   ): { valid: boolean; reason?: string; warnings: string[] };
 }
 
-@Injectable()
 export class ResourceInheritanceService implements IResourceInheritanceService {
   resolve(state: BlueprintDocumentState, nodeId: string): ResolvedNodeResources {
     return resolveNodeResources(state, nodeId);
@@ -67,7 +65,6 @@ export class ResourceInheritanceService implements IResourceInheritanceService {
   }
 }
 
-@Injectable()
 export class ResourcePropagationService implements IResourcePropagationService {
   previewImpact(
     state: BlueprintDocumentState,
@@ -80,7 +77,6 @@ export class ResourcePropagationService implements IResourcePropagationService {
   }
 }
 
-@Injectable()
 export class ResourceOverrideService implements IResourceOverrideService {
   buildSetOverrideOp(
     state: BlueprintDocumentState,
@@ -106,7 +102,6 @@ export class ResourceOverrideService implements IResourceOverrideService {
   }
 }
 
-@Injectable()
 export class ResourceValidationService implements IResourceValidationService {
   validateResourceOperation(
     state: BlueprintDocumentState,

@@ -55,3 +55,6 @@ All 17 modules (`ai`, `analytics`, `audit`, `auth`, `blueprint`, `constraints`, 
 - `src/modules/<m>/*.unit.test.ts` -> `test/unit/modules/<m>/`
 - `src/modules/<m>/*.integration.test.ts` -> `test/integration/modules/<m>/`
 - `test/support/*` -> stays in `test/support/` (fakes & in-memory adapters only)
+
+## Status
+Migration completed across all 17 feature modules, `shared/`, `infrastructure/`, `health/`, `bootstrap/`, and `test/`. Boundary rules (`domain-no-framework-imports`, `modules-only-via-public-index`, `shared-no-feature-imports`, `infrastructure-no-feature-imports`) are enforced at `error` level in `.dependency-cruiser.cjs`.

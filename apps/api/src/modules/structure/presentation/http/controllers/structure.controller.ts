@@ -6,7 +6,7 @@ import {
 } from '@slotly/contracts';
 import { ZodValidationPipe } from '../../../../../shared/common/pipes/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../../../auth/index.js';
-import { CurrentPrincipal, RequireRole } from '../../../../auth/presentation/http/decorators/decorators.js';
+import { CurrentPrincipal, RequireRole } from '../../../../auth/index.js';
 import { StructureService } from '../../../application/services/structure.service.js';
 import { getLevelPreset } from '../../../domain/structure.rules.js';
 

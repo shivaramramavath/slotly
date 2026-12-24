@@ -8,8 +8,8 @@ import {
 } from '../../../../../shared/domain/exceptions/domain.error.js';
 import type { IAuditLog } from '../../../../../shared/application/interfaces/audit-log.port.js';
 import { CORE_TOKENS } from '../../../../../shared/application/interfaces/tokens.js';
-import { BlueprintService } from '../../../../blueprint/application/services/blueprint.service.js';
-import { ProjectsService } from '../../../../projects/application/services/projects.service.js';
+import { BlueprintService } from '../../../../blueprint/index.js';
+import { ProjectsService } from '../../../../projects/index.js';
 import type { TimetableVersionEntity } from '../../../domain/entities.js';
 import {
   TIMETABLES_TOKENS,

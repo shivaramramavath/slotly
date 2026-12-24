@@ -19,7 +19,7 @@ import {
 import type { Response } from 'express';
 import { ZodValidationPipe } from '../../../../../shared/common/pipes/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../../../auth/index.js';
-import { CurrentPrincipal, RequireRole } from '../../../../auth/presentation/http/decorators/decorators.js';
+import { CurrentPrincipal, RequireRole } from '../../../../auth/index.js';
 import { PlatformService } from '../../../application/services/platform.service.js';
 
 @Controller()

@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../auth/auth.module.js';
-import { BlueprintModule } from '../blueprint/blueprint.module.js';
-import { ConstraintsModule } from '../constraints/constraints.module.js';
-import { ProjectsModule } from '../projects/projects.module.js';
+import { AuthModule } from '../auth/index.js';
+import { BlueprintModule } from '../blueprint/index.js';
+import { ConstraintsModule } from '../constraints/index.js';
+import { ProjectsModule } from '../projects/index.js';
 import { TimetableValidationService } from './application/use-cases/timetable-validation/timetable-validation.service.js';
 import { TimetableVersionsService } from './application/use-cases/timetable-versions/timetable-versions.service.js';
 import { TimetableService } from './application/services/timetable.service.js';

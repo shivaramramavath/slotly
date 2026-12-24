@@ -2,7 +2,7 @@ import { Body, Controller, ForbiddenException, Get, Inject, Param, Post, Put } f
 import { UpdateConstraintSetSchema } from '@slotly/contracts';
 import { ZodValidationPipe } from '../../../../../shared/common/pipes/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../../../auth/index.js';
-import { CurrentPrincipal, RequireRole } from '../../../../auth/presentation/http/decorators/decorators.js';
+import { CurrentPrincipal, RequireRole } from '../../../../auth/index.js';
 import { ConstraintsService } from '../../../application/services/constraints.service.js';
 
 @Controller('projects/:projectId/constraints')

@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../auth/auth.module.js';
-import { BlueprintModule } from '../blueprint/blueprint.module.js';
-import { ProjectsModule } from '../projects/projects.module.js';
-import { ResourcesModule } from '../resources/resources.module.js';
-import { EditorGateway } from '../timetables/presentation/websocket/editor.gateway.js';
-import { TimetablesModule } from '../timetables/timetables.module.js';
+import { AuthModule } from '../auth/index.js';
+import { BlueprintModule } from '../blueprint/index.js';
+import { ProjectsModule } from '../projects/index.js';
+import { ResourcesModule } from '../resources/index.js';
+import { EditorGateway } from '../timetables/index.js';
+import { TimetablesModule } from '../timetables/index.js';
 import { PublishingLiveService } from './application/use-cases/publishing-live/publishing-live.service.js';
 import { PublishingService } from './application/services/publishing.service.js';
 import { PUBLISHING_TOKENS } from './publishing.tokens.js';

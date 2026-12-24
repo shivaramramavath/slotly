@@ -7,8 +7,8 @@ import type { IIdGenerator } from '../../shared/application/interfaces/id-genera
 import type { IOutbox } from '../../shared/application/interfaces/outbox.port.js';
 import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
 import { CACHE_PORT } from '../../shared/common/interceptors/idempotency.interceptor.js';
-import { NotificationsModule } from '../notifications/notifications.module.js';
-import { StructureModule } from '../structure/structure.module.js';
+import { NotificationsModule } from '../notifications/index.js';
+import { StructureModule } from '../structure/index.js';
 import { AvailabilityRequestsService } from './application/use-cases/availability-requests/availability-requests.service.js';
 import { ImportExportService } from './application/use-cases/import-export/import-export.service.js';
 import { ResourceExportService } from './application/use-cases/resource-export/resource-export.service.js';

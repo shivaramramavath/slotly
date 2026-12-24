@@ -19,7 +19,7 @@ import { verifyAccessToken } from '../../../auth/index.js';
 import {
   L1PermissionCache,
   subscribePermissionSync,
-} from '../../../auth/infrastructure/cache/l1-permission-cache.js';
+} from '../../../auth/index.js';
 import { TimetableService } from '../../application/services/timetable.service.js';
 import { TIMETABLES_TOKENS, type ITimetableOpsRepository } from '../../application/interfaces/timetables.ports.js';
 

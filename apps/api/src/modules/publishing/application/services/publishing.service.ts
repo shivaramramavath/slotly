@@ -16,10 +16,10 @@ import {
   type IInstitutionRepository,
   type IMembershipRepository,
 } from '../../../auth/index.js';
-import { BlueprintService } from '../../../blueprint/application/services/blueprint.service.js';
-import { ProjectsService } from '../../../projects/application/services/projects.service.js';
+import { BlueprintService } from '../../../blueprint/index.js';
+import { ProjectsService } from '../../../projects/index.js';
 import { RESOURCES_TOKENS, type IResourceRepository } from '../../../resources/index.js';
-import { TimetableService } from '../../../timetables/application/services/timetable.service.js';
+import { TimetableService } from '../../../timetables/index.js';
 import type { TimetableVersionEntity } from '../../../timetables/index.js';
 import { TIMETABLES_TOKENS, type ITimetableVersionsStore } from '../../../timetables/index.js';
 import {

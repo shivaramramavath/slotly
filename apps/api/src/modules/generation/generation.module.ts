@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../auth/auth.module.js';
-import { BlueprintModule } from '../blueprint/blueprint.module.js';
-import { ConstraintsModule } from '../constraints/constraints.module.js';
-import { ProjectsModule } from '../projects/projects.module.js';
-import { ValidationModule } from '../validation/validation.module.js';
+import { AuthModule } from '../auth/index.js';
+import { BlueprintModule } from '../blueprint/index.js';
+import { ConstraintsModule } from '../constraints/index.js';
+import { ProjectsModule } from '../projects/index.js';
+import { ValidationModule } from '../validation/index.js';
 import { GenerationQueriesService } from './application/use-cases/generation-queries/generation-queries.service.js';
 import { GenerationService } from './application/services/generation.service.js';
 import { GENERATION_TOKENS } from './application/interfaces/generation.ports.js';

@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { ProjectsService } from '../projects/application/services/projects.service.js';
-import { ProjectsModule } from '../projects/projects.module.js';
-import { StructureModule } from '../structure/structure.module.js';
+import { ProjectsService } from '../projects/index.js';
+import { ProjectsModule } from '../projects/index.js';
+import { StructureModule } from '../structure/index.js';
 import { TenancyLifecycleService } from './application/use-cases/tenancy-lifecycle/tenancy-lifecycle.service.js';
 import { TenancyService } from './application/services/tenancy.service.js';
 import { TENANCY_TOKENS } from './tenancy.tokens.js';

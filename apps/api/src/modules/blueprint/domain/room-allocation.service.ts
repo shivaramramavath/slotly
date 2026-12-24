@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import {
   getEffectiveNodeRooms,
   type BlueprintDocumentState,
@@ -59,7 +58,6 @@ export interface IRoomAllocationService {
   ): RoomValidationDecision;
 }
 
-@Injectable()
 export class RoomAllocationService implements IRoomAllocationService {
   isRoomEligibleLevel(level: string | null | undefined): boolean {
     return level === 'section' || level === 'batch';

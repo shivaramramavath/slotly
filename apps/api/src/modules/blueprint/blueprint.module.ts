@@ -4,7 +4,7 @@ import { CLOCK_PORT, ID_GEN_PORT } from '../../shared/application/interfaces/tok
 import type { IClock } from '../../shared/application/interfaces/clock.port.js';
 import type { IIdGenerator } from '../../shared/application/interfaces/id-generator.port.js';
 import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
-import { ProjectsModule } from '../projects/projects.module.js';
+import { ProjectsModule } from '../projects/index.js';
 import { BlueprintAssistService } from './application/use-cases/blueprint-assist/blueprint-assist.service.js';
 import { BlueprintGraphService } from './application/use-cases/blueprint-graph/blueprint-graph.service.js';
 import { BlueprintService } from './application/services/blueprint.service.js';

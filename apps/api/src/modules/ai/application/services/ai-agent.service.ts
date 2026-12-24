@@ -11,8 +11,8 @@ import type { IAuditLog } from '../../../../shared/application/interfaces/audit-
 import type { IClock } from '../../../../shared/application/interfaces/clock.port.js';
 import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
 import type { AuthPrincipal } from '../../../auth/index.js';
-import { BlueprintService } from '../../../blueprint/application/services/blueprint.service.js';
-import { ProjectsService } from '../../../projects/application/services/projects.service.js';
+import { BlueprintService } from '../../../blueprint/index.js';
+import { ProjectsService } from '../../../projects/index.js';
 import {
   AiGuardrailError,
   sanitizeAndValidatePrompt,

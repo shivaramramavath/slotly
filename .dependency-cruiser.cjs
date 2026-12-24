@@ -59,7 +59,7 @@ module.exports = {
     },
     {
       name: 'domain-no-framework-imports',
-      severity: 'warn',
+      severity: 'error',
       comment: 'Domain layer must remain framework-agnostic (no @nestjs/*).',
       from: {
         path: '^apps/api/src/modules/[^/]+/domain/',
@@ -70,7 +70,7 @@ module.exports = {
     },
     {
       name: 'modules-only-via-public-index',
-      severity: 'warn',
+      severity: 'error',
       comment: 'Feature modules must import other modules only via their index.ts public API.',
       from: {
         path: '^apps/api/src/modules/([^/]+)/',
@@ -82,7 +82,7 @@ module.exports = {
     },
     {
       name: 'shared-no-feature-imports',
-      severity: 'warn',
+      severity: 'error',
       comment: 'Shared layer must not import feature modules.',
       from: {
         path: '^apps/api/src/shared/',
@@ -93,7 +93,7 @@ module.exports = {
     },
     {
       name: 'infrastructure-no-feature-imports',
-      severity: 'warn',
+      severity: 'error',
       comment: 'Infrastructure layer must not import feature modules.',
       from: {
         path: '^apps/api/src/infrastructure/',

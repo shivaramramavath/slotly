@@ -5,7 +5,7 @@ import type { IAuditLog } from '../../../../../shared/application/interfaces/aud
 import type { IClock } from '../../../../../shared/application/interfaces/clock.port.js';
 import { CORE_TOKENS } from '../../../../../shared/application/interfaces/tokens.js';
 import type { AuthPrincipal } from '../../../../auth/index.js';
-import { StructureService } from '../../../../structure/application/services/structure.service.js';
+import { StructureService } from '../../../../structure/index.js';
 import type {
   AnyResource,
   FacultyResource,

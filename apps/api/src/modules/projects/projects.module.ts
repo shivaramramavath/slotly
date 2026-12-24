@@ -4,10 +4,10 @@ import { CLOCK_PORT, ID_GEN_PORT } from '../../shared/application/interfaces/tok
 import type { IClock } from '../../shared/application/interfaces/clock.port.js';
 import type { IIdGenerator } from '../../shared/application/interfaces/id-generator.port.js';
 import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
-import { BlueprintService } from '../blueprint/application/services/blueprint.service.js';
-import { BlueprintModule } from '../blueprint/blueprint.module.js';
-import { ResourcesModule } from '../resources/resources.module.js';
-import { StructureModule } from '../structure/structure.module.js';
+import { BlueprintService } from '../blueprint/index.js';
+import { BlueprintModule } from '../blueprint/index.js';
+import { ResourcesModule } from '../resources/index.js';
+import { StructureModule } from '../structure/index.js';
 import { ProjectSnapshotBuilder } from './application/use-cases/build-snapshot/project-snapshot.builder.js';
 import { ProjectsService } from './application/services/projects.service.js';
 import { PROJECTS_TOKENS } from './projects.tokens.js';

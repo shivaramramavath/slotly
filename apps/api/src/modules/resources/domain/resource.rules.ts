@@ -1,5 +1,5 @@
 import type { RoomType, UnavailableCell } from '@slotly/contracts';
-import type { InstitutionStructureEntity } from '../../structure/domain/entities.js';
+import type { InstitutionStructureEntity } from '../../structure/index.js';
 import type { FacultyResource } from './entities.js';
 
 export function periodsToApproxHours(periods: number, periodDurationMinutes = 50): number {

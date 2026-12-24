@@ -18,7 +18,7 @@ import type { IClock } from '../../../../shared/application/interfaces/clock.por
 import type { IIdGenerator } from '../../../../shared/application/interfaces/id-generator.port.js';
 import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
 import type { AuthPrincipal } from '../../../auth/index.js';
-import type { IBlueprintInitializer } from '../../../projects/application/services/projects.service.js';
+import type { IBlueprintInitializer } from '../../../projects/index.js';
 import { PROJECTS_TOKENS, type IProjectsRepository } from '../../../projects/index.js';
 import {
   BLUEPRINT_TOKENS,

@@ -2,7 +2,7 @@ import type { Socket } from 'socket.io';
 import type { AuthPrincipal } from '../../../auth/index.js';
 import type { IMembershipRepository, IUserRepository } from '../../../auth/index.js';
 import { verifyAccessToken } from '../../../auth/index.js';
-import type { L1PermissionCache } from '../../../auth/infrastructure/cache/l1-permission-cache.js';
+import type { L1PermissionCache } from '../../../auth/index.js';
 
 export function parseCookieHeader(header: string | undefined): Record<string, string> {
   if (!header) return {};

@@ -2,7 +2,7 @@ import { Body, Controller, ForbiddenException, Get, Inject, Param, Post } from '
 import { StartGenerationSchema } from '@slotly/contracts';
 import { ZodValidationPipe } from '../../../../../shared/common/pipes/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../../../auth/index.js';
-import { CurrentPrincipal, RequireRole } from '../../../../auth/presentation/http/decorators/decorators.js';
+import { CurrentPrincipal, RequireRole } from '../../../../auth/index.js';
 import { GenerationService } from '../../../application/services/generation.service.js';
 
 @Controller()
