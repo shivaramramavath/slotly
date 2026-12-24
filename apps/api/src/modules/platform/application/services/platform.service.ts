@@ -6,12 +6,12 @@ import {
   type PlatformInstitutionStatusActionInput,
   type ReviewTemplateInput,
 } from '@slotly/contracts';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import { AUTH_TOKENS, type ILiveRevocation } from '../../auth/index.js';
-import { PLATFORM_TOKENS, type IPlatformStore } from '../domain/ports.js';
+import type { IAuditLog } from '../../../../shared/application/interfaces/audit-log.port.js';
+import type { IClock } from '../../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../../shared/application/interfaces/id-generator.port.js';
+import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
+import { AUTH_TOKENS, type ILiveRevocation } from '../../../auth/index.js';
+import { PLATFORM_TOKENS, type IPlatformStore } from '../interfaces/platform.ports.js';
 
 @Injectable()
 export class PlatformService {

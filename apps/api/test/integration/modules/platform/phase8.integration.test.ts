@@ -3,16 +3,16 @@ import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { MongoClient } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestAppModule } from '../../../test/support/create-test-app.js';
-import { FakeSolverAdapter } from '../../../test/support/solver-fake.adapter.js';
-import { AnalyticsService } from '../analytics/application/services/analytics.service.js';
-import { AUTH_TOKENS, type IInstitutionRepository, type IMembershipRepository, type IUserRepository } from '../auth/index.js';
-import { NotificationCenterService } from '../notifications/application/services/notification-center.service.js';
-import { ProjectsService } from '../projects/application/services/projects.service.js';
-import { AvailabilityRequestsService } from '../resources/application/use-cases/availability-requests/availability-requests.service.js';
-import { ResourceService } from '../resources/application/services/resource.service.js';
-import { PlatformService } from './application/platform.service.js';
-import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
+import { createTestAppModule } from '../../../support/create-test-app.js';
+import { FakeSolverAdapter } from '../../../support/solver-fake.adapter.js';
+import { AnalyticsService } from '../../../../src/modules/analytics/application/services/analytics.service.js';
+import { AUTH_TOKENS, type IInstitutionRepository, type IMembershipRepository, type IUserRepository } from '../../../../src/modules/auth/index.js';
+import { NotificationCenterService } from '../../../../src/modules/notifications/application/services/notification-center.service.js';
+import { ProjectsService } from '../../../../src/modules/projects/application/services/projects.service.js';
+import { AvailabilityRequestsService } from '../../../../src/modules/resources/application/use-cases/availability-requests/availability-requests.service.js';
+import { ResourceService } from '../../../../src/modules/resources/application/services/resource.service.js';
+import { PlatformService } from '../../../../src/modules/platform/application/services/platform.service.js';
+import { MONGO_CLIENT } from '../../../../src/infrastructure/database/database.module.js';
 
 const MONGO_URI =
   process.env.MONGO_URI ?? 'mongodb://127.0.0.1:27017/slotly_test_p8?replicaSet=rs0';

@@ -1,5 +1,5 @@
 import type { Db } from 'mongodb';
-import { COLLECTIONS } from '../../../infrastructure/database/mongodb/collections.js';
+import { COLLECTIONS } from '../../../../../infrastructure/database/mongodb/collections.js';
 
 export async function inspectInstitutionReadOnly(db: Db, institutionId: string) {
   const [institution, projects] = await Promise.all([

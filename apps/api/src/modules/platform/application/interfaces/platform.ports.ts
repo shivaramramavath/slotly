@@ -1,8 +1,6 @@
 import type { ReviewTemplateInput } from '@slotly/contracts';
 
-export const PLATFORM_TOKENS = {
-  STORE: Symbol('PLATFORM_STORE'),
-} as const;
+export { PLATFORM_TOKENS } from '../../platform.tokens.js';
 
 export interface SupportCaseEntity {
   _id: string;
