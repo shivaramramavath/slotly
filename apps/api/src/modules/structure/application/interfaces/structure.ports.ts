@@ -1,4 +1,4 @@
-import type { InstitutionStructureEntity } from './entities.js';
+import type { InstitutionStructureEntity } from '../../domain/entities.js';
 
 export interface IStructureRepository {
   findByInstitution(institutionId: string): Promise<InstitutionStructureEntity | null>;

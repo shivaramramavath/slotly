@@ -4,10 +4,10 @@ import type {
   InstitutionStructureInput,
   InstitutionType,
 } from '@slotly/contracts';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import type { InstitutionStructureEntity } from '../domain/entities.js';
+import type { IAuditLog } from '../../../../shared/application/interfaces/audit-log.port.js';
+import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
+import type { AuthPrincipal } from '../../../auth/index.js';
+import type { InstitutionStructureEntity } from '../../domain/entities.js';
 import {
   computeDefaultsDiff,
   createDefaultTimetableDefaults,
@@ -15,8 +15,8 @@ import {
   recalculateTimings,
   validateStructureLevels,
   validateTimings,
-} from '../domain/structure.rules.js';
-import type { IStructureRepository } from '../domain/ports.js';
+} from '../../domain/structure.rules.js';
+import type { IStructureRepository } from '../../application/interfaces/structure.ports.js';
 
 export const STRUCTURE_REPO = Symbol('STRUCTURE_REPO');
 export const USED_NODE_CHECKER = Symbol('USED_NODE_CHECKER');

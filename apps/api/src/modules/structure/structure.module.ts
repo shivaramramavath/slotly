@@ -9,9 +9,9 @@ import {
   STRUCTURE_REPO,
   StructureService,
   USED_NODE_CHECKER,
-} from './application/structure.service.js';
-import { StructureRepository } from './infrastructure/structure.repository.js';
-import { StructureController } from './presentation/structure.controller.js';
+} from './application/services/structure.service.js';
+import { StructureRepository } from './infrastructure/persistence/repositories/structure.repository.js';
+import { StructureController } from './presentation/http/controllers/structure.controller.js';
 
 @Module({
   controllers: [StructureController],

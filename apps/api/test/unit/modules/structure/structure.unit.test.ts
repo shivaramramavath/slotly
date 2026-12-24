@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { InstitutionType } from '@slotly/contracts';
-import { AbilityFactory } from '../auth/domain/ability.factory.js';
-import { buildRolesMatrixFromCasl } from '../auth/domain/roles-matrix.js';
+import { AbilityFactory } from '../../../../src/modules/auth/domain/ability.factory.js';
+import { buildRolesMatrixFromCasl } from '../../../../src/modules/auth/domain/roles-matrix.js';
 import {
   computeDefaultsDiff,
   createDefaultTimetableDefaults,
@@ -9,7 +9,7 @@ import {
   recalculateTimings,
   validateStructureLevels,
   validateTimings,
-} from './domain/structure.rules.js';
+} from '../../../../src/modules/structure/domain/structure.rules.js';
 
 describe('Phase 2 unit tests: Structure rules, timings & CASL matrix', () => {
   it('validates level presets across all 6 institution types', () => {
