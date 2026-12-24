@@ -12,7 +12,7 @@ import {
   type RuleIssue,
   type ValidationSnapshot,
 } from '@slotly/validation';
-import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/domain/ports.js';
+import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/index.js';
 import {
   BLUEPRINT_TOKENS,
   type IBlueprintCache,

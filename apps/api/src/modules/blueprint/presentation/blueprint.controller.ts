@@ -24,7 +24,7 @@ import { BlueprintService } from '../application/blueprint.service.js';
 import { ResourceManagementService } from '../application/resource-management.service.js';
 import { RoomAllocationService } from '../domain/room-allocation.service.js';
 import { BlueprintCacheService } from '../infrastructure/blueprint-cache.service.js';
-import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/domain/ports.js';
+import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/index.js';
 
 @Controller('blueprints')
 export class BlueprintController {

@@ -8,7 +8,7 @@ import { FakeSolverAdapter } from '../../../test/support/solver-fake.adapter.js'
 import { AnalyticsService } from '../analytics/application/analytics.service.js';
 import { AUTH_TOKENS, type IInstitutionRepository, type IMembershipRepository, type IUserRepository } from '../auth/index.js';
 import { NotificationCenterService } from '../notifications/application/notification-center.service.js';
-import { ProjectsService } from '../projects/application/projects.service.js';
+import { ProjectsService } from '../projects/application/services/projects.service.js';
 import { AvailabilityRequestsService } from '../resources/application/use-cases/availability-requests/availability-requests.service.js';
 import { ResourceService } from '../resources/application/services/resource.service.js';
 import { PlatformService } from './application/platform.service.js';

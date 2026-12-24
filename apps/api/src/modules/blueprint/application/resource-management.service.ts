@@ -2,7 +2,7 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { ResourceKind } from '@slotly/ops';
 import type { ValidationSnapshot } from '@slotly/validation';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/domain/ports.js';
+import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/index.js';
 import {
   ResourceInheritanceService,
   ResourceOverrideService,

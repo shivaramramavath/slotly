@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { signAccessToken } from '../../src/modules/auth/index.js';
 import { AUTH_TOKENS, type IInstitutionRepository, type IMembershipRepository, type IUserRepository } from '../../src/modules/auth/index.js';
-import { ProjectsService } from '../../src/modules/projects/application/projects.service.js';
+import { ProjectsService } from '../../src/modules/projects/application/services/projects.service.js';
 import { MONGO_CLIENT } from '../../src/health/health.controller.js';
 
 const MONGO_URI =

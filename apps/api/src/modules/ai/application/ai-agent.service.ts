@@ -12,7 +12,7 @@ import type { IClock } from '../../../shared/application/interfaces/clock.port.j
 import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
-import { ProjectsService } from '../../projects/application/projects.service.js';
+import { ProjectsService } from '../../projects/application/services/projects.service.js';
 import {
   AiGuardrailError,
   sanitizeAndValidatePrompt,

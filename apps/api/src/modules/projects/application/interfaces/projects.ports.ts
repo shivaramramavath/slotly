@@ -1,5 +1,5 @@
 import type { ProjectListQuery } from '@slotly/contracts';
-import type { ProjectEntity, ProjectSnapshotEntity, TemplateEntity } from './entities.js';
+import type { ProjectEntity, ProjectSnapshotEntity, TemplateEntity } from '../../domain/entities.js';
 
 export const PROJECTS_TOKENS = {
   PROJECTS_REPO: Symbol('PROJECTS_REPO'),

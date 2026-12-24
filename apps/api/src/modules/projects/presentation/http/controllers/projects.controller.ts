@@ -22,10 +22,10 @@ import {
   type RenameTemplateInput,
   type SaveAsTemplateInput,
 } from '@slotly/contracts';
-import { ZodValidationPipe } from '../../../shared/common/pipes/zod-validation.pipe.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { CurrentPrincipal, RequireRole } from '../../auth/presentation/http/decorators/decorators.js';
-import { ProjectsService } from '../application/projects.service.js';
+import { ZodValidationPipe } from '../../../../../shared/common/pipes/zod-validation.pipe.js';
+import type { AuthPrincipal } from '../../../../auth/index.js';
+import { CurrentPrincipal, RequireRole } from '../../../../auth/presentation/http/decorators/decorators.js';
+import { ProjectsService } from '../../../application/services/projects.service.js';
 
 @Controller()
 export class ProjectsController {

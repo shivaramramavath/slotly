@@ -9,7 +9,7 @@ import {
 import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
 import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
-import { ProjectsService } from '../../projects/application/projects.service.js';
+import { ProjectsService } from '../../projects/application/services/projects.service.js';
 import type { TimetableVersionEntity } from '../domain/entities.js';
 import {
   TIMETABLES_TOKENS,

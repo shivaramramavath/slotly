@@ -14,7 +14,7 @@ import type { IClock } from '../../../shared/application/interfaces/clock.port.j
 import type { IObjectStorage } from '../../../shared/application/interfaces/object-storage.port.js';
 import type { ISolver } from '../../../shared/application/interfaces/solver.port.js';
 import type { ConstraintSetEntity } from '../../constraints/index.js';
-import type { ProjectSnapshotEntity } from '../../projects/domain/entities.js';
+import type { ProjectSnapshotEntity } from '../../projects/index.js';
 import type {
   GenerationRunEntity,
   GenerationSectionStatus,

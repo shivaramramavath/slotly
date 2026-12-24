@@ -1,12 +1,12 @@
 import type { ProjectListQuery } from '@slotly/contracts';
 import type { Collection, Db } from 'mongodb';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
-import { SystemClock } from '../../../shared/common/utils/clock.adapter.js';
-import { UlidGenerator } from '../../../shared/common/utils/id-generator.adapter.js';
-import { TenantRequiredError } from '../../../infrastructure/database/mongodb/base.repository.js';
-import type { ProjectEntity, ProjectSnapshotEntity, TemplateEntity } from '../domain/entities.js';
-import type { IProjectsRepository, ITemplatesRepository } from '../domain/ports.js';
+import type { IClock } from '../../../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../../../shared/application/interfaces/id-generator.port.js';
+import { SystemClock } from '../../../../../shared/common/utils/clock.adapter.js';
+import { UlidGenerator } from '../../../../../shared/common/utils/id-generator.adapter.js';
+import { TenantRequiredError } from '../../../../../infrastructure/database/mongodb/base.repository.js';
+import type { ProjectEntity, ProjectSnapshotEntity, TemplateEntity } from '../../../domain/entities.js';
+import type { IProjectsRepository, ITemplatesRepository } from '../../../application/interfaces/projects.ports.js';
 
 function requireTenant(institutionId: string, op: string): void {
   if (!institutionId || institutionId.trim() === '') {

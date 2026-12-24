@@ -17,7 +17,7 @@ import {
   type IMembershipRepository,
 } from '../../auth/index.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
-import { ProjectsService } from '../../projects/application/projects.service.js';
+import { ProjectsService } from '../../projects/application/services/projects.service.js';
 import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/index.js';
 import { TimetableService } from '../../timetables/application/timetable.service.js';
 import type { TimetableVersionEntity } from '../../timetables/domain/entities.js';

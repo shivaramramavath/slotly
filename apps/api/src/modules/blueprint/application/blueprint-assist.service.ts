@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { evaluateBlueprint } from '@slotly/validation';
 import { DomainNotFoundError } from '../../../shared/domain/exceptions/domain.error.js';
-import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/domain/ports.js';
+import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/index.js';
 import { proposeFacultyAssignments } from '../domain/auto-assign.service.js';
 import { BLUEPRINT_TOKENS, type IBlueprintRepository } from '../domain/ports.js';
 

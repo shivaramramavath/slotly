@@ -8,16 +8,16 @@ import type {
   SaveAsTemplateInput,
 } from '@slotly/contracts';
 import { createEmptyBlueprintState, type BlueprintDocumentState } from '@slotly/ops';
-import { ProjectSnapshotBuilder } from './project-snapshot.builder.js';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import type { IUnitOfWork } from '../../../shared/application/interfaces/unit-of-work.port.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/index.js';
-import { StructureService } from '../../structure/application/services/structure.service.js';
-import type { IFirstProjectCreator } from '../../tenancy/index.js';
-import { PROJECTS_TOKENS, type IProjectsRepository, type ITemplatesRepository } from '../domain/ports.js';
+import { ProjectSnapshotBuilder } from '../use-cases/build-snapshot/project-snapshot.builder.js';
+import type { IAuditLog } from '../../../../shared/application/interfaces/audit-log.port.js';
+import type { IIdGenerator } from '../../../../shared/application/interfaces/id-generator.port.js';
+import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
+import type { IUnitOfWork } from '../../../../shared/application/interfaces/unit-of-work.port.js';
+import type { AuthPrincipal } from '../../../auth/index.js';
+import { RESOURCES_TOKENS, type IResourceRepository } from '../../../resources/index.js';
+import { StructureService } from '../../../structure/index.js';
+import type { IFirstProjectCreator } from '../../../tenancy/index.js';
+import { PROJECTS_TOKENS, type IProjectsRepository, type ITemplatesRepository } from '../interfaces/projects.ports.js';
 
 export interface IBlueprintInitializer {
   initializeBlueprint(

@@ -5,7 +5,7 @@ import type { IIdGenerator } from '../../../shared/application/interfaces/id-gen
 import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
 import { ConstraintsService } from '../../constraints/application/services/constraints.service.js';
-import { ProjectsService } from '../../projects/application/projects.service.js';
+import { ProjectsService } from '../../projects/application/services/projects.service.js';
 import type { ResolvedIssueEntry, ValidationRunEntity } from '../domain/entities.js';
 import { VALIDATION_TOKENS, type IValidationRunsRepository } from '../domain/ports.js';
 
