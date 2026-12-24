@@ -9,22 +9,22 @@ import {
   evaluateBlueprint,
   type CandidateConstraintOptions,
 } from '@slotly/validation';
-import type { ICache } from '../../../shared/application/interfaces/cache.port.js';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import type { IObjectStorage } from '../../../shared/application/interfaces/object-storage.port.js';
-import type { ISolver } from '../../../shared/application/interfaces/solver.port.js';
-import type { ConstraintSetEntity } from '../../constraints/index.js';
-import type { ProjectSnapshotEntity } from '../../projects/index.js';
+import type { ICache } from '../../../../../shared/application/interfaces/cache.port.js';
+import type { IClock } from '../../../../../shared/application/interfaces/clock.port.js';
+import type { IObjectStorage } from '../../../../../shared/application/interfaces/object-storage.port.js';
+import type { ISolver } from '../../../../../shared/application/interfaces/solver.port.js';
+import type { ConstraintSetEntity } from '../../../../constraints/index.js';
+import type { ProjectSnapshotEntity } from '../../../../projects/index.js';
 import type {
   GenerationRunEntity,
   GenerationSectionStatus,
   GenerationStageState,
-} from '../domain/entities.js';
+} from '../../../domain/entities.js';
 import type {
   IGenerationCancelSignal,
   IGenerationProgressPublisher,
   IGenerationRunsRepository,
-} from '../domain/ports.js';
+} from '../../interfaces/generation.ports.js';
 
 // Pipeline stages initialized via generation-stages.ts
 

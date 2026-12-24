@@ -6,15 +6,15 @@ import { NestFactory } from '@nestjs/core';
 import type { MongoClient } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestAppModule } from '../../../test/support/create-test-app.js';
-import { CORE_TOKENS } from '../../shared/application/interfaces/tokens.js';
+import { CORE_TOKENS } from '../../../../src/shared/application/interfaces/tokens.js';
 import { InMemoryObjectStorageAdapter } from '../../../test/support/object-storage-inmemory.adapter.js';
 import { FakeSolverAdapter } from '../../../test/support/solver-fake.adapter.js';
-import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
-import { BlueprintService } from '../blueprint/application/services/blueprint.service.js';
-import { ConstraintsService } from '../constraints/application/services/constraints.service.js';
-import { ProjectsService } from '../projects/application/services/projects.service.js';
-import { ResourceService } from '../resources/application/services/resource.service.js';
-import { GenerationService } from './application/generation.service.js';
+import { MONGO_CLIENT } from '../../../../src/infrastructure/database/database.module.js';
+import { BlueprintService } from '../../../../src/modules/blueprint/application/services/blueprint.service.js';
+import { ConstraintsService } from '../../../../src/modules/constraints/application/services/constraints.service.js';
+import { ProjectsService } from '../../../../src/modules/projects/application/services/projects.service.js';
+import { ResourceService } from '../../../../src/modules/resources/application/services/resource.service.js';
+import { GenerationService } from '../../../../src/modules/generation/application/services/generation.service.js';
 
 const MONGO_URI =
   process.env.MONGO_URI ?? 'mongodb://127.0.0.1:27017/slotly_test_p6?replicaSet=rs0';

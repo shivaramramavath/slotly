@@ -5,30 +5,30 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { StartGenerationInput } from '@slotly/contracts';
-import { AppConfigService } from '../../../config/config.service.js';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import type { ICache } from '../../../shared/application/interfaces/cache.port.js';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
-import type { IJobQueue } from '../../../shared/application/interfaces/job-queue.port.js';
-import type { IObjectStorage } from '../../../shared/application/interfaces/object-storage.port.js';
-import type { IOutbox } from '../../../shared/application/interfaces/outbox.port.js';
-import type { ISolver } from '../../../shared/application/interfaces/solver.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import { BlueprintService } from '../../blueprint/application/services/blueprint.service.js';
-import { ConstraintsService } from '../../constraints/application/services/constraints.service.js';
-import { ProjectsService } from '../../projects/application/services/projects.service.js';
-import { ValidationService } from '../../validation/application/services/validation.service.js';
-import type { GenerationRunEntity, TimetableDraftVersionEntity } from '../domain/entities.js';
+import { AppConfigService } from '../../../../config/config.service.js';
+import type { IAuditLog } from '../../../../shared/application/interfaces/audit-log.port.js';
+import type { ICache } from '../../../../shared/application/interfaces/cache.port.js';
+import type { IClock } from '../../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../../shared/application/interfaces/id-generator.port.js';
+import type { IJobQueue } from '../../../../shared/application/interfaces/job-queue.port.js';
+import type { IObjectStorage } from '../../../../shared/application/interfaces/object-storage.port.js';
+import type { IOutbox } from '../../../../shared/application/interfaces/outbox.port.js';
+import type { ISolver } from '../../../../shared/application/interfaces/solver.port.js';
+import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
+import { BlueprintService } from '../../../blueprint/application/services/blueprint.service.js';
+import { ConstraintsService } from '../../../constraints/application/services/constraints.service.js';
+import { ProjectsService } from '../../../projects/application/services/projects.service.js';
+import { ValidationService } from '../../../validation/application/services/validation.service.js';
+import type { GenerationRunEntity, TimetableDraftVersionEntity } from '../../domain/entities.js';
 import {
   GENERATION_TOKENS,
   type IGenerationCancelSignal,
   type IGenerationProgressPublisher,
   type IGenerationRunsRepository,
   type ITimetableVersionsRepository,
-} from '../domain/ports.js';
-import { buildInitialStages, executeGenerationPipeline } from './generation-pipeline.js';
-import { GenerationQueriesService } from './generation-queries.service.js';
+} from '../interfaces/generation.ports.js';
+import { buildInitialStages, executeGenerationPipeline } from '../use-cases/generation-pipeline/generation-pipeline.js';
+import { GenerationQueriesService } from '../use-cases/generation-queries/generation-queries.service.js';
 
 @Injectable()
 export class GenerationService {

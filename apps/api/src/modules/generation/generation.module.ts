@@ -4,17 +4,17 @@ import { BlueprintModule } from '../blueprint/blueprint.module.js';
 import { ConstraintsModule } from '../constraints/constraints.module.js';
 import { ProjectsModule } from '../projects/projects.module.js';
 import { ValidationModule } from '../validation/validation.module.js';
-import { GenerationQueriesService } from './application/generation-queries.service.js';
-import { GenerationService } from './application/generation.service.js';
-import { GENERATION_TOKENS } from './domain/ports.js';
+import { GenerationQueriesService } from './application/use-cases/generation-queries/generation-queries.service.js';
+import { GenerationService } from './application/services/generation.service.js';
+import { GENERATION_TOKENS } from './application/interfaces/generation.ports.js';
 import {
   GenerationMongoRepository,
   RedisGenerationCancelSignal,
   RedisGenerationProgressPublisher,
   TimetableVersionsMongoRepository,
-} from './infrastructure/generation-mongo.repository.js';
-import { GenerationController } from './presentation/generation.controller.js';
-import { GenerationGateway } from './presentation/generation.gateway.js';
+} from './infrastructure/persistence/repositories/generation-mongo.repository.js';
+import { GenerationController } from './presentation/http/controllers/generation.controller.js';
+import { GenerationGateway } from './presentation/websocket/generation.gateway.js';
 
 @Module({
   imports: [

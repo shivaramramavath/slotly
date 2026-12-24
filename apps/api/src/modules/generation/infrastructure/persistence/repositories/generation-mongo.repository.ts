@@ -1,17 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import type { MongoClient } from 'mongodb';
-import { BaseRepository } from '../../../infrastructure/database/mongodb/base.repository.js';
-import { REDIS_CLIENT } from '../../../infrastructure/cache/cache.module.js';
-import { MONGO_CLIENT } from '../../../infrastructure/database/database.module.js';
-import type { GenerationRunEntity, TimetableDraftVersionEntity } from '../domain/entities.js';
+import { BaseRepository } from '../../../../../infrastructure/database/mongodb/base.repository.js';
+import { REDIS_CLIENT } from '../../../../../infrastructure/cache/cache.module.js';
+import { MONGO_CLIENT } from '../../../../../infrastructure/database/database.module.js';
+import type { GenerationRunEntity, TimetableDraftVersionEntity } from '../../../domain/entities.js';
 import type {
   GenerationProgressEvent,
   IGenerationCancelSignal,
   IGenerationProgressPublisher,
   IGenerationRunsRepository,
   ITimetableVersionsRepository,
-} from '../domain/ports.js';
+} from '../../../application/interfaces/generation.ports.js';
 
 @Injectable()
 export class GenerationMongoRepository

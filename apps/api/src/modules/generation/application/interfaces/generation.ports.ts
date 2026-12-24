@@ -1,4 +1,4 @@
-import type { GenerationRunEntity, TimetableDraftVersionEntity } from './entities.js';
+import type { GenerationRunEntity, TimetableDraftVersionEntity } from '../../domain/entities.js';
 
 export const GENERATION_TOKENS = {
   REPO: Symbol('GENERATION_RUNS_REPO'),
