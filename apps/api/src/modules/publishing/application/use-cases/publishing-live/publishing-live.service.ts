@@ -1,20 +1,20 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ICache } from '../../../shared/application/interfaces/cache.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
+import type { ICache } from '../../../../../shared/application/interfaces/cache.port.js';
+import { CORE_TOKENS } from '../../../../../shared/application/interfaces/tokens.js';
 import {
   DomainForbiddenError,
   DomainNotFoundError,
-} from '../../../shared/domain/exceptions/domain.error.js';
-import { AUTH_TOKENS, type IMembershipRepository } from '../../auth/index.js';
-import { BlueprintService } from '../../blueprint/application/services/blueprint.service.js';
-import { ProjectsService } from '../../projects/application/services/projects.service.js';
-import type { FacultyResource } from '../../resources/index.js';
-import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/index.js';
+} from '../../../../../shared/domain/exceptions/domain.error.js';
+import { AUTH_TOKENS, type IMembershipRepository } from '../../../../auth/index.js';
+import { BlueprintService } from '../../../../blueprint/application/services/blueprint.service.js';
+import { ProjectsService } from '../../../../projects/application/services/projects.service.js';
+import type { FacultyResource } from '../../../../resources/index.js';
+import { RESOURCES_TOKENS, type IResourceRepository } from '../../../../resources/index.js';
 import {
   TIMETABLES_TOKENS,
   type ITimetableVersionsStore,
-} from '../../timetables/index.js';
-import type { PublishedCellView } from './publishing.service.js';
+} from '../../../../timetables/index.js';
+import type { PublishedCellView } from '../../services/publishing.service.js';
 
 @Injectable()
 export class PublishingLiveService {

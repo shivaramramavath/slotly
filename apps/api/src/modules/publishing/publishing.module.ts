@@ -5,12 +5,12 @@ import { ProjectsModule } from '../projects/projects.module.js';
 import { ResourcesModule } from '../resources/resources.module.js';
 import { EditorGateway } from '../timetables/presentation/websocket/editor.gateway.js';
 import { TimetablesModule } from '../timetables/timetables.module.js';
-import { PublishingLiveService } from './application/publishing-live.service.js';
-import { PublishingService } from './application/publishing.service.js';
-import { PUBLISHING_TOKENS } from './domain/ports.js';
-import { PublishMongoTransactionStore } from './infrastructure/publish-mongo.repository.js';
-import { LiveGateway } from './presentation/live.gateway.js';
-import { PublishingController } from './presentation/publishing.controller.js';
+import { PublishingLiveService } from './application/use-cases/publishing-live/publishing-live.service.js';
+import { PublishingService } from './application/services/publishing.service.js';
+import { PUBLISHING_TOKENS } from './publishing.tokens.js';
+import { PublishMongoTransactionStore } from './infrastructure/persistence/repositories/publish-mongo.repository.js';
+import { LiveGateway } from './presentation/websocket/live.gateway.js';
+import { PublishingController } from './presentation/http/controllers/publishing.controller.js';
 
 @Module({
   imports: [AuthModule, ProjectsModule, BlueprintModule, ResourcesModule, TimetablesModule],

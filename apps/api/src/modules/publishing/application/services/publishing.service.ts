@@ -6,29 +6,29 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { TogglePublicLinkInput } from '@slotly/contracts';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import type { ICache } from '../../../shared/application/interfaces/cache.port.js';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import type { IUnitOfWork } from '../../../shared/application/interfaces/unit-of-work.port.js';
+import type { IAuditLog } from '../../../../shared/application/interfaces/audit-log.port.js';
+import type { ICache } from '../../../../shared/application/interfaces/cache.port.js';
+import type { IClock } from '../../../../shared/application/interfaces/clock.port.js';
+import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
+import type { IUnitOfWork } from '../../../../shared/application/interfaces/unit-of-work.port.js';
 import {
   AUTH_TOKENS,
   type IInstitutionRepository,
   type IMembershipRepository,
-} from '../../auth/index.js';
-import { BlueprintService } from '../../blueprint/application/services/blueprint.service.js';
-import { ProjectsService } from '../../projects/application/services/projects.service.js';
-import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/index.js';
-import { TimetableService } from '../../timetables/application/services/timetable.service.js';
-import type { TimetableVersionEntity } from '../../timetables/index.js';
-import { TIMETABLES_TOKENS, type ITimetableVersionsStore } from '../../timetables/index.js';
+} from '../../../auth/index.js';
+import { BlueprintService } from '../../../blueprint/application/services/blueprint.service.js';
+import { ProjectsService } from '../../../projects/application/services/projects.service.js';
+import { RESOURCES_TOKENS, type IResourceRepository } from '../../../resources/index.js';
+import { TimetableService } from '../../../timetables/application/services/timetable.service.js';
+import type { TimetableVersionEntity } from '../../../timetables/index.js';
+import { TIMETABLES_TOKENS, type ITimetableVersionsStore } from '../../../timetables/index.js';
 import {
   PUBLISHING_TOKENS,
   type IEditorCloseNotifier,
   type ILivePublishNotifier,
   type IPublishTransactionStore,
-} from '../domain/ports.js';
-import { PublishingLiveService } from './publishing-live.service.js';
+} from '../interfaces/publishing.ports.js';
+import { PublishingLiveService } from '../use-cases/publishing-live/publishing-live.service.js';
 
 export interface PublishedCellView {
   sectionId: string;

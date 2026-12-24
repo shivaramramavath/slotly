@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { MongoClient } from 'mongodb';
-import { MONGO_CLIENT } from '../../../infrastructure/database/database.module.js';
-import type { IPublishTransactionStore } from '../domain/ports.js';
+import { MONGO_CLIENT } from '../../../../../infrastructure/database/database.module.js';
+import type { IPublishTransactionStore } from '../../../application/interfaces/publishing.ports.js';
 
 @Injectable()
 export class PublishMongoTransactionStore implements IPublishTransactionStore {
