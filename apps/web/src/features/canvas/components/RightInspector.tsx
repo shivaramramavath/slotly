@@ -1,41 +1,19 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import type { BlueprintDocumentState, BlueprintOp } from '@slotly/ops';
 import {
   AlertTriangle,
   BookOpen,
-  CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Circle,
-  Minus,
-  Plus,
-  RefreshCw,
-  RotateCcw,
   Sliders,
-  Trash2,
-  Undo2,
-  Wand2,
   Wrench,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Combobox, type ComboboxOption } from '@/shared/ui/combobox';
-import { routes } from '@/config/routes';
 import type { ResourceRowDto } from '@/features/resources/api/resources.api';
 import type { CanvasGraphNode } from '../api/canvas.api';
-import { formatRoomType } from '../model/drop-rules';
-import { pluralize } from '../model/formatters';
+import { runBlueprintChecks } from '../model/inspector-models';
 import {
-  computeSetupChecklist,
-  CONSTRAINT_DEFINITIONS,
-  evaluateConstraintConflicts,
-  runBlueprintChecks,
-} from '../model/inspector-models';
-import {
-  computeAutoFillOps,
   computeResourceCoverageWarnings,
   FacultyPickerAdapter,
   getAncestorInheritedIds,
@@ -44,7 +22,10 @@ import {
   SubjectsPickerAdapter,
   type ResourceSubTab,
 } from '../model/resource-picker';
-import { ResourcePickerList } from './ResourcePickerList';
+import { InspectorChecksTab } from './inspector/InspectorChecksTab';
+import { InspectorConstraintsTab } from './inspector/InspectorConstraintsTab';
+import { InspectorGeneralTab } from './inspector/InspectorGeneralTab';
+import { InspectorResourcesTab } from './inspector/InspectorResourcesTab';
 
 export type InspectorTab = 'General' | 'Resources' | 'Constraints' | 'Checks';
 
@@ -86,34 +67,7 @@ export function RightInspector({
   onUndo?: () => void;
 }) {
   const [resourceSubTab, setResourceSubTab] = React.useState<ResourceSubTab>('subjects');
-  const [assignBySubjectOpen, setAssignBySubjectOpen] = React.useState(false);
-  const [autoAssignResult, setAutoAssignResult] = React.useState<string | null>(null);
-  const [labelDraft, setLabelDraft] = React.useState('');
-  const [strengthDraft, setStrengthDraft] = React.useState(60);
-  const [yearDraft, setYearDraft] = React.useState(state.scope.academicYear);
-  const [termDraft, setTermDraft] = React.useState(state.scope.term);
-  const [semesterDraft, setSemesterDraft] = React.useState(state.scope.semester);
-  const [scopeError, setScopeError] = React.useState<string | null>(null);
   const [checkTick, setCheckTick] = React.useState(0);
-
-  React.useEffect(() => {
-    setYearDraft(state.scope.academicYear ?? '');
-    setTermDraft(state.scope.term ?? '');
-    setSemesterDraft(state.scope.semester ?? '');
-  }, [state.scope.academicYear, state.scope.term, state.scope.semester]);
-
-  const selectedSection = React.useMemo(
-    () =>
-      selectedNode?.level === 'section'
-        ? state.sections.find((s) => s.sectionId === selectedNode.id) ?? null
-        : null,
-    [selectedNode, state.sections],
-  );
-
-  React.useEffect(() => {
-    setLabelDraft(selectedNode?.label ?? '');
-    setStrengthDraft(selectedSection?.strength ?? selectedNode?.strength ?? 60);
-  }, [selectedNode, selectedSection]);
 
   const nodeId = selectedNode?.id ?? 'inst';
   const isInstitutionNode = !selectedNode || selectedNode.level === 'institution';
@@ -195,27 +149,29 @@ export function RightInspector({
     [state, selectedFacultyIds, selectedRoomIds, facultyList, roomList],
   );
 
-  const constraintConflicts = React.useMemo(
-    () => evaluateConstraintConflicts(state, nodeId),
-    [state, nodeId],
-  );
-
-  const checkItems = React.useMemo(
-    () => {
-      void checkTick;
-      return runBlueprintChecks({
-        state,
-        nodeId,
-        nodeLevel: selectedNode?.level,
-        nodeStrength: selectedNode?.strength,
-        selectedFacultyIds,
-        selectedRoomIds,
-        facultyList,
-        roomList,
-      });
-    },
-    [checkTick, state, nodeId, selectedNode?.level, selectedNode?.strength, selectedFacultyIds, selectedRoomIds, facultyList, roomList],
-  );
+  const checkItems = React.useMemo(() => {
+    void checkTick;
+    return runBlueprintChecks({
+      state,
+      nodeId,
+      nodeLevel: selectedNode?.level,
+      nodeStrength: selectedNode?.strength,
+      selectedFacultyIds,
+      selectedRoomIds,
+      facultyList,
+      roomList,
+    });
+  }, [
+    checkTick,
+    state,
+    nodeId,
+    selectedNode?.level,
+    selectedNode?.strength,
+    selectedFacultyIds,
+    selectedRoomIds,
+    facultyList,
+    roomList,
+  ]);
 
   const blockingChecks = React.useMemo(
     () => checkItems.filter((c) => c.severity === 'blocking'),
@@ -225,13 +181,6 @@ export function RightInspector({
     () => checkItems.filter((c) => c.severity === 'warning'),
     [checkItems],
   );
-  const setupChecklist = React.useMemo(() => computeSetupChecklist(state), [state]);
-  const totalWeeklyPeriods = React.useMemo(
-    () => state.subjects.reduce((acc, s) => acc + s.periodsPerWeek, 0),
-    [state.subjects],
-  );
-
-  const totalIssueCount = issueCount;
 
   const tabs: Array<{ id: InspectorTab; label: string; icon: React.ReactNode; badge?: number }> = [
     { id: 'General', label: 'General', icon: <Wrench className="h-4 w-4" /> },
@@ -243,7 +192,7 @@ export function RightInspector({
       id: 'Checks',
       label: 'Checks',
       icon: <AlertTriangle className="h-4 w-4" />,
-      badge: totalIssueCount,
+      badge: issueCount,
     },
   ];
 
@@ -342,682 +291,59 @@ export function RightInspector({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3.5 text-xs">
-        {effectiveActiveTab === 'General' && (
-          <div className="space-y-3 text-zinc-300">
-            {selectedNode && selectedNode.id !== 'inst' ? (
-              <div className="space-y-1.5">
-                <label htmlFor="node-name-input" className="mono-label block text-[10px] text-zinc-400">
-                  NODE NAME
-                </label>
-                <div className="flex gap-1.5">
-                  <input
-                    id="node-name-input"
-                    value={labelDraft}
-                    onChange={(e) => setLabelDraft(e.target.value)}
-                    className="h-8 flex-1 rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-xs text-zinc-100"
-                  />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={!labelDraft.trim() || labelDraft === selectedNode.label}
-                    onClick={() => {
-                      if (selectedSection) {
-                        onEnqueueOp({
-                          type: 'renameSection',
-                          sectionId: selectedSection.sectionId,
-                          name: labelDraft.trim(),
-                        } as never);
-                      } else {
-                        onEnqueueOp({
-                          type: 'renameHierarchyNode',
-                          nodeId: selectedNode.id,
-                          label: labelDraft.trim(),
-                        } as never);
-                      }
-                    }}
-                  >
-                    Save
-                  </Button>
-                </div>
-              </div>
-            ) : null}
+        {effectiveActiveTab === 'General' ? (
+          <InspectorGeneralTab
+            selectedNode={selectedNode}
+            allNodes={allNodes}
+            state={state}
+            isInstitutionNode={isInstitutionNode}
+            isRoomEligibleNode={isRoomEligibleNode}
+            facultyCount={facultyAdapter.getSelectedCount()}
+            roomCount={roomsAdapter.getSelectedCount()}
+            onSelectTab={onSelectTab}
+            onSelectResourceSubTab={setResourceSubTab}
+            onEnqueueOp={onEnqueueOp}
+          />
+        ) : null}
 
-            {selectedSection ? (
-              <>
-                <div className="space-y-1.5">
-                  <label htmlFor="sec-strength" className="mono-label block text-[10px] text-zinc-400">
-                    STUDENT STRENGTH
-                  </label>
-                  <div className="flex gap-1.5">
-                    <input
-                      id="sec-strength"
-                      type="number"
-                      min={1}
-                      max={1000}
-                      value={strengthDraft}
-                      onChange={(e) => setStrengthDraft(Number(e.target.value || 1))}
-                      className="h-8 w-24 rounded-lg border border-white/15 bg-zinc-950 px-2.5 font-mono text-xs text-zinc-100"
-                    />
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={strengthDraft === selectedSection.strength}
-                      onClick={() =>
-                        onEnqueueOp({
-                          type: 'setStrength',
-                          sectionId: selectedSection.sectionId,
-                          strength: strengthDraft,
-                        } as never)
-                      }
-                    >
-                      Update
-                    </Button>
-                  </div>
-                </div>
-              </>
-            ) : null}
+        {effectiveActiveTab === 'Resources' && !isInstitutionNode ? (
+          <InspectorResourcesTab
+            selectedNode={selectedNode}
+            state={state}
+            facultyList={facultyList}
+            roomList={roomList}
+            autoAssignBusy={autoAssignBusy}
+            effectiveResourceSubTab={effectiveResourceSubTab}
+            isRoomEligibleNode={isRoomEligibleNode}
+            showRoomInventoryTab={showRoomInventoryTab}
+            subjectsAdapter={subjectsAdapter}
+            facultyAdapter={facultyAdapter}
+            roomsAdapter={roomsAdapter}
+            activeResourceAdapter={activeResourceAdapter}
+            coverageWarnings={coverageWarnings}
+            onSelectResourceSubTab={setResourceSubTab}
+            onEnqueueOp={onEnqueueOp}
+            onAutoAssign={onAutoAssign}
+            onUndo={onUndo}
+          />
+        ) : null}
 
-            {/* Editable Academic Scope */}
-            <div className="space-y-2 rounded-lg border border-white/10 bg-zinc-950/70 p-2.5">
-              <span className="mono-label block text-[10px] text-zinc-400">ACADEMIC SCOPE</span>
-              <div className="grid grid-cols-1 gap-2">
-                <div>
-                  <label htmlFor="scope-year" className="block text-[10px] text-zinc-400">
-                    Academic year
-                  </label>
-                  <input
-                    id="scope-year"
-                    value={yearDraft}
-                    onChange={(e) => setYearDraft(e.target.value)}
-                    className="mt-0.5 h-7 w-full rounded border border-white/15 bg-zinc-950 px-2 text-xs text-zinc-100 focus:border-white/35 focus:outline-none"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <div>
-                    <label htmlFor="scope-term" className="block text-[10px] text-zinc-400">
-                      Term
-                    </label>
-                    <input
-                      id="scope-term"
-                      value={termDraft}
-                      onChange={(e) => setTermDraft(e.target.value)}
-                      className="mt-0.5 h-7 w-full rounded border border-white/15 bg-zinc-950 px-2 text-xs text-zinc-100 focus:border-white/35 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="scope-semester" className="block text-[10px] text-zinc-400">
-                      Semester
-                    </label>
-                    <input
-                      id="scope-semester"
-                      value={semesterDraft}
-                      onChange={(e) => setSemesterDraft(e.target.value)}
-                      className="mt-0.5 h-7 w-full rounded border border-white/15 bg-zinc-950 px-2 text-xs text-zinc-100 focus:border-white/35 focus:outline-none"
-                    />
-                  </div>
-                </div>
-                {scopeError ? <p className="text-[11px] text-red-400">{scopeError}</p> : null}
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={
-                    yearDraft === state.scope.academicYear &&
-                    termDraft === state.scope.term &&
-                    semesterDraft === state.scope.semester
-                  }
-                  onClick={() => {
-                    if (!yearDraft.trim() || !termDraft.trim() || !semesterDraft.trim()) {
-                      setScopeError('Academic year, term, and semester are required.');
-                      return;
-                    }
-                    setScopeError(null);
-                    onEnqueueOp({
-                      type: 'setScope',
-                      scope: {
-                        ...state.scope,
-                        academicYear: yearDraft.trim(),
-                        term: termDraft.trim(),
-                        semester: semesterDraft.trim(),
-                      },
-                    } as never);
-                  }}
-                  className="h-7 w-full text-[11px]"
-                >
-                  Save scope
-                </Button>
-              </div>
-            </div>
+        {effectiveActiveTab === 'Constraints' ? (
+          <InspectorConstraintsTab nodeId={nodeId} state={state} onEnqueueOp={onEnqueueOp} />
+        ) : null}
 
-            {/* Interactive Summary Cards */}
-            <div>
-              <span className="mono-label mb-1.5 block text-[10px] text-zinc-400">
-                BLUEPRINT SUMMARY
-              </span>
-              <div className="grid grid-cols-2 gap-1.5">
-                {[
-                  {
-                    label: pluralize(state.sections.length, 'section'),
-                    value: state.sections.length,
-                    onClick: () => onSelectTab('Checks'),
-                  },
-                  ...(!isInstitutionNode
-                    ? [
-                        {
-                          label: pluralize(state.subjects.length, 'subject'),
-                          value: state.subjects.length,
-                          onClick: () => {
-                            setResourceSubTab('subjects');
-                            onSelectTab('Resources');
-                          },
-                        },
-                        {
-                          label: 'Faculty selected',
-                          value: facultyAdapter.getSelectedCount(),
-                          onClick: () => {
-                            setResourceSubTab('faculty');
-                            onSelectTab('Resources');
-                          },
-                        },
-                      ]
-                    : [
-                        {
-                          label: 'Departments',
-                          value: allNodes.filter((n) => n.level === 'department').length,
-                          onClick: () => onSelectTab('General'),
-                        },
-                      ]),
-                  ...(isRoomEligibleNode
-                    ? [
-                        {
-                          label: 'Rooms assigned',
-                          value: roomsAdapter.getSelectedCount(),
-                          onClick: () => {
-                            setResourceSubTab('rooms');
-                            onSelectTab('Resources');
-                          },
-                        },
-                      ]
-                    : []),
-                  {
-                    label: `${pluralize(totalWeeklyPeriods, 'period')}/wk`,
-                    value: totalWeeklyPeriods,
-                    onClick: () => onSelectTab('Constraints'),
-                  },
-                ].map((card) => (
-                  <button
-                    key={card.label}
-                    type="button"
-                    onClick={card.onClick}
-                    className="rounded-lg border border-white/10 bg-zinc-950 p-2 text-left transition hover:border-white/25"
-                  >
-                    <div className="font-mono text-sm font-semibold text-zinc-100">
-                      {card.value}
-                    </div>
-                    <div className="truncate text-[10px] text-zinc-400">{card.label}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Setup Progress Checklist */}
-            <div className="space-y-1.5 rounded-lg border border-white/10 bg-zinc-950/70 p-2.5">
-              <span className="mono-label block text-[10px] text-zinc-400">SETUP PROGRESS</span>
-              {setupChecklist.map((step) => (
-                <button
-                  key={step.id}
-                  type="button"
-                  onClick={() => onSelectTab(step.targetTab)}
-                  className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left text-[11px] text-zinc-300 hover:bg-white/5"
-                >
-                  {step.done ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                  ) : (
-                    <Circle className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
-                  )}
-                  <span className={step.done ? 'text-zinc-200' : 'text-zinc-400'}>
-                    {step.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {effectiveActiveTab === 'Resources' && !isInstitutionNode && (
-          <div className="flex min-h-0 flex-1 flex-col gap-2.5">
-            {selectedNode?.level === 'department' ? (
-              <div className="shrink-0 rounded-lg border border-white/10 bg-zinc-950/70 px-2.5 py-1.5 text-[11px] text-zinc-400">
-                Department owns Faculty, Subjects, and Room inventory inherited by descendants.
-              </div>
-            ) : effectiveResourceSubTab === 'rooms' && !isRoomEligibleNode ? (
-              <div className="shrink-0 rounded-lg border border-white/10 bg-zinc-950/70 px-2.5 py-1.5 text-[11px] text-zinc-400">
-                Inherited room availability. Actual room allocation is configured on Section &amp; Batch nodes.
-              </div>
-            ) : null}
-            {/* Fixed Sub-tabs + Auto-assign */}
-            <div className="flex shrink-0 items-center justify-between gap-2">
-              <div role="tablist" aria-label="Resource categories" className="flex gap-1">
-                {(
-                  [
-                    { id: 'subjects', label: 'Subjects', count: subjectsAdapter.getSelectedCount() },
-                    { id: 'faculty', label: 'Faculty', count: facultyAdapter.getSelectedCount() },
-                    ...(showRoomInventoryTab
-                      ? [{ id: 'rooms' as const, label: 'Rooms', count: roomsAdapter.getSelectedCount() }]
-                      : []),
-                  ] as const
-                ).map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={effectiveResourceSubTab === sub.id}
-                    onClick={() => setResourceSubTab(sub.id)}
-                    className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
-                      effectiveResourceSubTab === sub.id
-                        ? 'border-white/35 bg-white/10 text-white'
-                        : 'border-white/10 bg-zinc-950 text-zinc-400 hover:border-white/25 hover:text-zinc-200'
-                    }`}
-                  >
-                    {sub.label}{' '}
-                    <span className="font-mono text-[10px] text-zinc-400">({sub.count})</span>
-                  </button>
-                ))}
-              </div>
-
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={autoAssignBusy || state.subjects.length === 0}
-                onClick={() => {
-                  const preferredDept = selectedNode?.label;
-                  const localOps = computeAutoFillOps(state, facultyList, roomList, preferredDept);
-                  if (localOps.length > 0) {
-                    for (const op of localOps) {
-                      onEnqueueOp({
-                        type: 'assignFaculty',
-                        subjectId: op.subjectId,
-                        facultyId: op.id,
-                        source: 'auto',
-                      } as never);
-                    }
-                    setAutoAssignResult(`Auto-filled ${localOps.length} faculty assignment(s).`);
-                  } else {
-                    onAutoAssign();
-                    setAutoAssignResult('Auto-assign completed.');
-                  }
-                }}
-                className="h-7 shrink-0 px-2 text-[11px]"
-              >
-                <Wand2 className="mr-1 h-3 w-3" />
-                {autoAssignBusy ? 'Assigning...' : 'Auto-assign'}
-              </Button>
-            </div>
-
-            {autoAssignResult ? (
-              <div className="flex shrink-0 items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] text-emerald-300">
-                <span>{autoAssignResult}</span>
-                <div className="flex items-center gap-1.5">
-                  {onUndo ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onUndo();
-                        setAutoAssignResult(null);
-                      }}
-                      className="inline-flex items-center gap-1 rounded border border-emerald-400/40 px-1.5 py-0.5 text-[10px] hover:bg-emerald-500/20"
-                    >
-                      <Undo2 className="h-2.5 w-2.5" />
-                      Undo
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => setAutoAssignResult(null)}
-                    className="text-[10px] text-emerald-400 hover:underline"
-                  >
-                    Dismiss
-                  </button>
-                </div>
-              </div>
-            ) : null}
-
-            {coverageWarnings.length > 0 ? (
-              <div
-                role="alert"
-                className="shrink-0 space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-300"
-              >
-                {coverageWarnings.map((w, i) => (
-                  <div key={i} className="flex items-start gap-1.5">
-                    <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-                    <span>{w}</span>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-
-            {/* Scrollable Reusable Picker */}
-            <ResourcePickerList adapter={activeResourceAdapter} />
-
-            {/* Collapsed Optional Assign by Subject */}
-            <div className="shrink-0 rounded-lg border border-white/10 bg-zinc-950/70">
-              <button
-                type="button"
-                aria-expanded={assignBySubjectOpen}
-                onClick={() => setAssignBySubjectOpen((v) => !v)}
-                className="flex w-full items-center justify-between px-2.5 py-2 text-left text-[11px] font-medium text-zinc-300 hover:text-white"
-              >
-                <span>Assign by subject (optional · {state.subjects.length})</span>
-                {assignBySubjectOpen ? (
-                  <ChevronDown className="h-3.5 w-3.5" />
-                ) : (
-                  <ChevronRight className="h-3.5 w-3.5" />
-                )}
-              </button>
-
-              {assignBySubjectOpen ? (
-                <div className="max-h-56 space-y-2 overflow-y-auto border-t border-white/10 p-2.5">
-                  {state.subjects.length === 0 ? (
-                    <p className="text-center text-[11px] text-zinc-500">
-                      Select subjects above to pin faculty.
-                    </p>
-                  ) : (
-                    state.subjects.map((sub) => (
-                      <div
-                        key={sub.subjectId}
-                        className="space-y-1.5 rounded-lg border border-white/10 bg-zinc-950 p-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="truncate text-[11px] font-medium text-zinc-100">
-                              {sub.code} · {sub.name}
-                            </div>
-                            <div className="text-[10px] text-zinc-400">
-                              {sub.periodsPerWeek}p/wk · {formatRoomType(sub.requiredRoomType)}
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            title={`Remove ${sub.name}`}
-                            onClick={() => subjectsAdapter.toggleItem(sub.subjectId, false)}
-                            className="rounded p-1 text-zinc-500 hover:bg-white/5 hover:text-red-400"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-1.5">
-                          <Combobox
-                            aria-label={`Faculty for ${sub.name}`}
-                            value={sub.assignedFacultyId ?? ''}
-                            allowClear
-                            clearLabel="Unassign faculty"
-                            placeholder="Faculty: Auto"
-                            searchPlaceholder="Search faculty..."
-                            options={[
-                              ...facultyList
-                                .filter(
-                                  (f) =>
-                                    !f.archivedAt &&
-                                    f.qualifiedSubjectIds?.includes(sub.subjectId),
-                                )
-                                .map((f): ComboboxOption => ({
-                                  value: f._id,
-                                  label: f.name,
-                                  subtitle: f.department ?? 'Faculty',
-                                  meta: `${f.workload?.maxPeriods ?? 20}p max`,
-                                  group: 'Qualified',
-                                })),
-                              ...facultyList
-                                .filter(
-                                  (f) =>
-                                    !f.archivedAt &&
-                                    !f.qualifiedSubjectIds?.includes(sub.subjectId),
-                                )
-                                .map((f): ComboboxOption => ({
-                                  value: f._id,
-                                  label: f.name,
-                                  subtitle: f.department ?? 'Faculty',
-                                  group: 'Not eligible',
-                                  disabled: true,
-                                  disabledReason: 'Not qualified',
-                                })),
-                            ]}
-                            onChange={(val) =>
-                              onEnqueueOp({
-                                type: 'assignFaculty',
-                                subjectId: sub.subjectId,
-                                facultyId: val || null,
-                              } as never)
-                            }
-                          />
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        )}
-
-        {effectiveActiveTab === 'Constraints' && (
-          <div className="space-y-2.5">
-            {constraintConflicts.length > 0 ? (
-              <div
-                role="alert"
-                className="space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px] text-amber-300"
-              >
-                {constraintConflicts.map((msg, i) => (
-                  <div key={i} className="flex items-start gap-1.5">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    <span>{msg}</span>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-
-            {CONSTRAINT_DEFINITIONS.map((def) => {
-              const value = def.getValue(state, nodeId);
-              const overridden = def.isOverridden(state, nodeId);
-              const updateValue = (nextVal: number) => {
-                const clamped = Math.min(def.max, Math.max(def.min, nextVal));
-                if (nodeId !== 'inst') {
-                  const prevMap =
-                    (state.overrides[`nodeConstraints:${nodeId}`] as Record<string, unknown>) ?? {};
-                  onEnqueueOp({
-                    type: 'setProjectOverride',
-                    key: `nodeConstraints:${nodeId}`,
-                    value: { ...prevMap, [def.key]: clamped },
-                  } as never);
-                } else {
-                  onEnqueueOp({
-                    type: 'setAdvanced',
-                    patch: { [def.key]: clamped },
-                  } as never);
-                }
-              };
-
-              const resetValue = () => {
-                if (nodeId !== 'inst') {
-                  const prevMap = {
-                    ...((state.overrides[`nodeConstraints:${nodeId}`] as Record<string, unknown>) ??
-                      {}),
-                  };
-                  delete prevMap[def.key];
-                  onEnqueueOp({
-                    type: 'setProjectOverride',
-                    key: `nodeConstraints:${nodeId}`,
-                    value: prevMap,
-                  } as never);
-                } else {
-                  onEnqueueOp({
-                    type: 'setAdvanced',
-                    patch: { [def.key]: def.defaultValue },
-                  } as never);
-                }
-              };
-
-              return (
-                <div
-                  key={def.key}
-                  className="space-y-2 rounded-lg border border-white/10 bg-zinc-950 p-2.5"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-xs font-medium text-zinc-100">{def.label}</div>
-                      <p className="mt-0.5 text-[11px] text-zinc-400">{def.description}</p>
-                    </div>
-                    <span className="shrink-0 rounded border border-white/15 px-1.5 py-0.5 font-mono text-[9px] uppercase text-zinc-400">
-                      {overridden ? 'Overridden' : 'Inherited'}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        aria-label={`Decrease ${def.label}`}
-                        disabled={value <= def.min}
-                        onClick={() => updateValue(value - def.step)}
-                        className="flex h-7 w-7 items-center justify-center rounded border border-white/15 bg-zinc-900 text-zinc-200 hover:border-white/30 disabled:opacity-40"
-                      >
-                        <Minus className="h-3 w-3" />
-                      </button>
-                      <span className="min-w-[64px] text-center font-mono text-xs text-zinc-100">
-                        {value} <span className="text-[10px] text-zinc-500">{def.unit}</span>
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Increase ${def.label}`}
-                        disabled={value >= def.max}
-                        onClick={() => updateValue(value + def.step)}
-                        className="flex h-7 w-7 items-center justify-center rounded border border-white/15 bg-zinc-900 text-zinc-200 hover:border-white/30 disabled:opacity-40"
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
-                    </div>
-
-                    {overridden ? (
-                      <button
-                        type="button"
-                        onClick={resetValue}
-                        className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-1 text-[10px] text-zinc-300 hover:border-white/30 hover:text-white"
-                      >
-                        <RotateCcw className="h-2.5 w-2.5" />
-                        Reset to inherited
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {effectiveActiveTab === 'Checks' && (
-          <div className="flex min-h-0 flex-1 flex-col gap-2.5">
-            <div className="flex shrink-0 items-center justify-between gap-2">
-              <div className="text-[11px] text-zinc-400">
-                Blocking: <strong className="text-red-400">{blockingChecks.length}</strong> ·
-                Warnings: <strong className="text-amber-400">{warningChecks.length}</strong>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCheckTick((t) => t + 1)}
-                className="inline-flex items-center gap-1 rounded border border-white/15 px-2 py-1 text-[10px] text-zinc-300 hover:border-white/30 hover:text-white"
-              >
-                <RefreshCw className="h-3 w-3" />
-                Re-check
-              </button>
-            </div>
-
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
-              {blockingChecks.length === 0 && warningChecks.length === 0 ? (
-                <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Ready to generate — no blocking issues or warnings.</span>
-                </div>
-              ) : null}
-
-              {blockingChecks.length === 0 && warningChecks.length > 0 ? (
-                <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-[11px] text-emerald-300">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                  <span>Ready to generate (with {pluralize(warningChecks.length, 'warning')}).</span>
-                </div>
-              ) : null}
-
-              {blockingChecks.length > 0 ? (
-                <div className="space-y-1.5">
-                  <span className="mono-label block text-[10px] text-red-400">
-                    BLOCKING ({blockingChecks.length})
-                  </span>
-                  {blockingChecks.map((chk) => (
-                    <div
-                      key={chk.id}
-                      className="flex items-start justify-between gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-2.5 text-[11px]"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="font-medium text-red-200">{chk.title}</div>
-                        <div className="text-red-300/80">{chk.detail}</div>
-                        <div className="font-mono text-[10px] text-red-300/60">
-                          {chk.targetLabel}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (chk.fixTarget.subTab) setResourceSubTab(chk.fixTarget.subTab);
-                          onSelectTab(chk.fixTarget.tab);
-                        }}
-                        className="shrink-0 rounded border border-red-400/40 px-2 py-1 text-[10px] font-medium text-red-200 hover:bg-red-500/20"
-                      >
-                        Fix
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-
-              {warningChecks.length > 0 ? (
-                <div className="space-y-1.5">
-                  <span className="mono-label block text-[10px] text-amber-400">
-                    WARNINGS ({warningChecks.length})
-                  </span>
-                  {warningChecks.map((chk) => (
-                    <div
-                      key={chk.id}
-                      className="flex items-start justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px]"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="font-medium text-amber-200">{chk.title}</div>
-                        <div className="text-amber-300/80">{chk.detail}</div>
-                        <div className="font-mono text-[10px] text-amber-300/60">
-                          {chk.targetLabel}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (chk.fixTarget.subTab) setResourceSubTab(chk.fixTarget.subTab);
-                          onSelectTab(chk.fixTarget.tab);
-                        }}
-                        className="shrink-0 rounded border border-amber-400/40 px-2 py-1 text-[10px] font-medium text-amber-200 hover:bg-amber-500/20"
-                      >
-                        Fix
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-
-            <Link href={routes.project(projectId).validate()} className="block shrink-0">
-              <Button variant="secondary" size="sm" className="w-full">
-                Open full validation
-              </Button>
-            </Link>
-          </div>
-        )}
+        {effectiveActiveTab === 'Checks' ? (
+          <InspectorChecksTab
+            projectId={projectId}
+            blockingChecks={blockingChecks}
+            warningChecks={warningChecks}
+            onRecheck={() => setCheckTick((t) => t + 1)}
+            onFix={(tab, subTab) => {
+              if (subTab) setResourceSubTab(subTab);
+              onSelectTab(tab);
+            }}
+          />
+        ) : null}
       </div>
     </aside>
   );

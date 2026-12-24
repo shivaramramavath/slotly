@@ -18,7 +18,7 @@ Audited `apps/web/src` (237 TS/TSX files) against the Frontend Engineering Stand
 | **Raw `<select>` in JSX** | 6 violations | `institution-settings-view.tsx:258`, `wizard-step1-form.tsx:357`, `resource-detail-view.tsx:452,506`, `resources-library-view.tsx:396,520` | Replace with shadcn/ui `Select` |
 | **Oversized files (> 200 lines)** | 38 files | Top offenders: `CanvasWorkspace.tsx` (1628), `RightInspector.tsx` (1024), `faculty-form.tsx` (964), `AiAssistantDrawer.tsx` (787), `setup-wizard-view.tsx` (755), `resource-detail-view.tsx` (739), `subject-qualifications-picker.tsx` (569), `institution-structure-view.tsx` (549), `resources-library-view.tsx` (545), `manage-people-view.tsx` (517) | Split incrementally into focused subcomponents + hooks |
 
-## Remediation Slices
-1. **Slice 1**: Add `index.ts` public barrels to all 10 feature modules.
-2. **Slice 2**: Extract `fetch()` out of `app/(public)/public/[token]/page.tsx` and replace all 6 raw `<select>` elements with shadcn/ui `Select`.
-3. **Slice 3**: Decompose the largest monolithic components (`faculty-form.tsx`, `RightInspector.tsx`, `CanvasWorkspace.tsx`) into focused subcomponents and hooks while keeping tests green.
+## Remediation Slices (Completed)
+1. **Slice 1**: Added `index.ts` public barrels to all 10 feature modules (`ai-assistant`, `analytics`, `auth`, `blueprint`, `canvas`, `dashboard`, `institution`, `people`, `projects`, `resources`).
+2. **Slice 2**: Extracted `fetchPublicTimetable` from `app/(public)/public/[token]/page.tsx` into `features/projects/api/public-timetable.api.ts` and replaced all 6 raw `<select>` elements across `institution-settings-view.tsx`, `wizard-step1-form.tsx`, `resource-detail-view.tsx`, and `resources-library-view.tsx` with `Combobox`.
+3. **Slice 3**: Split `RightInspector.tsx` (1024 lines) into `InspectorGeneralTab.tsx`, `InspectorResourcesTab.tsx`, `InspectorConstraintsTab.tsx`, and `InspectorChecksTab.tsx` under `features/canvas/components/inspector/`. Remaining large files (`CanvasWorkspace.tsx`, `faculty-form.tsx`, `AiAssistantDrawer.tsx`, etc.) are documented for follow-up decomposition.
