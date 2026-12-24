@@ -1,5 +1,5 @@
 import type { FirstProjectStubInput } from '@slotly/contracts';
-import type { IFirstProjectCreator } from '../../src/modules/tenancy/domain/ports.js';
+import type { IFirstProjectCreator } from '../../src/modules/platform/domain/ports.js';
 
 export class StubFirstProjectCreator implements IFirstProjectCreator {
   async createDraftProject(

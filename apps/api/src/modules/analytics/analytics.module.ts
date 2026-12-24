@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { AnalyticsService } from './application/analytics.service.js';
-import { ANALYTICS_TOKENS } from './domain/ports.js';
-import { AnalyticsMongoReadStore } from './infrastructure/analytics-mongo.repository.js';
-import { AnalyticsController } from './presentation/analytics.controller.js';
+import { AnalyticsService } from './application/services/analytics.service.js';
+import { ANALYTICS_TOKENS } from './analytics.tokens.js';
+import { AnalyticsMongoReadStore } from './infrastructure/persistence/repositories/analytics-mongo.repository.js';
+import { AnalyticsController } from './presentation/http/controllers/analytics.controller.js';
 
 @Module({
   controllers: [AnalyticsController],

@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import ExcelJS from 'exceljs';
-import type { ICache } from '../../../shared/application/interfaces/cache.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import { ANALYTICS_TOKENS, type IAnalyticsReadStore } from '../domain/ports.js';
+import type { ICache } from '../../../../shared/application/interfaces/cache.port.js';
+import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
+import { ANALYTICS_TOKENS } from '../../analytics.tokens.js';
+import type { IAnalyticsReadStore } from '../interfaces/analytics.ports.js';
 
 @Injectable()
 export class AnalyticsService {

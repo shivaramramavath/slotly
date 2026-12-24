@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { TimetableGridCell } from '@slotly/ops';
 import type { MongoClient } from 'mongodb';
-import { MONGO_CLIENT } from '../../../infrastructure/database/database.module.js';
-import type { AnalyticsSnapshotData, IAnalyticsReadStore } from '../domain/ports.js';
+import { MONGO_CLIENT } from '../../../../../infrastructure/database/database.module.js';
+import type { AnalyticsSnapshotData, IAnalyticsReadStore } from '../../../application/interfaces/analytics.ports.js';
 
 @Injectable()
 export class AnalyticsMongoReadStore implements IAnalyticsReadStore {

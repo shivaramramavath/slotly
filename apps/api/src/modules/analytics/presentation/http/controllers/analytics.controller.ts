@@ -1,8 +1,8 @@
 import { Controller, ForbiddenException, Get, Inject, Param, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { CurrentPrincipal, RequireRole } from '../../auth/presentation/http/decorators/decorators.js';
-import { AnalyticsService } from '../application/analytics.service.js';
+import type { AuthPrincipal } from '../../../../auth/index.js';
+import { CurrentPrincipal, RequireRole } from '../../../../auth/presentation/http/decorators/decorators.js';
+import { AnalyticsService } from '../../../application/services/analytics.service.js';
 
 @Controller('analytics')
 export class AnalyticsController {
