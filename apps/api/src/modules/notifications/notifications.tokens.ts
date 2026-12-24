@@ -1,0 +1,4 @@
+export const NOTIFICATIONS_TOKENS = {
+  IN_APP_REPO: Symbol('IN_APP_NOTIFICATIONS_REPO'),
+  USER_NOTIFIER: Symbol('USER_NOTIFIER'),
+} as const;

@@ -1,12 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { NotificationFilter } from '@slotly/contracts';
 import type { MongoClient } from 'mongodb';
-import { BaseRepository } from '../../../infrastructure/database/mongodb/base.repository.js';
-import { MONGO_CLIENT } from '../../../infrastructure/database/database.module.js';
+import { BaseRepository } from '../../../../../infrastructure/database/mongodb/base.repository.js';
+import { MONGO_CLIENT } from '../../../../../infrastructure/database/database.module.js';
 import type {
   IInAppNotificationsRepository,
   InAppNotificationEntity,
-} from '../domain/ports.js';
+} from '../../../application/interfaces/notifications.ports.js';
 
 @Injectable()
 export class InAppNotificationsMongoRepository

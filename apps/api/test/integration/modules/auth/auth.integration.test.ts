@@ -22,7 +22,7 @@ import type {
   InvitationRepository,
   MembershipRepository,
 } from '../../../../src/modules/tenancy/infrastructure/repositories.js';
-import { EMAIL_LOG_REPO, SUPPRESSION_REPO } from '../../../../src/modules/notifications/presentation/brevo-webhook.controller.js';
+import { EMAIL_LOG_REPO, SUPPRESSION_REPO } from '../../../../src/modules/notifications/presentation/http/controllers/brevo-webhook.controller.js';
 import type {
   EmailLogRepository,
   SuppressionListRepository,

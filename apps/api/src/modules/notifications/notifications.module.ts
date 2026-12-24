@@ -4,13 +4,13 @@ import { CLOCK_PORT, ID_GEN_PORT } from '../../shared/application/interfaces/tok
 import type { IClock } from '../../shared/application/interfaces/clock.port.js';
 import type { IIdGenerator } from '../../shared/application/interfaces/id-generator.port.js';
 import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
-import { NotificationCenterService } from './application/notification-center.service.js';
-import { NOTIFICATIONS_TOKENS } from './domain/ports.js';
-import { InAppNotificationsMongoRepository } from './infrastructure/in-app-notifications.repository.js';
-import { EmailLogRepository, SuppressionListRepository } from './infrastructure/repositories.js';
-import { BrevoWebhookController, EMAIL_LOG_REPO, SUPPRESSION_REPO } from './presentation/brevo-webhook.controller.js';
-import { NotificationsController } from './presentation/notifications.controller.js';
-import { UserGateway } from './presentation/user.gateway.js';
+import { NotificationCenterService } from './application/services/notification-center.service.js';
+import { NOTIFICATIONS_TOKENS } from './notifications.tokens.js';
+import { InAppNotificationsMongoRepository } from './infrastructure/persistence/repositories/in-app-notifications.repository.js';
+import { EmailLogRepository, SuppressionListRepository } from './infrastructure/persistence/repositories/repositories.js';
+import { BrevoWebhookController, EMAIL_LOG_REPO, SUPPRESSION_REPO } from './presentation/http/controllers/brevo-webhook.controller.js';
+import { NotificationsController } from './presentation/http/controllers/notifications.controller.js';
+import { UserGateway } from './presentation/websocket/user.gateway.js';
 
 @Module({
   controllers: [BrevoWebhookController, NotificationsController],

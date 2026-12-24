@@ -6,7 +6,7 @@ import type {
   EmailMessage,
   EmailSendResult,
   IEmailProvider,
-} from '../../../shared/application/interfaces/email-provider.port.js';
+} from '../../../../shared/application/interfaces/email-provider.port.js';
 
 export interface BrevoAdapterConfig {
   apiKey: string;

@@ -6,10 +6,10 @@ import {
   WebSocketServer,
   type OnGatewayConnection,
 } from '@nestjs/websockets';
-import { AppConfigService } from '../../../config/config.service.js';
+import { AppConfigService } from '../../../../config/config.service.js';
 import type { Server, Socket } from 'socket.io';
-import { verifyAccessToken } from '../../auth/index.js';
-import type { InAppNotificationEntity, IUserNotifier } from '../domain/ports.js';
+import { verifyAccessToken } from '../../../auth/index.js';
+import type { InAppNotificationEntity, IUserNotifier } from '../../application/interfaces/notifications.ports.js';
 
 @WebSocketGateway({ namespace: '/user', cors: { origin: true, credentials: true } })
 export class UserGateway implements OnGatewayConnection, IUserNotifier {

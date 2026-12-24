@@ -12,7 +12,7 @@ import type { IAuditLog } from '../../../../../shared/application/interfaces/aud
 import type { IClock } from '../../../../../shared/application/interfaces/clock.port.js';
 import { CORE_TOKENS } from '../../../../../shared/application/interfaces/tokens.js';
 import type { AuthPrincipal } from '../../../../auth/index.js';
-import { NotificationCenterService } from '../../../../notifications/application/notification-center.service.js';
+import { NotificationCenterService } from '../../../../notifications/application/services/notification-center.service.js';
 import {
   AVAILABILITY_REQ_TOKENS,
   type AvailabilityRequestEntity,
