@@ -8,7 +8,8 @@ import request from 'supertest';
 import { ulid } from 'ulid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../../src/app.module.js';
-import { MONGO_CLIENT, REDIS_CLIENT } from '../../../../src/infrastructure/cache/cache.module.js';
+import { REDIS_CLIENT } from '../../../../src/infrastructure/cache/cache.module.js';
+import { MONGO_CLIENT } from '../../../../src/infrastructure/database/database.module.js';
 import { GlobalExceptionFilter } from '../../../../src/shared/common/filters/global-exception.filter.js';
 import { hashToken } from '../../../../src/modules/auth/auth.tokens.js';
 import { LiveRevocationService } from '../../../../src/modules/auth/infrastructure/cache/revocation.service.js';
@@ -21,12 +22,12 @@ import type { UserRepository } from '../../../../src/modules/auth/infrastructure
 import type {
   InvitationRepository,
   MembershipRepository,
-} from '../../../../src/modules/tenancy/infrastructure/repositories.js';
+} from '../../../../src/modules/tenancy/infrastructure/persistence/repositories/repositories.js';
 import { EMAIL_LOG_REPO, SUPPRESSION_REPO } from '../../../../src/modules/notifications/presentation/http/controllers/brevo-webhook.controller.js';
 import type {
   EmailLogRepository,
   SuppressionListRepository,
-} from '../../../../src/modules/auth/infrastructure/persistence/repositories/repositories.js';
+} from '../../../../src/modules/notifications/infrastructure/persistence/repositories/repositories.js';
 
 function extractCookies(setCookie: string[] | string | undefined): Record<string, string> {
   const arr = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];

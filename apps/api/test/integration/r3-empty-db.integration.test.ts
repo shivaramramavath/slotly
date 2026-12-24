@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { hashPassword, signAccessToken } from '../../src/modules/auth/index.js';
 import { AUTH_TOKENS, type IUserRepository } from '../../src/modules/auth/index.js';
-import { MONGO_CLIENT } from '../../src/health/health.controller.js';
+import { MONGO_CLIENT } from '../../src/infrastructure/database/database.module.js';
 import { GlobalExceptionFilter } from '../../src/shared/common/filters/global-exception.filter.js';
 
 const ACCESS_SECRET = 'empty-db-integration-secret-32-chars';

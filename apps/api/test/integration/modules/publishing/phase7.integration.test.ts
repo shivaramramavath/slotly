@@ -3,17 +3,17 @@ import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { MongoClient } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestAppModule } from '../../../test/support/create-test-app.js';
-import { AUTH_TOKENS, type IMembershipRepository } from '../auth/index.js';
+import { createTestAppModule } from '../../../support/create-test-app.js';
+import { AUTH_TOKENS, type IMembershipRepository } from '../../../../src/modules/auth/index.js';
 import { CORE_TOKENS } from '../../../../src/shared/application/interfaces/tokens.js';
-import { FakeSolverAdapter } from '../../../test/support/solver-fake.adapter.js';
+import { FakeSolverAdapter } from '../../../support/solver-fake.adapter.js';
 import { MONGO_CLIENT } from '../../../../src/infrastructure/database/database.module.js';
 import { BlueprintService } from '../../../../src/modules/blueprint/application/services/blueprint.service.js';
 import { GenerationService } from '../../../../src/modules/generation/application/services/generation.service.js';
 import { ProjectsService } from '../../../../src/modules/projects/application/services/projects.service.js';
 import { ResourceService } from '../../../../src/modules/resources/application/services/resource.service.js';
 import { TimetableService } from '../../../../src/modules/timetables/application/services/timetable.service.js';
-import { TIMETABLES_TOKENS, type IOccupancyIndex } from '../timetables/index.js';
+import { TIMETABLES_TOKENS, type IOccupancyIndex } from '../../../../src/modules/timetables/index.js';
 import { PublishingService } from '../../../../src/modules/publishing/application/services/publishing.service.js';
 
 const MONGO_URI =

@@ -2,11 +2,11 @@ import type { IClock } from '../../src/shared/application/interfaces/clock.port.
 import type { IIdGenerator } from '../../src/shared/application/interfaces/id-generator.port.js';
 import { SystemClock } from '../../src/shared/common/utils/clock.adapter.js';
 import { UlidGenerator } from '../../src/shared/common/utils/id-generator.adapter.js';
-import {
-  assertTenantId,
-  type BaseEntity,
-  type ITenantRepository,
-} from '../../src/infrastructure/database/mongodb/base.repository.js';
+import type {
+  BaseEntity,
+  ITenantRepository,
+} from '../../src/shared/application/interfaces/repository.port.js';
+import { assertTenantId } from '../../src/infrastructure/database/mongodb/base.repository.js';
 
 export class InMemoryTenantRepository<T extends BaseEntity> implements ITenantRepository<T> {
   private readonly store = new Map<string, T>();

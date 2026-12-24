@@ -8,11 +8,12 @@ import { io as ioClient, type Socket } from 'socket.io-client';
 import request from 'supertest';
 import { ulid } from 'ulid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestAppModule } from '../../../test/support/create-test-app.js';
-import { FakeLlmProvider } from '../../../test/support/llm-provider.fake.js';
+import { createTestAppModule } from '../../../support/create-test-app.js';
+import { FakeLlmProvider } from '../../../support/llm-provider.fake.js';
 import { GlobalExceptionFilter } from '../../../../src/shared/common/filters/global-exception.filter.js';
-import { MONGO_CLIENT, REDIS_CLIENT } from '../../../../src/infrastructure/cache/cache.module.js';
-import type { UserRepository } from '../auth/infrastructure/repositories.js';
+import { REDIS_CLIENT } from '../../../../src/infrastructure/cache/cache.module.js';
+import { MONGO_CLIENT } from '../../../../src/infrastructure/database/database.module.js';
+import type { UserRepository } from '../../../../src/modules/auth/infrastructure/persistence/repositories/repositories.js';
 import { LiveRevocationService } from '../../../../src/modules/auth/infrastructure/cache/revocation.service.js';
 import { USER_REPO } from '../../../../src/modules/auth/presentation/http/guards/auth.guard.js';
 

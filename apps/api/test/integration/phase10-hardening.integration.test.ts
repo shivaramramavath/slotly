@@ -9,7 +9,7 @@ import { AppModule } from '../../src/app.module.js';
 import { signAccessToken } from '../../src/modules/auth/index.js';
 import { AUTH_TOKENS, type IInstitutionRepository, type IMembershipRepository, type IUserRepository } from '../../src/modules/auth/index.js';
 import { ProjectsService } from '../../src/modules/projects/application/services/projects.service.js';
-import { MONGO_CLIENT } from '../../src/health/health.controller.js';
+import { MONGO_CLIENT } from '../../src/infrastructure/database/database.module.js';
 
 const MONGO_URI =
   process.env.MONGO_URI ?? 'mongodb://127.0.0.1:27017/slotly_test_p10?replicaSet=rs0';

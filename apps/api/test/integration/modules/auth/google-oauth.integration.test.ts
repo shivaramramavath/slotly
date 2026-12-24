@@ -18,7 +18,7 @@ import {
   InstitutionRepository,
   InvitationRepository,
   MembershipRepository,
-} from '../../../../src/modules/tenancy/infrastructure/repositories.js';
+} from '../../../../src/modules/tenancy/infrastructure/persistence/repositories/repositories.js';
 
 const MONGO_URI = 'mongodb://127.0.0.1:27017/slotly_google_oauth_test';
 const REDIS_URL = 'redis://127.0.0.1:6379';
