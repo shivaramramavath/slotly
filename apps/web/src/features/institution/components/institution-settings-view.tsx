@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { FormField, inputClassName } from '@/components/ui/form-field';
+import { Combobox } from '@/shared/ui/combobox';
 import { PageHeader } from '@/components/ui/page-header';
 import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
@@ -255,21 +256,19 @@ export function InstitutionSettingsView() {
               Transfer institution ownership
             </h2>
             <FormField id="new-owner" label="NEW OWNER (DESIGNERS ONLY)">
-              <select
-                id="new-owner"
+              <Combobox
+                aria-label="New owner (designers only)"
                 value={newOwnerId}
-                onChange={(e) => setNewOwnerId(e.target.value)}
-                className={inputClassName}
-              >
-                <option value="">Select a Designer...</option>
-                {designers
-                  .filter((d) => d.userId !== inst.ownerUserId)
-                  .map((d) => (
-                    <option key={d.id} value={d.userId}>
-                      {d.fullName}
-                    </option>
-                  ))}
-              </select>
+                onChange={setNewOwnerId}
+                placeholder="Select a Designer..."
+                searchPlaceholder="Search designers..."
+                options={designers
+                  .filter(
+                    (d): d is typeof d & { userId: string } =>
+                      Boolean(d.userId) && d.userId !== inst.ownerUserId,
+                  )
+                  .map((d) => ({ value: d.userId, label: d.fullName }))}
+              />
             </FormField>
             <label className="flex items-center gap-2 text-xs text-zinc-300">
               <input

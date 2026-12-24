@@ -16,6 +16,7 @@ import { StatusChip } from '@/components/ui/status-chip';
 import { TopNav } from '@/components/ui/top-nav';
 import { ApiClientError } from '@/lib/api-client';
 import { DataBoundary } from '@/shared/data-states/DataBoundary';
+import { Combobox } from '@/shared/ui/combobox';
 import { notifyError, notifySuccess, notifyWarning } from '@/shared/ui/sonner-toast';
 import { TableSkeleton } from '@/shared/ui/skeletons';
 import { TanStackDataTable } from '@/shared/ui/tanstack-table';
@@ -393,16 +394,18 @@ export function ResourcesLibraryView() {
                 className="h-9 w-36 rounded-lg border border-white/15 bg-zinc-950 px-3 text-sm text-zinc-100 placeholder:text-zinc-500"
               />
             ) : null}
-            <select
+            <Combobox
               aria-label="Filter by status"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'active' | 'archived' | 'all')}
-              className="h-9 rounded-lg border border-white/15 bg-zinc-950 px-2.5 text-sm text-zinc-100"
-            >
-              <option value="active">Active only</option>
-              <option value="archived">Archived only</option>
-              <option value="all">All statuses</option>
-            </select>
+              onChange={(val) => setStatusFilter(val as 'active' | 'archived' | 'all')}
+              searchPlaceholder="Filter status..."
+              className="w-40"
+              options={[
+                { value: 'active', label: 'Active only' },
+                { value: 'archived', label: 'Archived only' },
+                { value: 'all', label: 'All statuses' },
+              ]}
+            />
           </div>
         </div>
 
@@ -517,15 +520,16 @@ export function ResourcesLibraryView() {
                   <label htmlFor="export-fmt" className="mono-label block">
                     FORMAT
                   </label>
-                  <select
-                    id="export-fmt"
+                  <Combobox
+                    aria-label="Export format"
                     value={exportFormat}
-                    onChange={(e) => setExportFormat(e.target.value as 'csv' | 'xlsx')}
-                    className="h-10 w-full rounded-lg border border-white/15 bg-zinc-950 px-3 text-sm text-zinc-100"
-                  >
-                    <option value="csv">CSV (.csv)</option>
-                    <option value="xlsx">Excel-compatible CSV (.csv)</option>
-                  </select>
+                    onChange={(val) => setExportFormat(val as 'csv' | 'xlsx')}
+                    searchPlaceholder="Select format..."
+                    options={[
+                      { value: 'csv', label: 'CSV (.csv)' },
+                      { value: 'xlsx', label: 'Excel-compatible CSV (.csv)' },
+                    ]}
+                  />
                 </div>
                 <div className="flex justify-end gap-2">
                   <Button variant="secondary" onClick={() => setExportOpen(false)}>

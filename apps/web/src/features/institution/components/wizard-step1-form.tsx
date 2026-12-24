@@ -14,6 +14,7 @@ import { useForm } from 'react-hook-form';
 import { useDebounce } from 'use-debounce';
 import { Button } from '@/components/ui/button';
 import { FormField, inputClassName, textareaClassName } from '@/components/ui/form-field';
+import { Combobox } from '@/shared/ui/combobox';
 import { ApiClientError } from '@/lib/api-client';
 import { cn } from '@/lib/cn';
 import { checkShortCodeAvailability } from '../api/wizard.api';
@@ -354,22 +355,21 @@ export function WizardStep1Form({
           error={errors.contactPhone?.message}
         >
           <div className="flex gap-2">
-            <select
+            <Combobox
               aria-label="Country dial code"
               value={dialCode}
-              onChange={(e) => {
-                const nextDial = e.target.value;
+              onChange={(nextDial) => {
                 setDialCode(nextDial);
                 handlePhoneChange(localPhone, nextDial);
               }}
-              className="h-10 shrink-0 rounded-lg border border-white/15 bg-zinc-950/80 px-2.5 text-sm text-zinc-100 focus:border-yellow-400/70 focus:outline-none focus:ring-2 focus:ring-yellow-400/30"
-            >
-              {COUNTRY_DIAL_OPTIONS.map((c) => (
-                <option key={c.code} value={c.dial}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
+              placeholder="Code"
+              searchPlaceholder="Search country..."
+              className="w-40 shrink-0"
+              options={COUNTRY_DIAL_OPTIONS.map((c) => ({
+                value: c.dial,
+                label: c.label,
+              }))}
+            />
             <input
               id="wiz-phone"
               type="tel"

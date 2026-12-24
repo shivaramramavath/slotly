@@ -1,45 +1,24 @@
 'use client';
 
 import * as React from 'react';
-import { clientEnv } from '@/config/env';
+import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusChip } from '@/components/ui/status-chip';
-
-interface PublicTimetableDto {
-  projectName: string;
-  term: string;
-  versionLabel: string;
-  versionNumber: number;
-  cells: Array<{
-    sectionId: string;
-    day: string;
-    period: number;
-    subjectId: string;
-    facultyId: string;
-    roomId: string;
-  }>;
-}
+import { fetchPublicTimetable } from '@/features/projects';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const PERIODS = [1, 2, 3, 4, 5, 6];
 
 export default function PublicTimetablePage() {
   const params = useParams<{ token: string }>();
-  const [data, setData] = React.useState<PublicTimetableDto | null>(null);
-  const [error, setError] = React.useState(false);
-
-  React.useEffect(() => {
-    const apiBase = clientEnv.apiUrl;
-    fetch(`${apiBase}/public/timetables/${params.token}`)
-      .then((r) => {
-        if (!r.ok) throw new Error('Not found');
-        return r.json() as Promise<PublicTimetableDto>;
-      })
-      .then(setData)
-      .catch(() => setError(true));
-  }, [params.token]);
+  const { data, isError: error } = useQuery({
+    queryKey: ['public-timetable', params.token],
+    queryFn: () => fetchPublicTimetable(params.token),
+    enabled: Boolean(params.token),
+    retry: false,
+  });
 
   return (
     <div className="min-h-screen bg-slotly-bg px-4 py-10 text-zinc-100 sm:px-6">

@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { FormField, inputClassName } from '@/components/ui/form-field';
+import { Combobox } from '@/shared/ui/combobox';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusChip } from '@/components/ui/status-chip';
 import { TopNav } from '@/components/ui/top-nav';
@@ -449,20 +450,15 @@ export function ResourceDetailView() {
                       {params.kind === 'subject' ? (
                         <div className="grid gap-4 sm:grid-cols-4">
                           <FormField id="edit-stype" label="TYPE">
-                            <select
-                              id="edit-stype"
+                            <Combobox
+                              aria-label="Subject type"
                               value={subType}
-                              onChange={(e) => setSubType(e.target.value as SubjectType)}
-                              className={inputClassName}
-                            >
-                              {(['theory', 'laboratory', 'tutorial', 'seminar', 'practical', 'other'] as const).map(
-                                (t) => (
-                                  <option key={t} value={t}>
-                                    {t}
-                                  </option>
-                                ),
-                              )}
-                            </select>
+                              onChange={(val) => setSubType(val as SubjectType)}
+                              searchPlaceholder="Filter types..."
+                              options={(
+                                ['theory', 'laboratory', 'tutorial', 'seminar', 'practical', 'other'] as const
+                              ).map((t) => ({ value: t, label: t }))}
+                            />
                           </FormField>
                           <FormField id="edit-ppw" label="PERIODS/WK">
                             <input
@@ -503,13 +499,12 @@ export function ResourceDetailView() {
                       {params.kind === 'room' ? (
                         <div className="grid gap-4 sm:grid-cols-2">
                           <FormField id="edit-rtype" label="ROOM TYPE">
-                            <select
-                              id="edit-rtype"
+                            <Combobox
+                              aria-label="Room type"
                               value={roomType}
-                              onChange={(e) => setRoomType(e.target.value as RoomType)}
-                              className={inputClassName}
-                            >
-                              {(
+                              onChange={(val) => setRoomType(val as RoomType)}
+                              searchPlaceholder="Filter room types..."
+                              options={(
                                 [
                                   'classroom',
                                   'laboratory',
@@ -519,12 +514,8 @@ export function ResourceDetailView() {
                                   'faculty_room',
                                   'other',
                                 ] as const
-                              ).map((t) => (
-                                <option key={t} value={t}>
-                                  {t}
-                                </option>
-                              ))}
-                            </select>
+                              ).map((t) => ({ value: t, label: t }))}
+                            />
                           </FormField>
                           <FormField id="edit-cap" label="CAPACITY">
                             <input
