@@ -1,19 +1,21 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { AddPersonRequest, PeopleListQuery, Role } from '@slotly/contracts';
-import { AppConfigService } from '../../../config/config.service.js';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import type { IOutbox } from '../../../shared/application/interfaces/outbox.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
+import { AppConfigService } from '../../../../config/config.service.js';
+import type { IAuditLog } from '../../../../shared/application/interfaces/audit-log.port.js';
+import type { IClock } from '../../../../shared/application/interfaces/clock.port.js';
+import type { IOutbox } from '../../../../shared/application/interfaces/outbox.port.js';
+import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
 import {
   AUTH_TOKENS,
+  generateOpaqueToken,
+  hashToken,
+  type AuthPrincipal,
   type IInstitutionRepository,
   type ILiveRevocation,
   type IUserRepository,
-} from '../../auth/index.js';
-import { generateOpaqueToken, hashToken } from '../../auth/index.js';
-import { PEOPLE_TOKENS, type IPeopleRepository } from '../domain/ports.js';
+} from '../../../auth/index.js';
+import { PEOPLE_TOKENS } from '../../people.tokens.js';
+import type { IPeopleRepository } from '../interfaces/people.ports.js';
 
 @Injectable()
 export class PeopleService {

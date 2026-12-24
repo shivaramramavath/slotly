@@ -4,10 +4,10 @@ import { CLOCK_PORT, ID_GEN_PORT } from '../../shared/application/interfaces/tok
 import type { IClock } from '../../shared/application/interfaces/clock.port.js';
 import type { IIdGenerator } from '../../shared/application/interfaces/id-generator.port.js';
 import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
-import { PeopleService } from './application/people.service.js';
-import { PEOPLE_TOKENS } from './domain/ports.js';
-import { MongoPeopleRepository } from './infrastructure/people-mongo.repository.js';
-import { PeopleController } from './presentation/people.controller.js';
+import { PeopleService } from './application/services/people.service.js';
+import { PEOPLE_TOKENS } from './people.tokens.js';
+import { MongoPeopleRepository } from './infrastructure/persistence/repositories/people-mongo.repository.js';
+import { PeopleController } from './presentation/http/controllers/people.controller.js';
 
 @Module({
   controllers: [PeopleController],

@@ -1,5 +1,5 @@
 import type { PeopleListQuery, Role } from '@slotly/contracts';
-import type { InvitationEntity, MembershipEntity } from '../../tenancy/domain/entities.js';
+import type { InvitationEntity, MembershipEntity } from '../../../tenancy/index.js';
 
 export const PEOPLE_TOKENS = {
   PEOPLE_REPO: Symbol('PEOPLE_REPO'),
