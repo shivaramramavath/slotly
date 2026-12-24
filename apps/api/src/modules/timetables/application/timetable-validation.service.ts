@@ -6,7 +6,7 @@ import {
   type CandidateConstraintOptions,
 } from '@slotly/validation';
 import { DomainNotFoundError } from '../../../shared/domain/exceptions/domain.error.js';
-import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
+import { BlueprintService } from '../../blueprint/application/services/blueprint.service.js';
 import { ConstraintsService } from '../../constraints/application/services/constraints.service.js';
 import { ProjectsService } from '../../projects/application/services/projects.service.js';
 import type { TimetableVersionEntity } from '../domain/entities.js';

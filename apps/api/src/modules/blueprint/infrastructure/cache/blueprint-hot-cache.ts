@@ -1,6 +1,6 @@
 import { applyBlueprintOps, type BlueprintDocumentState } from '@slotly/ops';
-import { ttlWithJitter, type ICache } from '../../../shared/application/interfaces/cache.port.js';
-import type { IBlueprintRepository } from '../domain/ports.js';
+import { ttlWithJitter, type ICache } from '../../../../shared/application/interfaces/cache.port.js';
+import type { IBlueprintRepository } from '../../application/interfaces/blueprint.ports.js';
 
 export interface HotCacheMetrics {
   hits: number;

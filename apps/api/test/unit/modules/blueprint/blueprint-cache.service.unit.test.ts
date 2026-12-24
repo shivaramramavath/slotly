@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createEmptyBlueprintState } from '@slotly/ops';
 import { InMemoryCache } from '../../../../test/support/cache-inmemory.adapter.js';
-import { BlueprintCacheService } from './blueprint-cache.service.js';
+import { BlueprintCacheService } from '../../../../src/modules/blueprint/infrastructure/cache/blueprint-cache.service.js';
 
 describe('BlueprintCacheService', () => {
   it('deduplicates concurrent graph computations with single-flight and records CAS rejections', async () => {

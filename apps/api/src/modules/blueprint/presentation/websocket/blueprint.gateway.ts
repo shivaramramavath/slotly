@@ -8,18 +8,18 @@ import {
   type OnGatewayConnection,
   type OnGatewayDisconnect,
 } from '@nestjs/websockets';
-import { AppConfigService } from '../../../config/config.service.js';
+import { AppConfigService } from '../../../../config/config.service.js';
 import type { Redis } from 'ioredis';
 import type { Server, Socket } from 'socket.io';
-import { REDIS_CLIENT } from '../../../infrastructure/cache/cache.module.js';
-import { AI_TOKENS, type ILlmProvider } from '../../ai/domain/llm-provider.port.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { AUTH_TOKENS, type IMembershipRepository, type IUserRepository } from '../../auth/index.js';
+import { REDIS_CLIENT } from '../../../../infrastructure/cache/cache.module.js';
+import { AI_TOKENS, type ILlmProvider } from '../../../ai/domain/llm-provider.port.js';
+import type { AuthPrincipal } from '../../../auth/index.js';
+import { AUTH_TOKENS, type IMembershipRepository, type IUserRepository } from '../../../auth/index.js';
 import {
   L1PermissionCache,
   subscribePermissionSync,
-} from '../../auth/infrastructure/cache/l1-permission-cache.js';
-import { BlueprintService } from '../application/blueprint.service.js';
+} from '../../../auth/infrastructure/cache/l1-permission-cache.js';
+import { BlueprintService } from '../../application/services/blueprint.service.js';
 import { authenticateDesignerSocket } from './blueprint-gateway-auth.helper.js';
 import { dispatchAiAccept, dispatchAiPrompt } from './blueprint-gateway-ai.helper.js';
 

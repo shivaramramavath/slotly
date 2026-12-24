@@ -1,17 +1,17 @@
 import type { BlueprintDocumentState, BlueprintOp } from '@slotly/ops';
 import type { BlueprintValidationReport } from '@slotly/validation';
 import type { Collection, Db } from 'mongodb';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
-import { SystemClock } from '../../../shared/common/utils/clock.adapter.js';
-import { UlidGenerator } from '../../../shared/common/utils/id-generator.adapter.js';
-import { TenantRequiredError } from '../../../infrastructure/database/mongodb/base.repository.js';
+import type { IClock } from '../../../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../../../shared/application/interfaces/id-generator.port.js';
+import { SystemClock } from '../../../../../shared/common/utils/clock.adapter.js';
+import { UlidGenerator } from '../../../../../shared/common/utils/id-generator.adapter.js';
+import { TenantRequiredError } from '../../../../../infrastructure/database/mongodb/base.repository.js';
 import type {
   BlueprintMetaEntity,
   BlueprintOpLogEntry,
   IBlueprintRepository,
   ValidationRunEntity,
-} from '../domain/ports.js';
+} from '../../../application/interfaces/blueprint.ports.js';
 
 function requireTenant(institutionId: string, op: string): void {
   if (!institutionId || institutionId.trim() === '') {

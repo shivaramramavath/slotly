@@ -26,7 +26,7 @@ import type { IAuditLog } from '../../../shared/application/interfaces/audit-log
 import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
 import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
+import { BlueprintService } from '../../blueprint/application/services/blueprint.service.js';
 import { ConstraintsService } from '../../constraints/application/services/constraints.service.js';
 import { ProjectsService } from '../../projects/application/services/projects.service.js';
 import type { TimetableVersionEntity } from '../domain/entities.js';

@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestAppModule } from '../../../test/support/create-test-app.js';
 import { FakeLlmProvider } from '../../../test/support/llm-provider.fake.js';
 import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
-import { BlueprintService } from '../blueprint/application/blueprint.service.js';
+import { BlueprintService } from '../blueprint/application/services/blueprint.service.js';
 import { ProjectsService } from '../projects/application/services/projects.service.js';
 import { AiAgentService } from './application/ai-agent.service.js';
 

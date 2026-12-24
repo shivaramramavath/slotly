@@ -14,17 +14,17 @@ import {
 } from '@nestjs/common';
 import { SubmitBlueprintOpsSchema, type SubmitBlueprintOpsInput } from '@slotly/contracts';
 import type { Request, Response } from 'express';
-import { ZodValidationPipe } from '../../../shared/common/pipes/zod-validation.pipe.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { CurrentPrincipal, RequireRole } from '../../auth/presentation/http/decorators/decorators.js';
+import { ZodValidationPipe } from '../../../../../shared/common/pipes/zod-validation.pipe.js';
+import type { AuthPrincipal } from '../../../../auth/index.js';
+import { CurrentPrincipal, RequireRole } from '../../../../auth/presentation/http/decorators/decorators.js';
 import type { ResourceKind } from '@slotly/ops';
 import type { ValidationSnapshot } from '@slotly/validation';
-import { BlueprintGraphService } from '../application/blueprint-graph.service.js';
-import { BlueprintService } from '../application/blueprint.service.js';
-import { ResourceManagementService } from '../application/resource-management.service.js';
-import { RoomAllocationService } from '../domain/room-allocation.service.js';
-import { BlueprintCacheService } from '../infrastructure/blueprint-cache.service.js';
-import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/index.js';
+import { BlueprintGraphService } from '../../../application/use-cases/blueprint-graph/blueprint-graph.service.js';
+import { BlueprintService } from '../../../application/services/blueprint.service.js';
+import { ResourceManagementService } from '../../../application/use-cases/resource-management/resource-management.service.js';
+import { RoomAllocationService } from '../../../domain/room-allocation.service.js';
+import { BlueprintCacheService } from '../../../infrastructure/cache/blueprint-cache.service.js';
+import { PROJECTS_TOKENS, type IProjectsRepository } from '../../../../projects/index.js';
 
 @Controller('blueprints')
 export class BlueprintController {

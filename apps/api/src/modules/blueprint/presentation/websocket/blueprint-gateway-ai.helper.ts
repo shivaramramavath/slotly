@@ -1,7 +1,7 @@
 import type { Server, Socket } from 'socket.io';
-import type { ILlmProvider } from '../../ai/domain/llm-provider.port.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import type { BlueprintService } from '../application/blueprint.service.js';
+import type { ILlmProvider } from '../../../ai/domain/llm-provider.port.js';
+import type { AuthPrincipal } from '../../../auth/index.js';
+import type { BlueprintService } from '../../application/services/blueprint.service.js';
 
 export async function dispatchAiPrompt(
   server: Server,

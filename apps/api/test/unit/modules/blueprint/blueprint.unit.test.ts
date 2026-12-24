@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyBlueprintState } from '@slotly/ops';
 import type { ValidationSnapshot } from '@slotly/validation';
-import { proposeFacultyAssignments } from './domain/auto-assign.service.js';
+import { proposeFacultyAssignments } from '../../../../src/modules/blueprint/domain/auto-assign.service.js';
 
 describe('AutoAssignService property tests', () => {
   it('never proposes an unqualified, archived, or overloaded/unavailable faculty', () => {

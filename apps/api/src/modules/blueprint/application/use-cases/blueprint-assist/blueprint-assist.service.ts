@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { evaluateBlueprint } from '@slotly/validation';
-import { DomainNotFoundError } from '../../../shared/domain/exceptions/domain.error.js';
-import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/index.js';
-import { proposeFacultyAssignments } from '../domain/auto-assign.service.js';
-import { BLUEPRINT_TOKENS, type IBlueprintRepository } from '../domain/ports.js';
+import { DomainNotFoundError } from '../../../../../shared/domain/exceptions/domain.error.js';
+import { PROJECTS_TOKENS, type IProjectsRepository } from '../../../../projects/index.js';
+import { proposeFacultyAssignments } from '../../../domain/auto-assign.service.js';
+import { BLUEPRINT_TOKENS, type IBlueprintRepository } from '../../interfaces/blueprint.ports.js';
 
 @Injectable()
 export class BlueprintAssistService {

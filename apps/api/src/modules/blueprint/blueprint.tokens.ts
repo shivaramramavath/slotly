@@ -1,0 +1,4 @@
+export const BLUEPRINT_TOKENS = {
+  BLUEPRINT_REPO: Symbol('BLUEPRINT_REPO'),
+  BLUEPRINT_CACHE: Symbol('BLUEPRINT_CACHE'),
+} as const;

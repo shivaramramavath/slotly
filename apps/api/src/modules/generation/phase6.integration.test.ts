@@ -10,7 +10,7 @@ import { CORE_TOKENS } from '../../shared/application/interfaces/tokens.js';
 import { InMemoryObjectStorageAdapter } from '../../../test/support/object-storage-inmemory.adapter.js';
 import { FakeSolverAdapter } from '../../../test/support/solver-fake.adapter.js';
 import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
-import { BlueprintService } from '../blueprint/application/blueprint.service.js';
+import { BlueprintService } from '../blueprint/application/services/blueprint.service.js';
 import { ConstraintsService } from '../constraints/application/services/constraints.service.js';
 import { ProjectsService } from '../projects/application/services/projects.service.js';
 import { ResourceService } from '../resources/application/services/resource.service.js';

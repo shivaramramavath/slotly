@@ -16,7 +16,7 @@ import {
   type IInstitutionRepository,
   type IMembershipRepository,
 } from '../../auth/index.js';
-import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
+import { BlueprintService } from '../../blueprint/application/services/blueprint.service.js';
 import { ProjectsService } from '../../projects/application/services/projects.service.js';
 import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/index.js';
 import { TimetableService } from '../../timetables/application/timetable.service.js';

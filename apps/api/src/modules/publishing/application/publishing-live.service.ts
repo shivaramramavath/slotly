@@ -6,7 +6,7 @@ import {
   DomainNotFoundError,
 } from '../../../shared/domain/exceptions/domain.error.js';
 import { AUTH_TOKENS, type IMembershipRepository } from '../../auth/index.js';
-import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
+import { BlueprintService } from '../../blueprint/application/services/blueprint.service.js';
 import { ProjectsService } from '../../projects/application/services/projects.service.js';
 import type { FacultyResource } from '../../resources/index.js';
 import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/index.js';

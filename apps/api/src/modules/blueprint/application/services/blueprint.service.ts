@@ -14,20 +14,20 @@ import {
   type BlueprintOp,
 } from '@slotly/ops';
 import type { ValidationSnapshot } from '@slotly/validation';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import type { IBlueprintInitializer } from '../../projects/application/services/projects.service.js';
-import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/index.js';
+import type { IClock } from '../../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../../shared/application/interfaces/id-generator.port.js';
+import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
+import type { AuthPrincipal } from '../../../auth/index.js';
+import type { IBlueprintInitializer } from '../../../projects/application/services/projects.service.js';
+import { PROJECTS_TOKENS, type IProjectsRepository } from '../../../projects/index.js';
 import {
   BLUEPRINT_TOKENS,
   type BlueprintOpLogEntry,
   type IBlueprintCache,
   type IBlueprintRepository,
-} from '../domain/ports.js';
-import { BlueprintAssistService } from './blueprint-assist.service.js';
-import { RoomAllocationService } from '../domain/room-allocation.service.js';
+} from '../interfaces/blueprint.ports.js';
+import { BlueprintAssistService } from '../use-cases/blueprint-assist/blueprint-assist.service.js';
+import { RoomAllocationService } from '../../domain/room-allocation.service.js';
 
 @Injectable()
 export class BlueprintService implements IBlueprintInitializer {

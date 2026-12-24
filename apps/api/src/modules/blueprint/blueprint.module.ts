@@ -5,10 +5,10 @@ import type { IClock } from '../../shared/application/interfaces/clock.port.js';
 import type { IIdGenerator } from '../../shared/application/interfaces/id-generator.port.js';
 import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
 import { ProjectsModule } from '../projects/projects.module.js';
-import { BlueprintAssistService } from './application/blueprint-assist.service.js';
-import { BlueprintGraphService } from './application/blueprint-graph.service.js';
-import { BlueprintService } from './application/blueprint.service.js';
-import { BLUEPRINT_TOKENS } from './domain/ports.js';
+import { BlueprintAssistService } from './application/use-cases/blueprint-assist/blueprint-assist.service.js';
+import { BlueprintGraphService } from './application/use-cases/blueprint-graph/blueprint-graph.service.js';
+import { BlueprintService } from './application/services/blueprint.service.js';
+import { BLUEPRINT_TOKENS } from './application/interfaces/blueprint.ports.js';
 import {
   ResourceInheritanceService,
   ResourceOverrideService,
@@ -16,11 +16,11 @@ import {
   ResourceValidationService,
 } from './domain/resource-inheritance.service.js';
 import { RoomAllocationService } from './domain/room-allocation.service.js';
-import { ResourceManagementService } from './application/resource-management.service.js';
-import { BlueprintCacheService } from './infrastructure/blueprint-cache.service.js';
-import { MongoBlueprintRepository } from './infrastructure/blueprint-mongo.repository.js';
-import { BlueprintController } from './presentation/blueprint.controller.js';
-import { BlueprintGateway } from './presentation/blueprint.gateway.js';
+import { ResourceManagementService } from './application/use-cases/resource-management/resource-management.service.js';
+import { BlueprintCacheService } from './infrastructure/cache/blueprint-cache.service.js';
+import { MongoBlueprintRepository } from './infrastructure/persistence/repositories/blueprint-mongo.repository.js';
+import { BlueprintController } from './presentation/http/controllers/blueprint.controller.js';
+import { BlueprintGateway } from './presentation/websocket/blueprint.gateway.js';
 
 @Module({
   imports: [forwardRef(() => ProjectsModule)],

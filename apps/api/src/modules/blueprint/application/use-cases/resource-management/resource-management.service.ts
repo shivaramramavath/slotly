@@ -1,15 +1,15 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { ResourceKind } from '@slotly/ops';
 import type { ValidationSnapshot } from '@slotly/validation';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/index.js';
+import type { AuthPrincipal } from '../../../../auth/index.js';
+import { PROJECTS_TOKENS, type IProjectsRepository } from '../../../../projects/index.js';
 import {
   ResourceInheritanceService,
   ResourceOverrideService,
   ResourcePropagationService,
   ResourceValidationService,
-} from '../domain/resource-inheritance.service.js';
-import { BlueprintService } from './blueprint.service.js';
+} from '../../../domain/resource-inheritance.service.js';
+import { BlueprintService } from '../../services/blueprint.service.js';
 
 export interface IResourceManagementService {
   getResolvedResources(institutionId: string, blueprintId: string, nodeId: string): Promise<unknown>;

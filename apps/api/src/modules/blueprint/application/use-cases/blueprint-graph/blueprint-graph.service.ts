@@ -12,12 +12,12 @@ import {
   type RuleIssue,
   type ValidationSnapshot,
 } from '@slotly/validation';
-import { PROJECTS_TOKENS, type IProjectsRepository } from '../../projects/index.js';
+import { PROJECTS_TOKENS, type IProjectsRepository } from '../../../../projects/index.js';
 import {
   BLUEPRINT_TOKENS,
   type IBlueprintCache,
   type IBlueprintRepository,
-} from '../domain/ports.js';
+} from '../../interfaces/blueprint.ports.js';
 
 export interface CanvasGraphNodeDto {
   id: string;
