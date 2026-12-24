@@ -1,5 +1,5 @@
 import type { TimetableGridCell, TimetableOp } from '@slotly/ops';
-import type { TimetableOpLogEntity, TimetableVersionEntity, TimetableVersionStatus } from './entities.js';
+import type { TimetableOpLogEntity, TimetableVersionEntity, TimetableVersionStatus } from '../../domain/entities.js';
 
 export const TIMETABLES_TOKENS = {
   VERSIONS_REPO: Symbol('TIMETABLE_VERSIONS_STORE'),

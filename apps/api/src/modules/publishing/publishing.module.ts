@@ -3,7 +3,7 @@ import { AuthModule } from '../auth/auth.module.js';
 import { BlueprintModule } from '../blueprint/blueprint.module.js';
 import { ProjectsModule } from '../projects/projects.module.js';
 import { ResourcesModule } from '../resources/resources.module.js';
-import { EditorGateway } from '../timetables/presentation/editor.gateway.js';
+import { EditorGateway } from '../timetables/presentation/websocket/editor.gateway.js';
 import { TimetablesModule } from '../timetables/timetables.module.js';
 import { PublishingLiveService } from './application/publishing-live.service.js';
 import { PublishingService } from './application/publishing.service.js';

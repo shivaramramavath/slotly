@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import ExcelJS from 'exceljs';
 import type { TimetableGridCell } from '@slotly/ops';
-import type { ITimetableWorkbookExporter } from '../domain/ports.js';
+import type { ITimetableWorkbookExporter } from '../../application/interfaces/timetables.ports.js';
 
 export interface TimetableWorkbookInput {
   projectName: string;

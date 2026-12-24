@@ -19,9 +19,9 @@ import {
 import { BlueprintService } from '../../blueprint/application/services/blueprint.service.js';
 import { ProjectsService } from '../../projects/application/services/projects.service.js';
 import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/index.js';
-import { TimetableService } from '../../timetables/application/timetable.service.js';
-import type { TimetableVersionEntity } from '../../timetables/domain/entities.js';
-import { TIMETABLES_TOKENS, type ITimetableVersionsStore } from '../../timetables/domain/ports.js';
+import { TimetableService } from '../../timetables/application/services/timetable.service.js';
+import type { TimetableVersionEntity } from '../../timetables/index.js';
+import { TIMETABLES_TOKENS, type ITimetableVersionsStore } from '../../timetables/index.js';
 import {
   PUBLISHING_TOKENS,
   type IEditorCloseNotifier,

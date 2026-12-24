@@ -11,10 +11,10 @@ import {
 } from '@nestjs/common';
 import { SaveVersionSchema, SubmitTimetableOpsSchema } from '@slotly/contracts';
 import type { Response } from 'express';
-import { ZodValidationPipe } from '../../../shared/common/pipes/zod-validation.pipe.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { CurrentPrincipal, RequireRole } from '../../auth/presentation/http/decorators/decorators.js';
-import { TimetableService } from '../application/timetable.service.js';
+import { ZodValidationPipe } from '../../../../../shared/common/pipes/zod-validation.pipe.js';
+import type { AuthPrincipal } from '../../../../auth/index.js';
+import { CurrentPrincipal, RequireRole } from '../../../../auth/presentation/http/decorators/decorators.js';
+import { TimetableService } from '../../../application/services/timetable.service.js';
 
 @Controller('projects/:projectId/timetables')
 export class TimetablesController {

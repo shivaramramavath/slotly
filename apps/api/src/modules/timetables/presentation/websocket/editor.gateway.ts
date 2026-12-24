@@ -8,20 +8,20 @@ import {
   type OnGatewayConnection,
   type OnGatewayDisconnect,
 } from '@nestjs/websockets';
-import { AppConfigService } from '../../../config/config.service.js';
+import { AppConfigService } from '../../../../config/config.service.js';
 import type { CellCoord } from '@slotly/ops';
 import type { Redis } from 'ioredis';
 import type { Server, Socket } from 'socket.io';
-import { REDIS_CLIENT } from '../../../infrastructure/cache/cache.module.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { AUTH_TOKENS, type IMembershipRepository, type IUserRepository } from '../../auth/index.js';
-import { verifyAccessToken } from '../../auth/index.js';
+import { REDIS_CLIENT } from '../../../../infrastructure/cache/cache.module.js';
+import type { AuthPrincipal } from '../../../auth/index.js';
+import { AUTH_TOKENS, type IMembershipRepository, type IUserRepository } from '../../../auth/index.js';
+import { verifyAccessToken } from '../../../auth/index.js';
 import {
   L1PermissionCache,
   subscribePermissionSync,
-} from '../../auth/infrastructure/cache/l1-permission-cache.js';
-import { TimetableService } from '../application/timetable.service.js';
-import { TIMETABLES_TOKENS, type ITimetableOpsRepository } from '../domain/ports.js';
+} from '../../../auth/infrastructure/cache/l1-permission-cache.js';
+import { TimetableService } from '../../application/services/timetable.service.js';
+import { TIMETABLES_TOKENS, type ITimetableOpsRepository } from '../../application/interfaces/timetables.ports.js';
 
 interface SocketState {
   principal: AuthPrincipal;

@@ -3,18 +3,18 @@ import { AuthModule } from '../auth/auth.module.js';
 import { BlueprintModule } from '../blueprint/blueprint.module.js';
 import { ConstraintsModule } from '../constraints/constraints.module.js';
 import { ProjectsModule } from '../projects/projects.module.js';
-import { TimetableValidationService } from './application/timetable-validation.service.js';
-import { TimetableVersionsService } from './application/timetable-versions.service.js';
-import { TimetableService } from './application/timetable.service.js';
-import { TIMETABLES_TOKENS } from './domain/ports.js';
-import { RedisLuaOccupancyIndex } from './infrastructure/occupancy-lua.js';
-import { ExcelTimetableExporter } from './infrastructure/timetable-excel.exporter.js';
+import { TimetableValidationService } from './application/use-cases/timetable-validation/timetable-validation.service.js';
+import { TimetableVersionsService } from './application/use-cases/timetable-versions/timetable-versions.service.js';
+import { TimetableService } from './application/services/timetable.service.js';
+import { TIMETABLES_TOKENS } from './application/interfaces/timetables.ports.js';
+import { RedisLuaOccupancyIndex } from './infrastructure/cache/occupancy-lua.js';
+import { ExcelTimetableExporter } from './infrastructure/external/timetable-excel.exporter.js';
 import {
   TimetableOpsMongoRepository,
   TimetableVersionsMongoStore,
-} from './infrastructure/timetable-mongo.repository.js';
-import { EditorGateway } from './presentation/editor.gateway.js';
-import { TimetablesController } from './presentation/timetables.controller.js';
+} from './infrastructure/persistence/repositories/timetable-mongo.repository.js';
+import { EditorGateway } from './presentation/websocket/editor.gateway.js';
+import { TimetablesController } from './presentation/http/controllers/timetables.controller.js';
 
 @Module({
   imports: [AuthModule, ProjectsModule, BlueprintModule, ConstraintsModule],

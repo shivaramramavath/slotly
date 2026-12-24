@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { TimetableGridCell } from '@slotly/ops';
 import type { MongoClient } from 'mongodb';
-import { BaseRepository } from '../../../infrastructure/database/mongodb/base.repository.js';
-import { MONGO_CLIENT } from '../../../infrastructure/database/database.module.js';
-import type { TimetableOpLogEntity, TimetableVersionEntity, TimetableVersionStatus } from '../domain/entities.js';
-import type { ITimetableOpsRepository, ITimetableVersionsStore } from '../domain/ports.js';
+import { BaseRepository } from '../../../../../infrastructure/database/mongodb/base.repository.js';
+import { MONGO_CLIENT } from '../../../../../infrastructure/database/database.module.js';
+import type { TimetableOpLogEntity, TimetableVersionEntity, TimetableVersionStatus } from '../../../domain/entities.js';
+import type { ITimetableOpsRepository, ITimetableVersionsStore } from '../../../application/interfaces/timetables.ports.js';
 
 @Injectable()
 export class TimetableVersionsMongoStore

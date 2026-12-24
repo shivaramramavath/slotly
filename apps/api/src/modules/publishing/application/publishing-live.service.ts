@@ -13,7 +13,7 @@ import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/inde
 import {
   TIMETABLES_TOKENS,
   type ITimetableVersionsStore,
-} from '../../timetables/domain/ports.js';
+} from '../../timetables/index.js';
 import type { PublishedCellView } from './publishing.service.js';
 
 @Injectable()

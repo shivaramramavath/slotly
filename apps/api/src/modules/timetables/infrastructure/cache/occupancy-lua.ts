@@ -1,12 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { TimetableGridCell } from '@slotly/ops';
 import type { Redis } from 'ioredis';
-import { REDIS_CLIENT } from '../../../infrastructure/cache/cache.module.js';
+import { REDIS_CLIENT } from '../../../../infrastructure/cache/cache.module.js';
 import type {
   IOccupancyIndex,
   OccupancyMoveCheck,
   OccupancyMoveResult,
-} from '../domain/ports.js';
+} from '../../application/interfaces/timetables.ports.js';
 
 const MOVE_LUA = `
 local revKey = KEYS[1]

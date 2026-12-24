@@ -5,17 +5,17 @@ import type { RuleIssue } from '@slotly/validation';
 import {
   DomainNotFoundError,
   DomainValidationError,
-} from '../../../shared/domain/exceptions/domain.error.js';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import { BlueprintService } from '../../blueprint/application/services/blueprint.service.js';
-import { ProjectsService } from '../../projects/application/services/projects.service.js';
-import type { TimetableVersionEntity } from '../domain/entities.js';
+} from '../../../../../shared/domain/exceptions/domain.error.js';
+import type { IAuditLog } from '../../../../../shared/application/interfaces/audit-log.port.js';
+import { CORE_TOKENS } from '../../../../../shared/application/interfaces/tokens.js';
+import { BlueprintService } from '../../../../blueprint/application/services/blueprint.service.js';
+import { ProjectsService } from '../../../../projects/application/services/projects.service.js';
+import type { TimetableVersionEntity } from '../../../domain/entities.js';
 import {
   TIMETABLES_TOKENS,
   type ITimetableVersionsStore,
   type ITimetableWorkbookExporter,
-} from '../domain/ports.js';
+} from '../../interfaces/timetables.ports.js';
 
 @Injectable()
 export class TimetableVersionsService {

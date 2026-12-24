@@ -12,8 +12,8 @@ import { BlueprintService } from '../blueprint/application/services/blueprint.se
 import { GenerationService } from '../generation/application/services/generation.service.js';
 import { ProjectsService } from '../projects/application/services/projects.service.js';
 import { ResourceService } from '../resources/application/services/resource.service.js';
-import { TimetableService } from '../timetables/application/timetable.service.js';
-import { TIMETABLES_TOKENS, type IOccupancyIndex } from '../timetables/domain/ports.js';
+import { TimetableService } from '../timetables/application/services/timetable.service.js';
+import { TIMETABLES_TOKENS, type IOccupancyIndex } from '../timetables/index.js';
 import { PublishingService } from './application/publishing.service.js';
 
 const MONGO_URI =
