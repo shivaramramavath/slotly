@@ -5,9 +5,9 @@ import {
   MAX_OPS_PER_PROPOSAL,
   sanitizeAndValidatePrompt,
   validateAndCapProposedOps,
-} from './domain/guardrails.js';
-import type { AiContextSummary } from './domain/llm-provider.port.js';
-import { FakeLlmProvider } from '../../../test/support/llm-provider.fake.js';
+} from '../../../../src/modules/ai/domain/guardrails.js';
+import type { AiContextSummary } from '../../../../src/modules/ai/application/interfaces/llm-provider.port.js';
+import { FakeLlmProvider } from '../../../support/llm-provider.fake.js';
 
 const baseCtx: AiContextSummary = {
   blueprintId: 'bp_1',

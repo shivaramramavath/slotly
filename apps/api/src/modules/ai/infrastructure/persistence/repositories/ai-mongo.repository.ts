@@ -1,15 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import type { MongoClient } from 'mongodb';
-import { REDIS_CLIENT } from '../../../infrastructure/cache/cache.module.js';
-import { MONGO_CLIENT } from '../../../infrastructure/database/database.module.js';
+import { REDIS_CLIENT } from '../../../../../infrastructure/cache/cache.module.js';
+import { MONGO_CLIENT } from '../../../../../infrastructure/database/database.module.js';
 import type {
   AiFeedbackRecord,
   AiMessageRecord,
   AiProposalRecord,
   AiThreadRecord,
   IAiProposalStore,
-} from '../domain/llm-provider.port.js';
+} from '../../../application/interfaces/llm-provider.port.js';
 
 @Injectable()
 export class AiBudgetAndThreadStore implements IAiProposalStore {

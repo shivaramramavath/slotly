@@ -5,7 +5,7 @@ import {
   isSubjectRoomAssignmentRequest,
   parseStructuredAttachment,
   stripPiiFromText,
-} from './domain/intent.js';
+} from '../../../../src/modules/ai/domain/intent.js';
 
 describe('AI intent classification and attachment safety', () => {
   it('classifies greetings, questions, and planning prompts accurately', () => {

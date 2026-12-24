@@ -4,7 +4,7 @@ import type {
   AiPlanInput,
   AiProposal,
   ILlmProvider,
-} from '../domain/llm-provider.port.js';
+} from '../../application/interfaces/llm-provider.port.js';
 
 export class DisabledLlmAdapter implements ILlmProvider {
   public readonly isAvailable = false;

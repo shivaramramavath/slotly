@@ -1,0 +1,6 @@
+export const AI_TOKENS = {
+  LLM_PROVIDER: Symbol('LLM_PROVIDER'),
+  BUDGET_STORE: Symbol('AI_BUDGET_STORE'),
+  THREAD_STORE: Symbol('AI_THREAD_STORE'),
+  PLANNER_GRAPH: Symbol('AI_PLANNER_GRAPH'),
+} as const;

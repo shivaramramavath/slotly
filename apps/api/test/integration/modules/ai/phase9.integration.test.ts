@@ -3,12 +3,12 @@ import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { MongoClient } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestAppModule } from '../../../test/support/create-test-app.js';
-import { FakeLlmProvider } from '../../../test/support/llm-provider.fake.js';
-import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
-import { BlueprintService } from '../blueprint/application/services/blueprint.service.js';
-import { ProjectsService } from '../projects/application/services/projects.service.js';
-import { AiAgentService } from './application/ai-agent.service.js';
+import { createTestAppModule } from '../../../support/create-test-app.js';
+import { FakeLlmProvider } from '../../../support/llm-provider.fake.js';
+import { MONGO_CLIENT } from '../../../../src/infrastructure/database/database.module.js';
+import { BlueprintService } from '../../../../src/modules/blueprint/application/services/blueprint.service.js';
+import { ProjectsService } from '../../../../src/modules/projects/application/services/projects.service.js';
+import { AiAgentService } from '../../../../src/modules/ai/application/services/ai-agent.service.js';
 
 const MONGO_URI =
   process.env.MONGO_URI ?? 'mongodb://127.0.0.1:27017/slotly_test_p9?replicaSet=rs0';

@@ -1,13 +1,13 @@
 import { ChatGroq } from '@langchain/groq';
 import { z } from 'zod';
-import { delimitUntrustedData, validateAndCapProposedOps } from '../domain/guardrails.js';
+import { delimitUntrustedData, validateAndCapProposedOps } from '../../domain/guardrails.js';
 import type {
   AiChatStreamInput,
   AiExplainInput,
   AiPlanInput,
   AiProposal,
   ILlmProvider,
-} from '../domain/llm-provider.port.js';
+} from '../../application/interfaces/llm-provider.port.js';
 
 const StructuredProposalSchema = z.object({
   summary: z.string(),

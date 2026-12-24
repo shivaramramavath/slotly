@@ -6,25 +6,25 @@ import {
   resolveNodeResources,
   type BlueprintOp,
 } from '@slotly/ops';
-import { AppConfigService } from '../../../config/config.service.js';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { BlueprintService } from '../../blueprint/application/services/blueprint.service.js';
-import { ProjectsService } from '../../projects/application/services/projects.service.js';
+import { AppConfigService } from '../../../../config/config.service.js';
+import type { IAuditLog } from '../../../../shared/application/interfaces/audit-log.port.js';
+import type { IClock } from '../../../../shared/application/interfaces/clock.port.js';
+import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
+import type { AuthPrincipal } from '../../../auth/index.js';
+import { BlueprintService } from '../../../blueprint/application/services/blueprint.service.js';
+import { ProjectsService } from '../../../projects/application/services/projects.service.js';
 import {
   AiGuardrailError,
   sanitizeAndValidatePrompt,
   validateAndCapProposedOps,
-} from '../domain/guardrails.js';
+} from '../../domain/guardrails.js';
 import {
   classifyAiIntent,
   isInstitutionResourceRequest,
   isSubjectRoomAssignmentRequest,
   parseStructuredAttachment,
   stripPiiFromText,
-} from '../domain/intent.js';
+} from '../../domain/intent.js';
 import {
   AI_TOKENS,
   type AiExplainInput,
@@ -32,7 +32,7 @@ import {
   type IAiProposalStore,
   type IBlueprintPlannerGraph,
   type ILlmProvider,
-} from '../domain/llm-provider.port.js';
+} from '../interfaces/llm-provider.port.js';
 
 @Injectable()
 export class AiAgentService {

@@ -4,7 +4,7 @@ import type {
   AiPlanInput,
   AiProposal,
   ILlmProvider,
-} from '../../src/modules/ai/domain/llm-provider.port.js';
+} from '../../src/modules/ai/application/interfaces/llm-provider.port.js';
 
 function parseSectionCount(prompt: string): number {
   const low = prompt.toLowerCase();

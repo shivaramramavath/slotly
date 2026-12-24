@@ -1,14 +1,15 @@
 import { Global, Module, type DynamicModule } from '@nestjs/common';
 import { AppConfigService } from '../../config/config.service.js';
-import { BlueprintModule } from '../blueprint/blueprint.module.js';
-import { ProjectsModule } from '../projects/projects.module.js';
-import { AiAgentService } from './application/ai-agent.service.js';
-import { AI_TOKENS, type ILlmProvider } from './domain/llm-provider.port.js';
-import { AiBudgetAndThreadStore } from './infrastructure/ai-mongo.repository.js';
-import { DisabledLlmAdapter } from './infrastructure/disabled-llm.adapter.js';
-import { GroqLlmProvider } from './infrastructure/groq-llm.adapter.js';
-import { LangGraphBlueprintPlanner } from './infrastructure/langgraph-planner.adapter.js';
-import { AiController } from './presentation/ai.controller.js';
+import { BlueprintModule } from '../blueprint/index.js';
+import { ProjectsModule } from '../projects/index.js';
+import { AiAgentService } from './application/services/ai-agent.service.js';
+import { type ILlmProvider } from './application/interfaces/llm-provider.port.js';
+import { AI_TOKENS } from './ai.tokens.js';
+import { AiBudgetAndThreadStore } from './infrastructure/persistence/repositories/ai-mongo.repository.js';
+import { DisabledLlmAdapter } from './infrastructure/external/disabled-llm.adapter.js';
+import { GroqLlmProvider } from './infrastructure/external/groq-llm.adapter.js';
+import { LangGraphBlueprintPlanner } from './infrastructure/external/langgraph-planner.adapter.js';
+import { AiController } from './presentation/http/controllers/ai.controller.js';
 
 @Global()
 @Module({})

@@ -8,7 +8,7 @@ import {
   type InfrastructureOverrides,
 } from '../../src/infrastructure/infrastructure.module.js';
 import { AiModule } from '../../src/modules/ai/ai.module.js';
-import type { ILlmProvider } from '../../src/modules/ai/domain/llm-provider.port.js';
+import type { ILlmProvider } from '../../src/modules/ai/application/interfaces/llm-provider.port.js';
 import { RequestIdMiddleware } from '../../src/shared/common/middleware/request-id.middleware.js';
 
 export interface TestAppOverrides extends InfrastructureOverrides {

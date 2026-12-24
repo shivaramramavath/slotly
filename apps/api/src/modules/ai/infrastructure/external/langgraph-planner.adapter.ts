@@ -8,15 +8,15 @@ import {
   type BlueprintDocumentState,
 } from '@slotly/ops';
 import { evaluateBlueprint, type ValidationSnapshot } from '@slotly/validation';
-import { validateAndCapProposedOps } from '../domain/guardrails.js';
-import { isInstitutionResourceRequest, isSubjectRoomAssignmentRequest } from '../domain/intent.js';
+import { validateAndCapProposedOps } from '../../domain/guardrails.js';
+import { isInstitutionResourceRequest, isSubjectRoomAssignmentRequest } from '../../domain/intent.js';
 import {
   AI_TOKENS,
   type AiContextSummary,
   type AiProposal,
   type IBlueprintPlannerGraph,
   type ILlmProvider,
-} from '../domain/llm-provider.port.js';
+} from '../../application/interfaces/llm-provider.port.js';
 
 const BlueprintGraphState = Annotation.Root({
   institutionId: Annotation<string>,

@@ -1,12 +1,7 @@
 ﻿import type { BlueprintDocumentState, BlueprintOp } from '@slotly/ops';
 import type { ValidationSnapshot } from '@slotly/validation';
 
-export const AI_TOKENS = {
-  LLM_PROVIDER: Symbol('LLM_PROVIDER'),
-  BUDGET_STORE: Symbol('AI_BUDGET_STORE'),
-  THREAD_STORE: Symbol('AI_THREAD_STORE'),
-  PLANNER_GRAPH: Symbol('AI_PLANNER_GRAPH'),
-} as const;
+export { AI_TOKENS } from '../../ai.tokens.js';
 
 export interface AiProposalRecord {
   _id: string;
