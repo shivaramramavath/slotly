@@ -1,0 +1,3 @@
+export const TENANCY_TOKENS = {
+  FIRST_PROJECT_CREATOR: Symbol('FIRST_PROJECT_CREATOR'),
+} as const;

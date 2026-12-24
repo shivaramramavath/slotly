@@ -16,22 +16,23 @@ import {
   type WizardDraftSave,
   type WizardStep1Submit,
 } from '@slotly/contracts';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import type { IJobQueue } from '../../../shared/application/interfaces/job-queue.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import type { IUnitOfWork } from '../../../shared/application/interfaces/unit-of-work.port.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
+import type { IAuditLog } from '../../../../shared/application/interfaces/audit-log.port.js';
+import type { IClock } from '../../../../shared/application/interfaces/clock.port.js';
+import type { IJobQueue } from '../../../../shared/application/interfaces/job-queue.port.js';
+import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
+import type { IUnitOfWork } from '../../../../shared/application/interfaces/unit-of-work.port.js';
+import type { AuthPrincipal } from '../../../auth/index.js';
 import {
   AUTH_TOKENS,
   type IInstitutionRepository,
   type ILiveRevocation,
   type IMembershipRepository,
-} from '../../auth/index.js';
-import { StructureService } from '../../structure/application/structure.service.js';
-import type { InstitutionEntity } from '../domain/entities.js';
-import { TENANCY_TOKENS, type IFirstProjectCreator } from '../domain/ports.js';
-import { TenancyLifecycleService } from './tenancy-lifecycle.service.js';
+} from '../../../auth/index.js';
+import { StructureService } from '../../../structure/application/structure.service.js';
+import type { InstitutionEntity } from '../../domain/entities.js';
+import type { IFirstProjectCreator } from '../../application/interfaces/tenancy.ports.js';
+import { TENANCY_TOKENS } from '../../tenancy.tokens.js';
+import { TenancyLifecycleService } from '../use-cases/tenancy-lifecycle/tenancy-lifecycle.service.js';
 
 const DEFAULT_PROGRESS: SetupProgress = {
   profile: 'IN_PROGRESS',

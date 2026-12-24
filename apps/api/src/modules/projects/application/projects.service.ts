@@ -16,7 +16,7 @@ import type { IUnitOfWork } from '../../../shared/application/interfaces/unit-of
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
 import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/domain/ports.js';
 import { StructureService } from '../../structure/application/structure.service.js';
-import type { IFirstProjectCreator } from '../../tenancy/domain/ports.js';
+import type { IFirstProjectCreator } from '../../tenancy/index.js';
 import { PROJECTS_TOKENS, type IProjectsRepository, type ITemplatesRepository } from '../domain/ports.js';
 
 export interface IBlueprintInitializer {

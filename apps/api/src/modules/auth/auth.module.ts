@@ -11,7 +11,7 @@ import {
   InstitutionRepository,
   InvitationRepository,
   MembershipRepository,
-} from '../tenancy/infrastructure/repositories.js';
+} from '../tenancy/index.js';
 import { AuthInvitationService } from './application/use-cases/auth-invitation/auth-invitation.service.js';
 import { AuthPasswordService } from './application/use-cases/auth-password/auth-password.service.js';
 import { AuthProfileService } from './application/use-cases/auth-profile/auth-profile.service.js';

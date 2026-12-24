@@ -1,17 +1,17 @@
 import type { Db } from 'mongodb';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
-import { SystemClock } from '../../../shared/common/utils/clock.adapter.js';
-import { UlidGenerator } from '../../../shared/common/utils/id-generator.adapter.js';
+import type { IClock } from '../../../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../../../shared/application/interfaces/id-generator.port.js';
+import { SystemClock } from '../../../../../shared/common/utils/clock.adapter.js';
+import { UlidGenerator } from '../../../../../shared/common/utils/id-generator.adapter.js';
 import {
   BaseRepository,
   PlatformRepository,
-} from '../../../infrastructure/database/mongodb/base.repository.js';
+} from '../../../../../infrastructure/database/mongodb/base.repository.js';
 import type {
   InstitutionEntity,
   InvitationEntity,
   MembershipEntity,
-} from '../domain/entities.js';
+} from '../../../domain/entities.js';
 
 export class InstitutionRepository extends PlatformRepository<InstitutionEntity> {
   constructor(db: Db, idGen: IIdGenerator = new UlidGenerator(), clock: IClock = new SystemClock()) {

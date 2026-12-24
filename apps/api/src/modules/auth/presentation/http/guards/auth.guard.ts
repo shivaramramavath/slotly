@@ -15,7 +15,7 @@ import { AbilityFactory, type AppAbility } from '../../../domain/ability.factory
 import type { AuthPrincipal } from '../../../domain/entities.js';
 import { verifyAccessToken } from '../../../auth.tokens.js';
 import type { SessionRepository, UserRepository } from '../../../infrastructure/persistence/repositories/repositories.js';
-import type { InstitutionRepository, MembershipRepository } from '../../../../tenancy/infrastructure/repositories.js';
+import type { InstitutionRepository, MembershipRepository } from '../../../../tenancy/index.js';
 import { ALLOW_UNVERIFIED_KEY, IS_PUBLIC_KEY } from '../decorators/decorators.js';
 
 export const USER_REPO = Symbol('USER_REPO');

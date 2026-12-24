@@ -3,16 +3,16 @@ import {
   DomainForbiddenError,
   DomainNotFoundError,
   DomainValidationError,
-} from '../../../shared/domain/exceptions/domain.error.js';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
+} from '../../../../../shared/domain/exceptions/domain.error.js';
+import type { IAuditLog } from '../../../../../shared/application/interfaces/audit-log.port.js';
+import type { IClock } from '../../../../../shared/application/interfaces/clock.port.js';
+import { CORE_TOKENS } from '../../../../../shared/application/interfaces/tokens.js';
+import type { AuthPrincipal } from '../../../../auth/index.js';
 import {
   AUTH_TOKENS,
   type IInstitutionRepository,
   type ILiveRevocation,
-} from '../../auth/index.js';
+} from '../../../../auth/index.js';
 
 @Injectable()
 export class TenancyLifecycleService {
