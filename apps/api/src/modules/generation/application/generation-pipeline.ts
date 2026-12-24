@@ -13,7 +13,7 @@ import type { ICache } from '../../../shared/application/interfaces/cache.port.j
 import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
 import type { IObjectStorage } from '../../../shared/application/interfaces/object-storage.port.js';
 import type { ISolver } from '../../../shared/application/interfaces/solver.port.js';
-import type { ConstraintSetEntity } from '../../constraints/domain/entities.js';
+import type { ConstraintSetEntity } from '../../constraints/index.js';
 import type { ProjectSnapshotEntity } from '../../projects/domain/entities.js';
 import type {
   GenerationRunEntity,

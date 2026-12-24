@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { MongoClient } from 'mongodb';
-import { BaseRepository } from '../../../infrastructure/database/mongodb/base.repository.js';
-import { MONGO_CLIENT } from '../../../infrastructure/database/database.module.js';
-import type { ConstraintSetEntity } from '../domain/entities.js';
-import type { IConstraintSetsRepository } from '../domain/ports.js';
+import { BaseRepository } from '../../../../../infrastructure/database/mongodb/base.repository.js';
+import { MONGO_CLIENT } from '../../../../../infrastructure/database/database.module.js';
+import type { ConstraintSetEntity } from '../../../domain/entities.js';
+import type { IConstraintSetsRepository } from '../../../application/interfaces/constraints.ports.js';
 
 @Injectable()
 export class ConstraintsMongoRepository

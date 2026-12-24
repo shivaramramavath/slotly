@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
-import { ConstraintsService } from './application/constraints.service.js';
-import { CONSTRAINTS_TOKENS } from './domain/ports.js';
-import { ConstraintsMongoRepository } from './infrastructure/constraints-mongo.repository.js';
-import { ConstraintsController } from './presentation/constraints.controller.js';
+import { ConstraintsService } from './application/services/constraints.service.js';
+import { CONSTRAINTS_TOKENS } from './application/interfaces/constraints.ports.js';
+import { ConstraintsMongoRepository } from './infrastructure/persistence/repositories/constraints-mongo.repository.js';
+import { ConstraintsController } from './presentation/http/controllers/constraints.controller.js';
 
 @Module({
   imports: [AuthModule],

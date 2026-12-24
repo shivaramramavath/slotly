@@ -11,7 +11,7 @@ import { InMemoryObjectStorageAdapter } from '../../../test/support/object-stora
 import { FakeSolverAdapter } from '../../../test/support/solver-fake.adapter.js';
 import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
 import { BlueprintService } from '../blueprint/application/blueprint.service.js';
-import { ConstraintsService } from '../constraints/application/constraints.service.js';
+import { ConstraintsService } from '../constraints/application/services/constraints.service.js';
 import { ProjectsService } from '../projects/application/projects.service.js';
 import { ResourceService } from '../resources/application/services/resource.service.js';
 import { GenerationService } from './application/generation.service.js';

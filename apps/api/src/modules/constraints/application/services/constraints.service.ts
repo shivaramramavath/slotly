@@ -1,16 +1,16 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { UpdateConstraintSetInput } from '@slotly/contracts';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
+import type { IAuditLog } from '../../../../shared/application/interfaces/audit-log.port.js';
+import type { IClock } from '../../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../../shared/application/interfaces/id-generator.port.js';
+import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
 import {
   buildDefaultHardRules,
   buildDefaultLimits,
   buildDefaultSoftPreferences,
   type ConstraintSetEntity,
-} from '../domain/entities.js';
-import { CONSTRAINTS_TOKENS, type IConstraintSetsRepository } from '../domain/ports.js';
+} from '../../domain/entities.js';
+import { CONSTRAINTS_TOKENS, type IConstraintSetsRepository } from '../interfaces/constraints.ports.js';
 
 export interface ResetOverrideItem {
   key: string;

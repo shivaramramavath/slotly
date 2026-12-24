@@ -16,7 +16,7 @@ import type { IOutbox } from '../../../shared/application/interfaces/outbox.port
 import type { ISolver } from '../../../shared/application/interfaces/solver.port.js';
 import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
-import { ConstraintsService } from '../../constraints/application/constraints.service.js';
+import { ConstraintsService } from '../../constraints/application/services/constraints.service.js';
 import { ProjectsService } from '../../projects/application/projects.service.js';
 import { ValidationService } from '../../validation/application/validation.service.js';
 import type { GenerationRunEntity, TimetableDraftVersionEntity } from '../domain/entities.js';

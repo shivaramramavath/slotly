@@ -1,4 +1,4 @@
-import type { ConstraintSetEntity } from './entities.js';
+import type { ConstraintSetEntity } from '../../domain/entities.js';
 
 export const CONSTRAINTS_TOKENS = {
   REPO: Symbol('CONSTRAINTS_REPO'),
