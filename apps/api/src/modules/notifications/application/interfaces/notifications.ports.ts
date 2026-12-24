@@ -1,10 +1,7 @@
 import type { NotificationFilter, NotificationType } from '@slotly/contracts';
 import type { BaseEntity } from '../../../../shared/application/interfaces/repository.port.js';
 
-export const NOTIFICATIONS_TOKENS = {
-  IN_APP_REPO: Symbol('IN_APP_NOTIFICATIONS_REPO'),
-  USER_NOTIFIER: Symbol('USER_NOTIFIER'),
-} as const;
+export { NOTIFICATIONS_TOKENS } from '../../notifications.tokens.js';
 
 export interface InAppNotificationEntity extends BaseEntity {
   userId: string;

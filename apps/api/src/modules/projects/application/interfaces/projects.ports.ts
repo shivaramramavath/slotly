@@ -1,11 +1,7 @@
 import type { ProjectListQuery } from '@slotly/contracts';
 import type { ProjectEntity, ProjectSnapshotEntity, TemplateEntity } from '../../domain/entities.js';
 
-export const PROJECTS_TOKENS = {
-  PROJECTS_REPO: Symbol('PROJECTS_REPO'),
-  TEMPLATES_REPO: Symbol('TEMPLATES_REPO'),
-  BLUEPRINT_INITIALIZER: Symbol('BLUEPRINT_INITIALIZER'),
-} as const;
+export { PROJECTS_TOKENS } from '../../projects.tokens.js';
 
 export interface IProjectsRepository {
   findById(institutionId: string, projectId: string): Promise<ProjectEntity | null>;

@@ -1,8 +1,6 @@
 import type { ConstraintSetEntity } from '../../domain/entities.js';
 
-export const CONSTRAINTS_TOKENS = {
-  REPO: Symbol('CONSTRAINTS_REPO'),
-} as const;
+export { CONSTRAINTS_TOKENS } from '../../constraints.tokens.js';
 
 export interface IConstraintSetsRepository {
   findLatestByProject(institutionId: string, projectId: string): Promise<ConstraintSetEntity | null>;

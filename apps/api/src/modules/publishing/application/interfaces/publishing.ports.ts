@@ -1,8 +1,4 @@
-export const PUBLISHING_TOKENS = {
-  TX_STORE: Symbol('PUBLISHING_TX_STORE'),
-  EDITOR_CLOSER: Symbol('PUBLISHING_EDITOR_CLOSER'),
-  LIVE_NOTIFIER: Symbol('PUBLISHING_LIVE_NOTIFIER'),
-} as const;
+export { PUBLISHING_TOKENS } from '../../publishing.tokens.js';
 
 export interface IPublishTransactionStore {
   commitPublish(params: {

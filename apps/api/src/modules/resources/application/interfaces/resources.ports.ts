@@ -9,12 +9,7 @@ import type {
   SubjectResource,
 } from '../../domain/entities.js';
 
-export const RESOURCES_TOKENS = {
-  RESOURCE_REPO: Symbol('RESOURCE_REPO'),
-  IMPORT_REPO: Symbol('IMPORT_REPO'),
-  USAGE_PROVIDER: Symbol('USAGE_PROVIDER'),
-  RESOURCE_CACHE: Symbol('RESOURCE_CACHE'),
-} as const;
+export { RESOURCES_TOKENS } from '../../resources.tokens.js';
 
 export interface ResourceListFilter {
   search?: string;

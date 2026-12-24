@@ -1,4 +1,5 @@
 import { forwardRef, Module } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import type { MongoClient } from 'mongodb';
 import { CLOCK_PORT, ID_GEN_PORT } from '../../shared/application/interfaces/tokens.js';
 import type { IClock } from '../../shared/application/interfaces/clock.port.js';
@@ -35,7 +36,8 @@ import { ProjectsController } from './presentation/http/controllers/projects.con
     },
     {
       provide: PROJECTS_TOKENS.BLUEPRINT_INITIALIZER,
-      useExisting: BlueprintService,
+      useFactory: (ref: ModuleRef) => ref.get(BlueprintService, { strict: false }),
+      inject: [ModuleRef],
     },
     ProjectSnapshotBuilder,
     ProjectsService,

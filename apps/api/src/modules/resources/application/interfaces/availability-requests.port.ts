@@ -1,8 +1,6 @@
 import type { BaseEntity } from '../../../../shared/application/interfaces/repository.port.js';
 
-export const AVAILABILITY_REQ_TOKENS = {
-  REPO: Symbol('AVAILABILITY_REQUESTS_REPO'),
-} as const;
+export { AVAILABILITY_REQ_TOKENS } from '../../resources.tokens.js';
 
 export interface AvailabilitySlot {
   day: string;

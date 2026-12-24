@@ -1,12 +1,7 @@
 import type { TimetableGridCell, TimetableOp } from '@slotly/ops';
 import type { TimetableOpLogEntity, TimetableVersionEntity, TimetableVersionStatus } from '../../domain/entities.js';
 
-export const TIMETABLES_TOKENS = {
-  VERSIONS_REPO: Symbol('TIMETABLE_VERSIONS_STORE'),
-  OPS_REPO: Symbol('TIMETABLE_OPS_REPO'),
-  OCCUPANCY_INDEX: Symbol('TIMETABLE_OCCUPANCY_INDEX'),
-  WORKBOOK_EXPORTER: Symbol('TIMETABLE_WORKBOOK_EXPORTER'),
-} as const;
+export { TIMETABLES_TOKENS } from '../../timetables.tokens.js';
 
 export interface ITimetableWorkbookExporter {
   exportWorkbook(input: {

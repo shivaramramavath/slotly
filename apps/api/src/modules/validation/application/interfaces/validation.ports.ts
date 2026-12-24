@@ -1,9 +1,7 @@
 import type { ValidationStage } from '@slotly/validation';
 import type { ValidationRunEntity } from '../../domain/entities.js';
 
-export const VALIDATION_TOKENS = {
-  REPO: Symbol('VALIDATION_RUNS_REPO'),
-} as const;
+export { VALIDATION_TOKENS } from '../../validation.tokens.js';
 
 export interface IValidationRunsRepository {
   create(run: ValidationRunEntity): Promise<ValidationRunEntity>;

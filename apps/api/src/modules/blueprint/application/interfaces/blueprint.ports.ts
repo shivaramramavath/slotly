@@ -1,10 +1,7 @@
 import type { BlueprintDocumentState, BlueprintOp } from '@slotly/ops';
 import type { BlueprintValidationReport } from '@slotly/validation';
 
-export const BLUEPRINT_TOKENS = {
-  BLUEPRINT_REPO: Symbol('BLUEPRINT_REPO'),
-  BLUEPRINT_CACHE: Symbol('BLUEPRINT_CACHE'),
-} as const;
+export { BLUEPRINT_TOKENS } from '../../blueprint.tokens.js';
 
 export interface IBlueprintCache {
   readonly metrics: {

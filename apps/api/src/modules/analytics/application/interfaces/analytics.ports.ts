@@ -1,8 +1,6 @@
 import type { TimetableGridCell } from '@slotly/ops';
 
-export const ANALYTICS_TOKENS = {
-  READ_STORE: Symbol('ANALYTICS_READ_STORE'),
-} as const;
+export { ANALYTICS_TOKENS } from '../../analytics.tokens.js';
 
 export interface AnalyticsSnapshotData {
   faculty: Array<{ id: string; name: string; maxPeriods: number; department?: string }>;

@@ -1,11 +1,6 @@
 import type { GenerationRunEntity, TimetableDraftVersionEntity } from '../../domain/entities.js';
 
-export const GENERATION_TOKENS = {
-  REPO: Symbol('GENERATION_RUNS_REPO'),
-  TIMETABLE_VERSIONS_REPO: Symbol('TIMETABLE_VERSIONS_REPO'),
-  CANCEL_SIGNAL: Symbol('GENERATION_CANCEL_SIGNAL'),
-  PROGRESS_PUBLISHER: Symbol('GENERATION_PROGRESS_PUBLISHER'),
-} as const;
+export { GENERATION_TOKENS } from '../../generation.tokens.js';
 
 export interface IGenerationRunsRepository {
   create(run: GenerationRunEntity): Promise<GenerationRunEntity>;

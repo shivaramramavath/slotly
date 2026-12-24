@@ -1,8 +1,6 @@
 import type { FirstProjectStubInput } from '@slotly/contracts';
 
-export const TENANCY_TOKENS = {
-  FIRST_PROJECT_CREATOR: Symbol('FIRST_PROJECT_CREATOR'),
-} as const;
+export { TENANCY_TOKENS } from '../../tenancy.tokens.js';
 
 export interface IFirstProjectCreator {
   createDraftProject(
