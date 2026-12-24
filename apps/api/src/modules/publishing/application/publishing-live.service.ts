@@ -8,8 +8,8 @@ import {
 import { AUTH_TOKENS, type IMembershipRepository } from '../../auth/index.js';
 import { BlueprintService } from '../../blueprint/application/blueprint.service.js';
 import { ProjectsService } from '../../projects/application/projects.service.js';
-import type { FacultyResource } from '../../resources/domain/entities.js';
-import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/domain/ports.js';
+import type { FacultyResource } from '../../resources/index.js';
+import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/index.js';
 import {
   TIMETABLES_TOKENS,
   type ITimetableVersionsStore,

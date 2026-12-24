@@ -11,7 +11,7 @@ import { MONGO_CLIENT } from '../../infrastructure/database/database.module.js';
 import { BlueprintService } from '../blueprint/application/blueprint.service.js';
 import { GenerationService } from '../generation/application/generation.service.js';
 import { ProjectsService } from '../projects/application/projects.service.js';
-import { ResourceService } from '../resources/application/resource.service.js';
+import { ResourceService } from '../resources/application/services/resource.service.js';
 import { TimetableService } from '../timetables/application/timetable.service.js';
 import { TIMETABLES_TOKENS, type IOccupancyIndex } from '../timetables/domain/ports.js';
 import { PublishingService } from './application/publishing.service.js';

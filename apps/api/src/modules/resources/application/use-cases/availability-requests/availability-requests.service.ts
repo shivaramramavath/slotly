@@ -8,19 +8,19 @@ import type {
   CreateAvailabilityRequestInput,
   DecideAvailabilityRequestInput,
 } from '@slotly/contracts';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { NotificationCenterService } from '../../notifications/application/notification-center.service.js';
+import type { IAuditLog } from '../../../../../shared/application/interfaces/audit-log.port.js';
+import type { IClock } from '../../../../../shared/application/interfaces/clock.port.js';
+import { CORE_TOKENS } from '../../../../../shared/application/interfaces/tokens.js';
+import type { AuthPrincipal } from '../../../../auth/index.js';
+import { NotificationCenterService } from '../../../../notifications/application/notification-center.service.js';
 import {
   AVAILABILITY_REQ_TOKENS,
   type AvailabilityRequestEntity,
   type IAvailabilityRequestsRepository,
-} from '../domain/availability-requests.port.js';
-import type { FacultyResource } from '../domain/entities.js';
-import { RESOURCES_TOKENS, type IResourceRepository } from '../domain/ports.js';
-import { ResourceService } from './resource.service.js';
+} from '../../interfaces/availability-requests.port.js';
+import type { FacultyResource } from '../../../domain/entities.js';
+import { RESOURCES_TOKENS, type IResourceRepository } from '../../interfaces/resources.ports.js';
+import { ResourceService } from '../../services/resource.service.js';
 
 @Injectable()
 export class AvailabilityRequestsService {

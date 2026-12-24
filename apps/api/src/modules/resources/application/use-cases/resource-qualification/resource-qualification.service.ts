@@ -11,17 +11,17 @@ import type {
   QualifiedSubjectSummary,
   SubjectPickerQuery,
 } from '@slotly/contracts';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import { EVENT_BUS_PORT, type IEventBus } from '../../../shared/application/interfaces/event-bus.port.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import type { FacultyResource, SubjectResource } from '../domain/entities.js';
+import type { IAuditLog } from '../../../../../shared/application/interfaces/audit-log.port.js';
+import { CORE_TOKENS } from '../../../../../shared/application/interfaces/tokens.js';
+import { EVENT_BUS_PORT, type IEventBus } from '../../../../../shared/application/interfaces/event-bus.port.js';
+import type { AuthPrincipal } from '../../../../auth/index.js';
+import type { FacultyResource, SubjectResource } from '../../../domain/entities.js';
 import {
   RESOURCES_TOKENS,
   type IResourceCache,
   type IResourceRepository,
   type IResourceUsageProvider,
-} from '../domain/ports.js';
+} from '../../interfaces/resources.ports.js';
 
 @Injectable()
 export class ResourceQualificationService {

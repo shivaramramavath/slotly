@@ -1,21 +1,21 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { InMemoryCache } from '../../../test/support/cache-inmemory.adapter.js';
-import { FakeClock } from '../../../test/support/clock.fake.js';
-import { FakeIdGenerator } from '../../../test/support/id-generator.fake.js';
-import { InMemoryOutbox } from '../../../test/support/outbox.inmemory.js';
-import { createDefaultTimetableDefaults, getLevelPreset } from '../structure/domain/structure.rules.js';
-import { ResourceQualificationService } from './application/resource-qualification.service.js';
-import { ResourceService } from './application/resource.service.js';
-import { parseCsvText } from './domain/csv-parser.js';
+import { InMemoryCache } from '../../../support/cache-inmemory.adapter.js';
+import { FakeClock } from '../../../support/clock.fake.js';
+import { FakeIdGenerator } from '../../../support/id-generator.fake.js';
+import { InMemoryOutbox } from '../../../support/outbox.inmemory.js';
+import { createDefaultTimetableDefaults, getLevelPreset } from '../../../../src/modules/structure/domain/structure.rules.js';
+import { ResourceQualificationService } from '../../../../src/modules/resources/application/use-cases/resource-qualification/resource-qualification.service.js';
+import { ResourceService } from '../../../../src/modules/resources/application/services/resource.service.js';
+import { parseCsvText } from '../../../../src/modules/resources/domain/csv-parser.js';
 import {
   deriveFacultyStatus,
   periodsToApproxHours,
   validateRestoreReadiness,
   validateRoomDomainRules,
   validateSubjectSchedule,
-} from './domain/resource.rules.js';
-import { ResourceCacheP0 } from './infrastructure/resource-cache.js';
+} from '../../../../src/modules/resources/domain/resource.rules.js';
+import { ResourceCacheP0 } from '../../../../src/modules/resources/infrastructure/cache/resource-cache.js';
 
 describe('Phase 3 unit tests: resource domain rules, CSV fuzzing & P0 cache CAS', () => {
   it('computes workload hours and derived faculty status', () => {

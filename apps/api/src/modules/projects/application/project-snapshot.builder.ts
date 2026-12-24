@@ -4,8 +4,8 @@ import type {
   FacultyResource,
   RoomResource,
   SubjectResource,
-} from '../../resources/domain/entities.js';
-import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/domain/ports.js';
+} from '../../resources/index.js';
+import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/index.js';
 
 @Injectable()
 export class ProjectSnapshotBuilder {

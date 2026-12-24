@@ -14,7 +14,7 @@ import type { IIdGenerator } from '../../../shared/application/interfaces/id-gen
 import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
 import type { IUnitOfWork } from '../../../shared/application/interfaces/unit-of-work.port.js';
 import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/domain/ports.js';
+import { RESOURCES_TOKENS, type IResourceRepository } from '../../resources/index.js';
 import { StructureService } from '../../structure/application/services/structure.service.js';
 import type { IFirstProjectCreator } from '../../tenancy/index.js';
 import { PROJECTS_TOKENS, type IProjectsRepository, type ITemplatesRepository } from '../domain/ports.js';

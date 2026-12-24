@@ -1,24 +1,24 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ResourceKind } from '@slotly/contracts';
-import { DomainConflictError, DomainNotFoundError } from '../../../shared/domain/exceptions/domain.error.js';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { StructureService } from '../../structure/application/services/structure.service.js';
+import { DomainConflictError, DomainNotFoundError } from '../../../../../shared/domain/exceptions/domain.error.js';
+import type { IAuditLog } from '../../../../../shared/application/interfaces/audit-log.port.js';
+import type { IClock } from '../../../../../shared/application/interfaces/clock.port.js';
+import { CORE_TOKENS } from '../../../../../shared/application/interfaces/tokens.js';
+import type { AuthPrincipal } from '../../../../auth/index.js';
+import { StructureService } from '../../../../structure/application/services/structure.service.js';
 import type {
   AnyResource,
   FacultyResource,
   RoomResource,
   SubjectResource,
-} from '../domain/entities.js';
+} from '../../../domain/entities.js';
 import {
   RESOURCES_TOKENS,
   type IResourceCache,
   type IResourceRepository,
   type IResourceUsageProvider,
-} from '../domain/ports.js';
-import { validateRestoreReadiness } from '../domain/resource.rules.js';
+} from '../../interfaces/resources.ports.js';
+import { validateRestoreReadiness } from '../../../domain/resource.rules.js';
 
 @Injectable()
 export class ResourceLifecycleService {

@@ -17,26 +17,26 @@ import type {
   UpdateRoomInput,
   UpdateSubjectInput,
 } from '@slotly/contracts';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { StructureService } from '../../structure/application/services/structure.service.js';
+import type { IAuditLog } from '../../../../shared/application/interfaces/audit-log.port.js';
+import type { IClock } from '../../../../shared/application/interfaces/clock.port.js';
+import { CORE_TOKENS } from '../../../../shared/application/interfaces/tokens.js';
+import type { AuthPrincipal } from '../../../auth/index.js';
+import { StructureService } from '../../../structure/application/services/structure.service.js';
 import type {
   AnyResource,
   FacultyResource,
   RoomResource,
   SubjectResource,
-} from '../domain/entities.js';
+} from '../../domain/entities.js';
 import {
   RESOURCES_TOKENS,
   type IResourceCache,
   type IResourceRepository,
   type ResourceListFilter,
-} from '../domain/ports.js';
-import { validateRoomDomainRules, validateSubjectSchedule } from '../domain/resource.rules.js';
-import { ResourceLifecycleService } from './resource-lifecycle.service.js';
-import { ResourceQualificationService } from './resource-qualification.service.js';
+} from '../interfaces/resources.ports.js';
+import { validateRoomDomainRules, validateSubjectSchedule } from '../../domain/resource.rules.js';
+import { ResourceLifecycleService } from '../use-cases/resource-lifecycle/resource-lifecycle.service.js';
+import { ResourceQualificationService } from '../use-cases/resource-qualification/resource-qualification.service.js';
 
 @Injectable()
 export class ResourceService {

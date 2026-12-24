@@ -1,0 +1,10 @@
+export const RESOURCES_TOKENS = {
+  RESOURCE_REPO: Symbol('RESOURCE_REPO'),
+  IMPORT_REPO: Symbol('IMPORT_REPO'),
+  USAGE_PROVIDER: Symbol('USAGE_PROVIDER'),
+  RESOURCE_CACHE: Symbol('RESOURCE_CACHE'),
+} as const;
+
+export const AVAILABILITY_REQ_TOKENS = {
+  REPO: Symbol('AVAILABILITY_REQUESTS_REPO'),
+} as const;

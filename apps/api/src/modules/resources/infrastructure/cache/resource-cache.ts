@@ -1,7 +1,7 @@
 import type { ResourceKind } from '@slotly/contracts';
-import { ttlWithJitter, type ICache } from '../../../shared/application/interfaces/cache.port.js';
-import type { IOutbox } from '../../../shared/application/interfaces/outbox.port.js';
-import type { AnyResource } from '../domain/entities.js';
+import { ttlWithJitter, type ICache } from '../../../../shared/application/interfaces/cache.port.js';
+import type { IOutbox } from '../../../../shared/application/interfaces/outbox.port.js';
+import type { AnyResource } from '../../domain/entities.js';
 
 const KIND_PREFIX: Record<ResourceKind, string> = {
   faculty: 'fac',

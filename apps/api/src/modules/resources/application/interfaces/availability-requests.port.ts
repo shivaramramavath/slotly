@@ -1,4 +1,4 @@
-import type { BaseEntity } from '../../../shared/application/interfaces/repository.port.js';
+import type { BaseEntity } from '../../../../shared/application/interfaces/repository.port.js';
 
 export const AVAILABILITY_REQ_TOKENS = {
   REPO: Symbol('AVAILABILITY_REQUESTS_REPO'),

@@ -1,12 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { MongoClient } from 'mongodb';
-import { BaseRepository } from '../../../infrastructure/database/mongodb/base.repository.js';
-import { MONGO_CLIENT } from '../../../infrastructure/database/database.module.js';
+import { BaseRepository } from '../../../../../infrastructure/database/mongodb/base.repository.js';
+import { MONGO_CLIENT } from '../../../../../infrastructure/database/database.module.js';
 import type {
   AvailabilityRequestEntity,
   AvailabilitySlot,
   IAvailabilityRequestsRepository,
-} from '../domain/availability-requests.port.js';
+} from '../../../application/interfaces/availability-requests.port.js';
 
 @Injectable()
 export class AvailabilityRequestsMongoRepository

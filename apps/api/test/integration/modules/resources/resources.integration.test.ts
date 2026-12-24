@@ -7,11 +7,11 @@ import type { MongoClient } from 'mongodb';
 import request from 'supertest';
 import { ulid } from 'ulid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../app.module.js';
-import { GlobalExceptionFilter } from '../../shared/common/filters/global-exception.filter.js';
-import { MONGO_CLIENT, REDIS_CLIENT } from '../../infrastructure/cache/cache.module.js';
+import { AppModule } from '../../../../src/app.module.js';
+import { GlobalExceptionFilter } from '../../../../src/shared/common/filters/global-exception.filter.js';
+import { MONGO_CLIENT, REDIS_CLIENT } from '../../../../src/infrastructure/cache/cache.module.js';
 import type { UserRepository } from '../auth/infrastructure/repositories.js';
-import { USER_REPO } from '../auth/presentation/http/guards/auth.guard.js';
+import { USER_REPO } from '../../../../src/modules/auth/presentation/http/guards/auth.guard.js';
 
 function extractCookies(setCookie: string[] | string | undefined): Record<string, string> {
   const arr = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];

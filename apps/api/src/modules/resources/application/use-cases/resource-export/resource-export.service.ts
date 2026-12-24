@@ -5,8 +5,8 @@ import type {
   FacultyResource,
   RoomResource,
   SubjectResource,
-} from '../domain/entities.js';
-import { RESOURCES_TOKENS, type IResourceRepository } from '../domain/ports.js';
+} from '../../../domain/entities.js';
+import { RESOURCES_TOKENS, type IResourceRepository } from '../../interfaces/resources.ports.js';
 
 export interface ExportFormatter {
   format(items: AnyResource[], subjectCodeById?: Map<string, string>): string;

@@ -4,23 +4,23 @@ import type {
   ExportResourcesInput,
   StageCsvImportInput,
 } from '@slotly/contracts';
-import type { IAuditLog } from '../../../shared/application/interfaces/audit-log.port.js';
-import { CORE_TOKENS } from '../../../shared/application/interfaces/tokens.js';
-import type { AuthPrincipal } from '../../auth/domain/entities.js';
-import { parseCsvText } from '../domain/csv-parser.js';
-import { ROW_VALIDATOR_REGISTRY } from '../domain/import-row-validator.strategy.js';
+import type { IAuditLog } from '../../../../../shared/application/interfaces/audit-log.port.js';
+import { CORE_TOKENS } from '../../../../../shared/application/interfaces/tokens.js';
+import type { AuthPrincipal } from '../../../../auth/index.js';
+import { parseCsvText } from '../../../domain/csv-parser.js';
+import { ROW_VALIDATOR_REGISTRY } from '../../../domain/import-row-validator.strategy.js';
 import type {
   FacultyResource,
   ImportRowEntity,
   RoomResource,
   SubjectResource,
-} from '../domain/entities.js';
+} from '../../../domain/entities.js';
 import {
   RESOURCES_TOKENS,
   type IImportRepository,
   type IResourceRepository,
-} from '../domain/ports.js';
-import { ResourceExportService } from './resource-export.service.js';
+} from '../../interfaces/resources.ports.js';
+import { ResourceExportService } from '../resource-export/resource-export.service.js';
 
 @Injectable()
 export class ImportExportService {

@@ -1,24 +1,24 @@
 ﻿import type { ResourceKind } from '@slotly/contracts';
 import type { Collection, Db, Filter, OptionalUnlessRequiredId } from 'mongodb';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
-import { SystemClock } from '../../../shared/common/utils/clock.adapter.js';
-import { UlidGenerator } from '../../../shared/common/utils/id-generator.adapter.js';
-import { TenantRequiredError } from '../../../infrastructure/database/mongodb/base.repository.js';
+import type { IClock } from '../../../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../../../shared/application/interfaces/id-generator.port.js';
+import { SystemClock } from '../../../../../shared/common/utils/clock.adapter.js';
+import { UlidGenerator } from '../../../../../shared/common/utils/id-generator.adapter.js';
+import { TenantRequiredError } from '../../../../../infrastructure/database/mongodb/base.repository.js';
 import type {
   AnyResource,
   FacultyResource,
   RoomResource,
   SubjectResource,
-} from '../domain/entities.js';
+} from '../../../domain/entities.js';
 import type {
   IResourceRepository,
   IResourceUsageProvider,
   PaginatedResourcesResult,
   ResourceChangeNoticeDto,
   ResourceListFilter,
-} from '../domain/ports.js';
-import type { ResourceUsageItem } from '../domain/entities.js';
+} from '../../../application/interfaces/resources.ports.js';
+import type { ResourceUsageItem } from '../../../domain/entities.js';
 
 const COLLECTION_BY_KIND: Record<ResourceKind, string> = {
   faculty: 'resources_faculty',

@@ -1,11 +1,11 @@
 import type { Collection, Db } from 'mongodb';
-import type { IClock } from '../../../shared/application/interfaces/clock.port.js';
-import type { IIdGenerator } from '../../../shared/application/interfaces/id-generator.port.js';
-import { SystemClock } from '../../../shared/common/utils/clock.adapter.js';
-import { UlidGenerator } from '../../../shared/common/utils/id-generator.adapter.js';
-import { TenantRequiredError } from '../../../infrastructure/database/mongodb/base.repository.js';
-import type { ImportJobEntity, ImportRowEntity } from '../domain/entities.js';
-import type { IImportRepository } from '../domain/ports.js';
+import type { IClock } from '../../../../../shared/application/interfaces/clock.port.js';
+import type { IIdGenerator } from '../../../../../shared/application/interfaces/id-generator.port.js';
+import { SystemClock } from '../../../../../shared/common/utils/clock.adapter.js';
+import { UlidGenerator } from '../../../../../shared/common/utils/id-generator.adapter.js';
+import { TenantRequiredError } from '../../../../../infrastructure/database/mongodb/base.repository.js';
+import type { ImportJobEntity, ImportRowEntity } from '../../../domain/entities.js';
+import type { IImportRepository } from '../../../application/interfaces/resources.ports.js';
 
 function requireTenant(institutionId: string, operation: string): void {
   if (!institutionId || institutionId.trim() === '') {

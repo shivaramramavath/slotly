@@ -7,7 +7,7 @@ import type {
   ResourceUsageItem,
   RoomResource,
   SubjectResource,
-} from './entities.js';
+} from '../../domain/entities.js';
 
 export const RESOURCES_TOKENS = {
   RESOURCE_REPO: Symbol('RESOURCE_REPO'),
