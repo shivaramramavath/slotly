@@ -9,7 +9,6 @@ import { invertTimetableOp, type TimetableGridCell, type TimetableOp } from '@sl
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { StatusChip } from '@/components/ui/status-chip';
-import { TopNav } from '@/components/ui/top-nav';
 import { apiFetch } from '@/lib/api-client';
 
 type ViewTab = 'Weekly' | 'Daily' | 'Faculty' | 'Room';
@@ -22,8 +21,27 @@ interface DraftDto {
   cells: TimetableGridCell[];
 }
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const PERIODS = [
+interface PeriodRow {
+  p: number;
+  time: string;
+  breakBefore?: string;
+}
+
+interface TimetableDefaultsDto {
+  workingDays?: string[];
+  periodsPerDay?: number;
+  periodDurationMinutes?: number;
+  dayStartTime?: string;
+  periodTimings?: Array<{
+    kind?: 'period' | 'break' | 'lunch';
+    label: string;
+    startTime: string;
+    durationMinutes?: number;
+  }>;
+}
+
+const DEFAULT_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DEFAULT_PERIODS: PeriodRow[] = [
   { p: 1, time: '09:00' },
   { p: 2, time: '09:50' },
   { p: 3, time: '10:55', breakBefore: 'BREAK · 10:40' },
@@ -32,9 +50,42 @@ const PERIODS = [
   { p: 6, time: '14:15' },
 ];
 
+function buildPeriodsFromDefaults(defaults?: TimetableDefaultsDto | null): PeriodRow[] {
+  if (defaults?.periodTimings && defaults.periodTimings.length > 0) {
+    const out: PeriodRow[] = [];
+    let pendingBreak: string | undefined;
+    let pIndex = 1;
+    for (const slot of defaults.periodTimings) {
+      const kind = slot.kind ?? (slot.label.toLowerCase().includes('lunch') ? 'lunch' : slot.label.toLowerCase().includes('break') ? 'break' : 'period');
+      if (kind === 'break' || kind === 'lunch') {
+        pendingBreak = `${slot.label.toUpperCase()} · ${slot.startTime}`;
+      } else {
+        out.push({ p: pIndex++, time: slot.startTime, breakBefore: pendingBreak });
+        pendingBreak = undefined;
+      }
+    }
+    if (out.length > 0) return out;
+  }
+  if (defaults?.periodsPerDay && defaults.periodsPerDay > 0) {
+    const dur = defaults.periodDurationMinutes ?? 50;
+    const [hh, mm] = (defaults.dayStartTime ?? '09:00').split(':').map(Number);
+    let mins = (Number.isFinite(hh) ? hh : 9) * 60 + (Number.isFinite(mm) ? mm : 0);
+    return Array.from({ length: defaults.periodsPerDay }, (_, idx) => {
+      const h = String(Math.floor(mins / 60) % 24).padStart(2, '0');
+      const m = String(mins % 60).padStart(2, '0');
+      mins += dur;
+      return { p: idx + 1, time: `${h}:${m}` };
+    });
+  }
+  return DEFAULT_PERIODS;
+}
+
 export default function TimetableEditorPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const [projectName, setProjectName] = React.useState('Project');
+  const [days, setDays] = React.useState<string[]>(DEFAULT_DAYS);
+  const [periods, setPeriods] = React.useState<PeriodRow[]>(DEFAULT_PERIODS);
   const [draft, setDraft] = React.useState<DraftDto | null>(null);
   const [cells, setCells] = React.useState<TimetableGridCell[]>([]);
   const [rev, setRev] = React.useState(0);
@@ -64,10 +115,20 @@ export default function TimetableEditorPage() {
   React.useEffect(() => {
     Promise.all([
       apiFetch<DraftDto>(`/projects/${params.id}/timetables/draft`),
-      apiFetch<{ project: { blueprintId: string } }>(`/projects/${params.id}`),
+      apiFetch<{
+        project: { name: string; blueprintId: string };
+        snapshot?: { timetableDefaults?: TimetableDefaultsDto } | null;
+      }>(`/projects/${params.id}`),
     ])
       .then(async ([d, projRes]) => {
         setDraft(d);
+        setProjectName(projRes.project.name);
+        const td = projRes.snapshot?.timetableDefaults;
+        if (td?.workingDays && td.workingDays.length > 0) {
+          setDays(td.workingDays);
+          setActiveDay(td.workingDays[0]!);
+        }
+        setPeriods(buildPeriodsFromDefaults(td));
         setCells(d.cells);
         setRev(d.rev);
         const bp = await apiFetch<{ state: { sections: Array<{ sectionId: string; name: string }> } }>(
@@ -171,14 +232,19 @@ export default function TimetableEditorPage() {
 
   return (
     <div className="min-h-screen pb-16">
-      <TopNav role="DESIGNER" />
-
-      {/* Top editor bar */}
-      <div className="border-b border-white/10 bg-zinc-950/90 px-4 py-3 sm:px-6">
+      {/* Focused editor header */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-zinc-950/95 px-4 py-3 backdrop-blur-md sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 text-sm">
-            <span className="text-zinc-400">Projects /</span>
-            <span className="font-medium text-zinc-100">{draft?.label ?? 'Draft'}</span>
+            <Link href="/" className="text-base font-bold tracking-tight text-zinc-100">
+              slot<span className="text-slotly-yellow">ly</span>
+            </Link>
+            <span className="h-4 w-px bg-white/15" />
+            <Link href="/projects" className="text-zinc-400 hover:text-zinc-200">
+              Projects
+            </Link>
+            <span className="text-zinc-600">/</span>
+            <span className="font-medium text-zinc-100">{projectName}</span>
             <StatusChip
               tone="info"
               label={`Editing · ${unsavedCount} unsaved change${unsavedCount === 1 ? '' : 's'}`}
@@ -222,7 +288,7 @@ export default function TimetableEditorPage() {
             </Button>
           </div>
         </div>
-      </div>
+      </header>
 
       <main className="mx-auto grid max-w-7xl gap-4 px-4 py-6 lg:grid-cols-[220px_1fr_auto]">
         {/* Left Hierarchy */}
@@ -282,7 +348,7 @@ export default function TimetableEditorPage() {
 
           {viewTab === 'Daily' ? (
             <div className="flex gap-2">
-              {DAYS.map((d) => (
+              {days.map((d) => (
                 <Button
                   key={d}
                   variant={activeDay === d ? 'primary' : 'secondary'}
@@ -303,27 +369,33 @@ export default function TimetableEditorPage() {
           <Card>
             <CardContent className="overflow-x-auto p-4">
               <div className="min-w-[680px] space-y-2">
-                <div className="grid grid-cols-[90px_repeat(6,1fr)] gap-2 text-[11px] uppercase tracking-wider text-zinc-500">
+                <div
+                  className="grid gap-2 text-[11px] uppercase tracking-wider text-zinc-500"
+                  style={{ gridTemplateColumns: `90px repeat(${days.length}, minmax(0, 1fr))` }}
+                >
                   <span />
-                  {DAYS.map((d) => (
+                  {days.map((d) => (
                     <span key={d} className="px-2">
                       {d}
                     </span>
                   ))}
                 </div>
 
-                {PERIODS.map(({ p, time, breakBefore }) => (
+                {periods.map(({ p, time, breakBefore }) => (
                   <React.Fragment key={p}>
                     {breakBefore ? (
                       <div className="rounded border border-dashed border-white/10 py-1 text-center font-mono text-[10px] tracking-widest text-zinc-500">
                         {breakBefore}
                       </div>
                     ) : null}
-                    <div className="grid grid-cols-[90px_repeat(6,1fr)] gap-2">
+                    <div
+                      className="grid gap-2"
+                      style={{ gridTemplateColumns: `90px repeat(${days.length}, minmax(0, 1fr))` }}
+                    >
                       <div className="flex items-center font-mono text-[11px] text-zinc-400">
                         P{p} {time}
                       </div>
-                      {DAYS.map((d) => {
+                      {days.map((d) => {
                         const cell = visibleCells.find((c) => c.day === d && c.period === p);
                         const isValidDrop = Boolean(draggingCell && !cell);
                         return (

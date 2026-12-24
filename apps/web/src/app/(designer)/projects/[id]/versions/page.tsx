@@ -117,7 +117,7 @@ export default function VersionsAndPublishingPage() {
               </div>
             }
           />
-          <WorkflowBar currentStage="Publish" />
+          <WorkflowBar currentStage="Publish" projectId={params.id} />
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
@@ -225,7 +225,7 @@ export default function VersionsAndPublishingPage() {
           }
         />
 
-        <WorkflowBar currentStage="Publish" />
+        <WorkflowBar currentStage="Publish" projectId={params.id} />
 
         <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
           <div className="space-y-6">

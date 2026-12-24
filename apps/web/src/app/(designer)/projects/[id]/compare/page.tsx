@@ -75,7 +75,7 @@ export default function CompareOptionsPage() {
           }
         />
 
-        <WorkflowBar currentStage="Compare" />
+        <WorkflowBar currentStage="Compare" projectId={params.id} />
 
         {!run ? (
           <Card>

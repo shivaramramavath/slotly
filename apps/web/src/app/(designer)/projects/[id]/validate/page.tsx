@@ -113,7 +113,7 @@ export default function ValidationDetailsPage() {
           }
         />
 
-        <WorkflowBar currentStage="Validate" />
+        <WorkflowBar currentStage="Validate" projectId={params.id} />
 
         {isStale ? (
           <div className="flex items-center justify-between rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-200">

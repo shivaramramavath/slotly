@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 import type { MeResponse, Role } from '@slotly/contracts';
 import {
   Bell,
-  Building2,
   ChevronDown,
   HelpCircle,
   Menu,
@@ -65,9 +64,23 @@ export function TopNav({
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
 
-          <Link href="/" className="text-lg font-bold tracking-tight text-slotly-textPrimary">
-            slot<span className="text-slotly-yellow">ly</span>
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link href="/" className="text-lg font-bold tracking-tight text-slotly-textPrimary">
+              slot<span className="text-slotly-yellow">ly</span>
+            </Link>
+            {role !== 'SUPER_ADMIN' && institutionName ? (
+              <>
+                <span aria-hidden className="hidden h-4 w-px bg-white/15 sm:inline-block" />
+                <Link
+                  href={routes.switchInstitution()}
+                  title="Switch institution"
+                  className="hidden max-w-[180px] truncate text-xs font-medium text-slotly-textSecondary transition hover:text-slotly-textPrimary sm:inline-block"
+                >
+                  {institutionName}
+                </Link>
+              </>
+            ) : null}
+          </div>
 
           <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
             {entries.map((entry) => {
@@ -155,17 +168,6 @@ export function TopNav({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
-          {role !== 'SUPER_ADMIN' && institutionName ? (
-            <Link
-              href={routes.switchInstitution()}
-              title="Switch institution"
-              className="hidden items-center gap-1.5 rounded-lg border border-slotly-border bg-slotly-surface px-2.5 py-1 text-xs font-medium text-slotly-textSecondary transition hover:border-white/25 hover:text-slotly-textPrimary sm:inline-flex"
-            >
-              <Building2 className="h-3.5 w-3.5 text-zinc-400" />
-              <span className="max-w-[140px] truncate">{institutionName}</span>
-            </Link>
-          ) : null}
-
           <RoleChip role={role} />
 
           <Link

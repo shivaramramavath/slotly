@@ -1,4 +1,5 @@
 import * as React from 'react';
+import Link from 'next/link';
 import { cn } from '@/lib/cn';
 
 export const WORKFLOW_STAGES = [
@@ -12,11 +13,22 @@ export const WORKFLOW_STAGES = [
 
 export type WorkflowStage = (typeof WORKFLOW_STAGES)[number];
 
+const STAGE_PATHS: Record<WorkflowStage, (id: string) => string> = {
+  Blueprint: (id) => `/projects/${id}/canvas`,
+  Validate: (id) => `/projects/${id}/validate`,
+  Generate: (id) => `/projects/${id}/generate`,
+  Compare: (id) => `/projects/${id}/compare`,
+  Edit: (id) => `/projects/${id}/edit`,
+  Publish: (id) => `/projects/${id}/versions`,
+};
+
 export function WorkflowBar({
   currentStage,
+  projectId,
   className,
 }: {
   currentStage: WorkflowStage;
+  projectId?: string;
   className?: string;
 }) {
   const activeIdx = WORKFLOW_STAGES.indexOf(currentStage);
@@ -25,30 +37,40 @@ export function WorkflowBar({
     <nav
       aria-label="Timetable workflow"
       className={cn(
-        'flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-xl border border-white/10 bg-zinc-950/70 px-3 py-2',
+        'grid grid-cols-3 gap-2 border-y border-white/10 py-2.5 sm:grid-cols-6',
         className,
       )}
     >
       {WORKFLOW_STAGES.map((stage, idx) => {
         const isCurrent = idx === activeIdx;
         const isDone = idx < activeIdx;
-        return (
-          <div key={stage} className="flex shrink-0 items-center gap-1.5">
-            {idx > 0 ? <span className="text-xs text-zinc-600">/</span> : null}
-            <span
-              aria-current={isCurrent ? 'step' : undefined}
-              className={cn(
-                'whitespace-nowrap rounded-md px-2 py-1 font-mono text-[11px] uppercase tracking-wider',
-                isCurrent
-                  ? 'border border-blue-500/40 bg-blue-500/15 text-blue-300'
-                  : isDone
-                    ? 'text-emerald-300'
-                    : 'text-zinc-500',
-              )}
-            >
-              {stage}
-            </span>
-          </div>
+        const label = `${idx + 1} · ${stage.toUpperCase()}`;
+        const pillClass = cn(
+          'block whitespace-nowrap rounded-md px-2 py-1 text-center font-mono text-[11px] tracking-wider transition-colors',
+          isCurrent
+            ? 'bg-white/10 font-semibold text-zinc-100 ring-1 ring-white/20'
+            : isDone
+              ? 'text-emerald-300/90 hover:text-emerald-200'
+              : 'text-zinc-500 hover:text-zinc-300',
+        );
+
+        return projectId ? (
+          <Link
+            key={stage}
+            href={STAGE_PATHS[stage](projectId)}
+            aria-current={isCurrent ? 'step' : undefined}
+            className={pillClass}
+          >
+            {label}
+          </Link>
+        ) : (
+          <span
+            key={stage}
+            aria-current={isCurrent ? 'step' : undefined}
+            className={pillClass}
+          >
+            {label}
+          </span>
         );
       })}
     </nav>
