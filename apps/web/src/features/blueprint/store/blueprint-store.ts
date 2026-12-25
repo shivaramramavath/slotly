@@ -9,7 +9,7 @@ import {
   type BlueprintOp,
 } from '@slotly/ops';
 import type { BlueprintValidationReport } from '@slotly/validation';
-import { apiFetch } from '@/lib/api-client';
+import { apiFetch } from '@/shared/api/api-client';
 import { clientEnv } from '@/config/env';
 
 export type SyncStatus = 'Saved' | 'Saving...' | 'Offline, will sync' | 'Conflict, resolving';

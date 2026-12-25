@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { AlertTriangle, Check, CloudOff, Loader2 } from 'lucide-react';
-import type { SyncStatus } from '@/stores/blueprint-store';
+import type { SyncStatus } from '@/features/blueprint';
 import { mapSyncStatus } from './header.types';
 
 export function HeaderSyncStatus({

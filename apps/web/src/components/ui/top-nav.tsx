@@ -11,11 +11,11 @@ import {
   Menu,
   X,
 } from 'lucide-react';
-import { AccountMenu } from '../auth/account-menu';
+import { AccountMenu } from '@/features/auth';
 import { RoleChip } from './role-chip';
 import { NAV_BY_ROLE } from '@/config/nav.config';
 import { routes } from '@/config/routes';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 
 export function TopNav({
   role = 'DESIGNER',

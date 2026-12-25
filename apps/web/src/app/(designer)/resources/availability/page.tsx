@@ -7,8 +7,8 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
-import { apiFetch } from '@/lib/api-client';
-import { cn } from '@/lib/cn';
+import { apiFetch } from '@/shared/api/api-client';
+import { cn } from '@/shared/lib/cn';
 
 interface ResourceItem {
   _id: string;

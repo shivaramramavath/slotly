@@ -10,7 +10,7 @@ import { StatusChip } from '@/components/ui/status-chip';
 import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
 import { startGoogleLink, unlinkGoogle } from '@/features/auth/api/auth.api';
-import { ApiClientError, apiFetch } from '@/lib/api-client';
+import { ApiClientError, apiFetch } from '@/shared/api/api-client';
 
 interface SessionRow {
   id: string;

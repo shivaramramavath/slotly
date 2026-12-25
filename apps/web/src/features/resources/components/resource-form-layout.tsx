@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import type { ResourceKind } from '@slotly/contracts';
 import { PageHeader } from '@/components/ui/page-header';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 import { StatusBanner } from '@/shared/ui/form-section';
 import {
   CompletenessCard,

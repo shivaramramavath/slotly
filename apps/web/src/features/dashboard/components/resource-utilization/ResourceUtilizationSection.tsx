@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { routes } from '@/config/routes';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 import { CardSkeleton } from '@/shared/ui/skeletons';
 import type { DashboardDto } from '../../api/dashboard.api';
 

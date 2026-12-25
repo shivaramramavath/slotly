@@ -7,7 +7,7 @@ import { ExternalLink, Plus, Search, X } from 'lucide-react';
 import type { QualifiedSubjectSummary, SubjectType } from '@slotly/contracts';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { ApiClientError } from '@/lib/api-client';
+import { ApiClientError } from '@/shared/api/api-client';
 import { Combobox } from '@/shared/ui/combobox';
 import { StatusBanner } from '@/shared/ui/form-section';
 import { Skeleton } from '@/shared/ui/skeleton';

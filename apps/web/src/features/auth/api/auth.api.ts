@@ -1,5 +1,5 @@
 import { publicEnv } from '@/config/public-env';
-import { apiFetch } from '@/lib/api-client';
+import { apiFetch } from '@/shared/api/api-client';
 
 export const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
   GOOGLE_LINK_REQUIRED:

@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import type { MeResponse, Role } from '@slotly/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { apiFetch } from '@/lib/api-client';
+import { apiFetch } from '@/shared/api/api-client';
 import { routes } from '@/config/routes';
 
 export function RoleGroupGuard({

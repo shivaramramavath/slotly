@@ -16,7 +16,7 @@ import type {
   UpdateRoomInput,
   UpdateSubjectInput,
 } from '@slotly/contracts';
-import { apiFetch } from '@/lib/api-client';
+import { apiFetch } from '@/shared/api/api-client';
 
 export interface ResourceRowDto {
   _id: string;

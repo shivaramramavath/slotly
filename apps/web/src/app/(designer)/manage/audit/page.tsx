@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/data-table';
 import { PageHeader } from '@/components/ui/page-header';
 import { TopNav } from '@/components/ui/top-nav';
-import { apiFetch } from '@/lib/api-client';
+import { apiFetch } from '@/shared/api/api-client';
 import { clientEnv } from '@/config/env';
 
 interface AuditRow {

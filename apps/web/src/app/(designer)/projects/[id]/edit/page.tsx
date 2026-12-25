@@ -9,7 +9,7 @@ import { invertTimetableOp, type TimetableGridCell, type TimetableOp } from '@sl
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { StatusChip } from '@/components/ui/status-chip';
-import { apiFetch } from '@/lib/api-client';
+import { apiFetch } from '@/shared/api/api-client';
 
 type ViewTab = 'Weekly' | 'Daily' | 'Faculty' | 'Room';
 

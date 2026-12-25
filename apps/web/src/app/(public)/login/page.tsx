@@ -3,11 +3,11 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AuthShell } from '@/components/auth/auth-shell';
+import { AuthShell } from '@/features/auth';
 import { Button } from '@/components/ui/button';
 import { FormField, inputClassName } from '@/components/ui/form-field';
 import { buildGoogleStartUrl, GOOGLE_ERROR_MESSAGES } from '@/features/auth/api/auth.api';
-import { ApiClientError, apiFetch } from '@/lib/api-client';
+import { ApiClientError, apiFetch } from '@/shared/api/api-client';
 
 function LoginPageInner() {
   const router = useRouter();

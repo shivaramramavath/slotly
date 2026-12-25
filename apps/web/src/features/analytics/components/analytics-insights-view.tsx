@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { TopNav } from '@/components/ui/top-nav';
-import { ApiClientError, apiFetch } from '@/lib/api-client';
+import { ApiClientError, apiFetch } from '@/shared/api/api-client';
 import { DataBoundary } from '@/shared/data-states/DataBoundary';
 import { CardSkeleton, ChartSkeleton, StatCardSkeleton } from '@/shared/ui/skeletons';
 

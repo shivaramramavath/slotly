@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Circle } from 'lucide-react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 import type { SectionStatus } from './form-section';
 
 export interface SectionNavItem {

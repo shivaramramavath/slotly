@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { AuthShell } from '@/components/auth/auth-shell';
+import { AuthShell } from '@/features/auth';
 import { CardSkeleton } from '@/shared/ui/skeletons';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';

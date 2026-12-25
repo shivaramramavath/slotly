@@ -2,10 +2,10 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { AuthShell } from '@/components/auth/auth-shell';
+import { AuthShell } from '@/features/auth';
 import { Button } from '@/components/ui/button';
 import { FormField, inputClassName } from '@/components/ui/form-field';
-import { apiFetch } from '@/lib/api-client';
+import { apiFetch } from '@/shared/api/api-client';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = React.useState('');

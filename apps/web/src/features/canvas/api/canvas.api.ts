@@ -1,6 +1,6 @@
 import type { BlueprintDocumentState, HierarchyLevelConfig, HierarchyLevelKey } from '@slotly/ops';
 import type { RuleIssue } from '@slotly/validation';
-import { apiFetch } from '@/lib/api-client';
+import { apiFetch } from '@/shared/api/api-client';
 
 export interface CanvasGraphNode {
   id: string;

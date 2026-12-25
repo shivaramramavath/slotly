@@ -10,7 +10,7 @@ import { ProgressBar } from '@/components/ui/progress-bar';
 import { StatusChip, type StatusTone } from '@/components/ui/status-chip';
 import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
-import { apiFetch } from '@/lib/api-client';
+import { apiFetch } from '@/shared/api/api-client';
 
 export interface ProjectRow {
   _id: string;

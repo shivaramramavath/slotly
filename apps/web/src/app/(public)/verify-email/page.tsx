@@ -3,12 +3,12 @@
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Mail } from 'lucide-react';
-import { AuthShell } from '@/components/auth/auth-shell';
+import { AuthShell } from '@/features/auth';
 import { CardSkeleton } from '@/shared/ui/skeletons';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FormField, inputClassName } from '@/components/ui/form-field';
-import { ApiClientError, apiFetch } from '@/lib/api-client';
+import { ApiClientError, apiFetch } from '@/shared/api/api-client';
 
 function VerifyEmailInner() {
   const router = useRouter();

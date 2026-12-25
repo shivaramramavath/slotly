@@ -15,8 +15,8 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
-import { ApiClientError, apiFetch } from '@/lib/api-client';
-import { cn } from '@/lib/cn';
+import { ApiClientError, apiFetch } from '@/shared/api/api-client';
+import { cn } from '@/shared/lib/cn';
 import { LoadingState } from '@/shared/data-states/LoadingState';
 import { FormSkeleton } from '@/shared/ui/skeletons';
 

@@ -4,12 +4,12 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import type { InvitationInspectState, Role } from '@slotly/contracts';
-import { AuthShell } from '@/components/auth/auth-shell';
+import { AuthShell } from '@/features/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FormField, inputClassName } from '@/components/ui/form-field';
 import { StatusChip } from '@/components/ui/status-chip';
-import { ApiClientError, apiFetch } from '@/lib/api-client';
+import { ApiClientError, apiFetch } from '@/shared/api/api-client';
 
 interface InspectResponse {
   state: InvitationInspectState;

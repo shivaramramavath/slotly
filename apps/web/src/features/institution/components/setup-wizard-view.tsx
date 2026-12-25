@@ -19,7 +19,7 @@ import { FormField, inputClassName } from '@/components/ui/form-field';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { StatusChip } from '@/components/ui/status-chip';
 import { Stepper, type StepItem } from '@/components/ui/stepper';
-import { ApiClientError } from '@/lib/api-client';
+import { ApiClientError } from '@/shared/api/api-client';
 import { LoadingState } from '@/shared/data-states/LoadingState';
 import { WizardSkeleton } from '@/shared/ui/skeletons';
 import { notifyError, notifySuccess } from '@/shared/ui/sonner-toast';

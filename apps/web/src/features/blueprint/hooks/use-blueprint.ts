@@ -1,6 +1,6 @@
 'use client';
 
-import { useBlueprintStore } from '@/stores/blueprint-store';
+import { useBlueprintStore } from '@/features/blueprint';
 
 /**
  * Facade hiding Zustand + Socket.IO + autosave details from Guided and Canvas views.

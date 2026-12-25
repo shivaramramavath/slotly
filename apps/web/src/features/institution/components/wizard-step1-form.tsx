@@ -15,8 +15,8 @@ import { useDebounce } from 'use-debounce';
 import { Button } from '@/components/ui/button';
 import { FormField, inputClassName, textareaClassName } from '@/components/ui/form-field';
 import { Combobox } from '@/shared/ui/combobox';
-import { ApiClientError } from '@/lib/api-client';
-import { cn } from '@/lib/cn';
+import { ApiClientError } from '@/shared/api/api-client';
+import { cn } from '@/shared/lib/cn';
 import { checkShortCodeAvailability } from '../api/wizard.api';
 import {
   COUNTRY_DIAL_OPTIONS,

@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { ApiClientError } from '@/lib/api-client';
+import { ApiClientError } from '@/shared/api/api-client';
 import {
   decideResourceChange,
   duplicateSubject,

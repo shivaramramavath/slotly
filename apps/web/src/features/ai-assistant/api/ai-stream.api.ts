@@ -1,6 +1,6 @@
 import { clientEnv } from '@/config/env';
-import { apiFetch } from '@/lib/api-client';
-import type { AiProposalState } from '@/stores/blueprint-store';
+import { apiFetch } from '@/shared/api/api-client';
+import type { AiProposalState } from '@/features/blueprint';
 
 export interface AiStreamStep {
   step: string;

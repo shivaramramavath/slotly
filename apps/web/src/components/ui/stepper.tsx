@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Check, Lock } from 'lucide-react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 import { StatusChip, type StatusIcon, type StatusTone } from './status-chip';
 
 export interface StepItem {

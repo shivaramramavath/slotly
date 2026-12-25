@@ -11,7 +11,7 @@ import {
   School,
   SlidersHorizontal,
 } from 'lucide-react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 import { INSTITUTION_TYPE_OPTIONS } from '../model/wizard-helpers';
 
 const TYPE_ICONS: Record<InstitutionType, React.ComponentType<{ className?: string }>> = {

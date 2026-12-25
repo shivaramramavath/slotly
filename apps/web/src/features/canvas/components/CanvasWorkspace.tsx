@@ -24,13 +24,13 @@ import {
 import type { HierarchyEdgeData } from './HierarchyEdge';
 import { useToast } from '@/components/ui/toast';
 import { routes } from '@/config/routes';
-import { apiFetch } from '@/lib/api-client';
+import { apiFetch } from '@/shared/api/api-client';
 import { LoadingState } from '@/shared/data-states/LoadingState';
 import { CanvasErrorBoundary } from '@/shared/data-states/CanvasErrorBoundary';
 import { useRenderLoopGuard } from '@/shared/hooks/useRenderLoopGuard';
 import { CanvasSkeleton } from '@/shared/ui/skeletons';
 import type { ResourceRowDto } from '@/features/resources/api/resources.api';
-import { useBlueprintStore } from '@/stores/blueprint-store';
+import { useBlueprintStore } from '@/features/blueprint';
 import {
   fetchCanvasGraph,
   saveCanvasAsTemplate,

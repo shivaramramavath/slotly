@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { BookmarkPlus, Copy, Pencil } from 'lucide-react';
-import type { SyncStatus } from '@/stores/blueprint-store';
+import type { SyncStatus } from '@/features/blueprint';
 import { HeaderActions } from './header/HeaderActions';
 import { HeaderBreadcrumb } from './header/HeaderBreadcrumb';
 import { HeaderStepIndicator } from './header/HeaderStepIndicator';

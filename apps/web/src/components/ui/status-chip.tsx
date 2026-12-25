@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { AlertCircle, Check, Circle, Lock } from 'lucide-react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 
 export type StatusTone = 'info' | 'warning' | 'error' | 'success' | 'neutral';
 export type StatusIcon = 'dot' | 'check' | 'hollow' | 'lock' | 'alert';

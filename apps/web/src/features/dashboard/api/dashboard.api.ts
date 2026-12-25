@@ -1,5 +1,5 @@
 import type { MeResponse, SetupProgress } from '@slotly/contracts';
-import { apiFetch } from '@/lib/api-client';
+import { apiFetch } from '@/shared/api/api-client';
 
 export interface DashboardDto {
   counts: { faculty: number; subjects: number; rooms: number; sections: number };

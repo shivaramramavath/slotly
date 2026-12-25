@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusChip } from '@/components/ui/status-chip';
 import { TopNav } from '@/components/ui/top-nav';
-import { ApiClientError } from '@/lib/api-client';
+import { ApiClientError } from '@/shared/api/api-client';
 import { DataBoundary } from '@/shared/data-states/DataBoundary';
 import { notifyError, notifySuccess } from '@/shared/ui/sonner-toast';
 import {

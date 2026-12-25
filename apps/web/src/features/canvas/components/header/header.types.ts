@@ -1,5 +1,5 @@
 import type * as React from 'react';
-import type { SyncStatus } from '@/stores/blueprint-store';
+import type { SyncStatus } from '@/features/blueprint';
 
 export interface WorkflowStepItem {
   key: string;

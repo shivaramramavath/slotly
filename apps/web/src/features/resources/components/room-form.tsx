@@ -7,7 +7,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { CreateRoomSchema, type CreateRoomInput, type RoomType } from '@slotly/contracts';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { FormField, inputClassName } from '@/components/ui/form-field';
-import { ApiClientError } from '@/lib/api-client';
+import { ApiClientError } from '@/shared/api/api-client';
 import { Combobox } from '@/shared/ui/combobox';
 import { FormActionBar } from '@/shared/ui/form-action-bar';
 import {

@@ -16,7 +16,7 @@ import { RoleChip } from '@/components/ui/role-chip';
 import { StatusChip, type StatusTone } from '@/components/ui/status-chip';
 import { TopNav } from '@/components/ui/top-nav';
 import { useToast } from '@/components/ui/toast';
-import { ApiClientError, apiFetch } from '@/lib/api-client';
+import { ApiClientError, apiFetch } from '@/shared/api/api-client';
 import { DataBoundary } from '@/shared/data-states/DataBoundary';
 import { TableSkeleton } from '@/shared/ui/skeletons';
 import { TanStackDataTable } from '@/shared/ui/tanstack-table';

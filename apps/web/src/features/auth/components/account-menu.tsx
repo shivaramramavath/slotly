@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { MeResponse } from '@slotly/contracts';
 import { ChevronRight } from 'lucide-react';
-import { apiFetch } from '@/lib/api-client';
-import { Avatar } from '../ui/avatar';
+import { apiFetch } from '@/shared/api/api-client';
+import { Avatar } from '@/components/ui/avatar';
 
 export function AccountMenu({ me }: { me?: MeResponse | null }) {
   const [open, setOpen] = React.useState(false);

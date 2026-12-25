@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 import { RoutePageSkeleton } from '@/shared/ui/skeletons';
 
 export function LoadingState({

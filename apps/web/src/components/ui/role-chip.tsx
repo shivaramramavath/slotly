@@ -1,5 +1,5 @@
 import type { Role } from '@slotly/contracts';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 
 const ROLE_LABELS: Record<Role, string> = {
   SUPER_ADMIN: 'Super Admin',

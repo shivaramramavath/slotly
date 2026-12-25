@@ -11,7 +11,7 @@ import {
   Minus,
   Plus,
 } from 'lucide-react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 
 export type SectionStatus = 'not_started' | 'complete' | 'warning' | 'error';
 

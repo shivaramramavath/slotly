@@ -25,7 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import { routes } from '@/config/routes';
-import type { AiProposalState } from '@/stores/blueprint-store';
+import type { AiProposalState } from '@/features/blueprint';
 import type {
   AiAttachmentParseDto,
   AiStreamStep,

@@ -12,7 +12,7 @@ import {
 } from '@slotly/contracts';
 import { Button } from '@/components/ui/button';
 import { FormField, inputClassName } from '@/components/ui/form-field';
-import { ApiClientError } from '@/lib/api-client';
+import { ApiClientError } from '@/shared/api/api-client';
 import { Combobox } from '@/shared/ui/combobox';
 import { NumberStepper } from '@/shared/ui/form-section';
 import { notifyError, notifySuccess } from '@/shared/ui/sonner-toast';

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AuthShell } from '@/components/auth/auth-shell';
+import { AuthShell } from '@/features/auth';
 import { Button } from '@/components/ui/button';
 
 export default function ForbiddenPage() {
