@@ -113,6 +113,41 @@ module.exports = {
         circular: true,
       },
     },
+    {
+      name: 'web-features-only-via-index',
+      severity: 'warn',
+      comment: 'Web features must import other features only via index.ts.',
+      from: {
+        path: '^apps/web/src/features/([^/]+)/',
+      },
+      to: {
+        path: '^apps/web/src/features/(?!$1/)[^/]+/.+',
+        pathNot: '^apps/web/src/features/[^/]+/index\\.ts$',
+      },
+    },
+    {
+      name: 'web-shared-no-feature-imports',
+      severity: 'warn',
+      comment: 'Web shared layer must not import feature modules.',
+      from: {
+        path: '^apps/web/src/shared/',
+      },
+      to: {
+        path: '^apps/web/src/features/',
+      },
+    },
+    {
+      name: 'web-app-no-deep-feature-imports',
+      severity: 'warn',
+      comment: 'App Router pages/layouts must import features via index.ts.',
+      from: {
+        path: '^apps/web/src/app/',
+      },
+      to: {
+        path: '^apps/web/src/features/[^/]+/.+',
+        pathNot: '^apps/web/src/features/[^/]+/index\\.ts$',
+      },
+    },
   ],
   options: {
     doNotFollow: {
