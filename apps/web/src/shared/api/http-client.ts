@@ -65,6 +65,27 @@ function mapAxiosError(err: AxiosError): ApiClientError {
   });
 }
 
+const TERMINAL_SESSION_CODES = new Set([
+  'SESSION_EXPIRED',
+  'SESSION_REVOKED',
+  'REFRESH_REUSE_DETECTED',
+  'UNAUTHORIZED',
+]);
+
+function emitConnectionDegraded(degraded: boolean) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('slotly:connection-degraded', { detail: { degraded } }));
+  }
+}
+
+function broadcastAuthEvent(type: 'REFRESH_DONE' | 'LOGOUT') {
+  if (typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined') {
+    const bc = new BroadcastChannel('slotly_auth');
+    bc.postMessage({ type });
+    bc.close();
+  }
+}
+
 export function createHttpClient(baseURL: string = clientEnv.apiUrl): AxiosInstance {
   const instance = axios.create({
     baseURL,
@@ -93,7 +114,10 @@ export function createHttpClient(baseURL: string = clientEnv.apiUrl): AxiosInsta
   });
 
   instance.interceptors.response.use(
-    (res) => res,
+    (res) => {
+      emitConnectionDegraded(false);
+      return res;
+    },
     async (error: AxiosError) => {
       const cfg = error.config as RetryableConfig | undefined;
       if (!cfg || axios.isCancel(error)) {
@@ -103,6 +127,10 @@ export function createHttpClient(baseURL: string = clientEnv.apiUrl): AxiosInsta
       const status = error.response?.status ?? 0;
       const method = (cfg.method ?? 'GET').toUpperCase();
       const url = cfg.url ?? '';
+
+      if (status === 0 || status >= 502) {
+        emitConnectionDegraded(true);
+      }
 
       // 1. Safe GET retries on transient network / 502 / 503 / 504
       if (method === 'GET' && (status === 0 || RETRYABLE_STATUSES.has(status))) {
@@ -125,17 +153,35 @@ export function createHttpClient(baseURL: string = clientEnv.apiUrl): AxiosInsta
           if (!refreshPromise) {
             refreshPromise = instance
               .post('/auth/refresh')
-              .then(() => undefined)
+              .then(() => {
+                broadcastAuthEvent('REFRESH_DONE');
+              })
               .finally(() => {
                 refreshPromise = null;
               });
           }
           await refreshPromise;
           return instance.request(cfg);
-        } catch {
-          if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-            const next = `${window.location.pathname}${window.location.search}`;
-            window.location.href = `/login?next=${encodeURIComponent(next)}`;
+        } catch (refreshErr) {
+          const mapped = axios.isAxiosError(refreshErr)
+            ? mapAxiosError(refreshErr)
+            : refreshErr instanceof ApiClientError
+              ? refreshErr
+              : null;
+
+          const isTerminalSessionEnd =
+            mapped !== null &&
+            (mapped.status === 401 || TERMINAL_SESSION_CODES.has(mapped.code));
+
+          if (isTerminalSessionEnd) {
+            broadcastAuthEvent('LOGOUT');
+            if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+              const next = `${window.location.pathname}${window.location.search}`;
+              window.location.href = `/login?next=${encodeURIComponent(next)}&reason=session_expired`;
+            }
+          } else {
+            // Network error / timeout / 5xx: keep the user signed in and surface degraded banner
+            emitConnectionDegraded(true);
           }
         }
       }

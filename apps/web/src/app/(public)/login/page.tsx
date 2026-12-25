@@ -13,9 +13,14 @@ function LoginPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const oauthError = searchParams.get('error');
+  const reason = searchParams.get('reason');
+  const nextRaw = searchParams.get('next');
+  const safeNext =
+    nextRaw && nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '/dashboard';
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [totpCode, setTotpCode] = React.useState('');
+  const [rememberMe, setRememberMe] = React.useState(true);
   const [needsTotp, setNeedsTotp] = React.useState(false);
   const [error, setError] = React.useState<string | null>(
     oauthError ? (GOOGLE_ERROR_MESSAGES[oauthError] ?? 'Sign-in failed. Please try again.') : null,
@@ -36,6 +41,7 @@ function LoginPageInner() {
         body: {
           email,
           password,
+          rememberMe,
           ...(needsTotp && totpCode ? { totpCode } : {}),
         },
       });
@@ -44,7 +50,7 @@ function LoginPageInner() {
       } else if (res.needsInstitutionChoice) {
         router.push('/switch-institution');
       } else {
-        router.push('/dashboard');
+        router.push(safeNext);
       }
     } catch (err) {
       if (err instanceof ApiClientError) {
@@ -101,6 +107,15 @@ function LoginPageInner() {
             </h1>
             <p className="mt-1 text-sm text-zinc-400">Continue to your institution workspace.</p>
           </div>
+
+          {reason === 'session_expired' ? (
+            <div
+              role="status"
+              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
+            >
+              Your session expired. Sign in again to continue where you left off.
+            </div>
+          ) : null}
 
           <Button
             variant="secondary"
@@ -167,6 +182,16 @@ function LoginPageInner() {
               ) : null}
             </div>
           ) : null}
+
+          <label className="flex items-center gap-2 text-xs text-zinc-300">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-white/20 bg-zinc-950"
+            />
+            <span>Keep me signed in for 30 days</span>
+          </label>
 
           <div className="flex items-center justify-between pt-2">
             <Link href="/forgot-password" className="text-xs text-zinc-400 hover:text-zinc-200">

@@ -2,18 +2,31 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { Role } from '@slotly/contracts';
 import { getServerEnv } from '@/config/env';
-import { getRoleHome } from '@/config/route-access';
-import { fetchSessionSummary } from '@/middleware';
+import { getRoleHome, type SessionSummary } from '@/config/route-access';
+import { fetchSessionSummary, refreshWithCookies } from '@/middleware';
 
 export async function requireRole(allowedRoles: readonly Role[]): Promise<void> {
   const env = getServerEnv();
+  const apiUrl = env.internalApiUrl ?? env.apiUrl;
   const cookieStore = await cookies();
   const raw = cookieStore.toString();
   const hasAccess = Boolean(cookieStore.get(env.cookieName)?.value);
+  const hasRefresh = Boolean(cookieStore.get('slotly_refresh')?.value);
 
-  const session = hasAccess
-    ? await fetchSessionSummary(raw, env.internalApiUrl ?? env.apiUrl, env.sessionCheckTimeoutMs)
+  let session: SessionSummary | null = hasAccess
+    ? await fetchSessionSummary(raw, apiUrl, env.sessionCheckTimeoutMs)
     : null;
+
+  if (!session && hasRefresh) {
+    const refreshed = await refreshWithCookies(raw, apiUrl, env.sessionCheckTimeoutMs);
+    if (refreshed) {
+      session = await fetchSessionSummary(
+        refreshed.cookieHeader,
+        apiUrl,
+        env.sessionCheckTimeoutMs,
+      );
+    }
+  }
 
   if (!session?.authenticated) {
     redirect('/login');
