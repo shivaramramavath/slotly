@@ -34,23 +34,62 @@ export class AuthSessionService {
     const tokenHash = this.tokens.hashToken(rawRefreshToken);
     const session = await this.sessions.findByRefreshTokenHash(tokenHash);
     if (!session) {
-      throw new DomainUnauthorizedError('Invalid refresh token');
+      throw new DomainUnauthorizedError('Invalid refresh token', 'SESSION_EXPIRED');
     }
 
     const now = this.tokens.now();
     if (session.revokedAt !== null) {
+      const graceMs = this.tokens.refreshGraceSeconds * 1000;
+      const elapsedSinceRotate = now.getTime() - session.revokedAt.getTime();
+      if (session.replacedBySessionId && elapsedSinceRotate >= 0 && elapsedSinceRotate <= graceMs) {
+        const successor = await this.sessions.findById(session.replacedBySessionId);
+        if (
+          successor &&
+          successor.revokedAt === null &&
+          successor.expiresAt > now &&
+          (!successor.absoluteExpiresAt || successor.absoluteExpiresAt > now)
+        ) {
+          const user = await this.users.findById(successor.userId);
+          if (user) {
+            let role: Role | null = user.platformRole;
+            if (!role && successor.institutionId) {
+              const mem = await this.memberships.findByUserAndInstitution(
+                successor.institutionId,
+                user._id,
+              );
+              role = mem?.role ?? null;
+            }
+            const nextBundle = await this.tokens.issueSessionAndTokens(
+              user,
+              successor.institutionId,
+              role,
+              meta,
+              successor.familyId,
+              {
+                absoluteExpiresAt: successor.absoluteExpiresAt,
+                rememberMe: successor.rememberMe,
+              },
+            );
+            await this.sessions.markRotated(successor._id, nextBundle.sessionId, now);
+            return nextBundle;
+          }
+        }
+      }
       await this.sessions.revokeFamily(session.familyId, now);
       await this.revocation.revokeUserAccess(session.userId, 'refresh_token_reuse');
-      throw new DomainUnauthorizedError('Refresh token reuse detected; session family revoked');
+      throw new DomainUnauthorizedError(
+        'Refresh token reuse detected; session family revoked',
+        'REFRESH_REUSE_DETECTED',
+      );
     }
 
-    if (session.expiresAt <= now) {
-      throw new DomainUnauthorizedError('Refresh token expired');
+    if (session.expiresAt <= now || (session.absoluteExpiresAt && session.absoluteExpiresAt <= now)) {
+      throw new DomainUnauthorizedError('Refresh token expired', 'SESSION_EXPIRED');
     }
 
     const user = await this.users.findById(session.userId);
     if (!user) {
-      throw new DomainUnauthorizedError('User not found');
+      throw new DomainUnauthorizedError('User not found', 'SESSION_REVOKED');
     }
 
     let role: Role | null = user.platformRole;
@@ -68,6 +107,10 @@ export class AuthSessionService {
       role,
       meta,
       session.familyId,
+      {
+        absoluteExpiresAt: session.absoluteExpiresAt,
+        rememberMe: session.rememberMe,
+      },
     );
     await this.sessions.markRotated(session._id, nextBundle.sessionId, now);
     return nextBundle;
@@ -102,7 +145,10 @@ export class AuthSessionService {
     if (!user) {
       throw new DomainNotFoundError('User not found');
     }
-    const memberships = await this.memberships.findByUserAcrossInstitutions(user._id);
+    const [memberships, activeSession] = await Promise.all([
+      this.memberships.findByUserAcrossInstitutions(user._id),
+      this.sessions.findById(principal.sessionId),
+    ]);
     const insts = await this.institutions.findManyByIds(
       memberships.map((m) => m.institutionId),
     );
@@ -123,6 +169,8 @@ export class AuthSessionService {
       },
       activeInstitutionId: principal.institutionId,
       activeRole: principal.role,
+      sessionExpiresAt: activeSession?.expiresAt.toISOString(),
+      accessExpiresInSeconds: this.tokens.accessTtlSeconds,
       memberships: memberships
         .map((m) => {
           const inst = instMap.get(m.institutionId);

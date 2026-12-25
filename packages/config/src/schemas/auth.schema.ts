@@ -11,6 +11,8 @@ export const authSchema = z.object({
     .default('dev-refresh-secret-change-in-production-32chars'),
   jwtAccessTtlSeconds: z.coerce.number().int().positive().default(900),
   jwtRefreshTtlSeconds: z.coerce.number().int().positive().default(60 * 60 * 24 * 30),
+  jwtRefreshMaxTtlSeconds: z.coerce.number().int().positive().default(60 * 60 * 24 * 90),
+  jwtRefreshGraceSeconds: z.coerce.number().int().min(0).max(120).default(20),
   cookieName: z.string().min(1).default('slotly_access'),
   cookieDomain: z.string().optional(),
   cookieSameSite: z.enum(['lax', 'strict', 'none']).default('lax'),

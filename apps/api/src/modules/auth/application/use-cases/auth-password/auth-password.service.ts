@@ -101,7 +101,14 @@ export class AuthPasswordService {
       needsInstitutionChoice = true;
     }
 
-    const tokens = await this.tokens.issueSessionAndTokens(user, selectedInstId, selectedRole, meta);
+    const tokens = await this.tokens.issueSessionAndTokens(
+      user,
+      selectedInstId,
+      selectedRole,
+      meta,
+      undefined,
+      { rememberMe: dto.rememberMe },
+    );
     return {
       tokens,
       needsInstitutionChoice,

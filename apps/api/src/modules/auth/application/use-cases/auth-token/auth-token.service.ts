@@ -13,6 +13,9 @@ export interface AuthTokenBundle {
   refreshToken: string;
   csrfToken: string;
   sessionId: string;
+  rememberMe: boolean;
+  accessExpiresInSeconds: number;
+  sessionExpiresAt: Date;
 }
 
 @Injectable()
@@ -44,6 +47,14 @@ export class AuthTokenService {
     return this.config.auth.passwordResetTtlMinutes;
   }
 
+  get accessTtlSeconds(): number {
+    return this.config.auth.jwtAccessTtlSeconds;
+  }
+
+  get refreshGraceSeconds(): number {
+    return this.config.auth.jwtRefreshGraceSeconds;
+  }
+
   get baseUrl(): string {
     return this.config.app.baseUrl;
   }
@@ -66,12 +77,20 @@ export class AuthTokenService {
     role: Role | null,
     meta: { ip: string; userAgent: string },
     familyId?: string,
+    opts?: { absoluteExpiresAt?: Date; rememberMe?: boolean },
   ): Promise<AuthTokenBundle> {
     const now = this.clock.now();
     const sessionId = this.idGen.nextId();
     const refreshToken = generateOpaqueToken(48);
     const csrfToken = generateOpaqueToken(24);
-    const expiresAt = new Date(now.getTime() + this.config.auth.jwtRefreshTtlSeconds * 1000);
+    const rememberMe = opts?.rememberMe ?? true;
+    const maxAbsolute = new Date(now.getTime() + this.config.auth.jwtRefreshMaxTtlSeconds * 1000);
+    const absoluteExpiresAt = opts?.absoluteExpiresAt ?? maxAbsolute;
+    const slidingExpiresAt = new Date(now.getTime() + this.config.auth.jwtRefreshTtlSeconds * 1000);
+    const expiresAt =
+      slidingExpiresAt.getTime() <= absoluteExpiresAt.getTime()
+        ? slidingExpiresAt
+        : absoluteExpiresAt;
 
     const session: SessionEntity = {
       _id: sessionId,
@@ -84,7 +103,10 @@ export class AuthTokenService {
       createdAt: now,
       lastSeenAt: now,
       expiresAt,
+      absoluteExpiresAt,
+      rememberMe,
       revokedAt: null,
+      rotatedAt: null,
       replacedBySessionId: null,
     };
     await this.sessions.create(session);
@@ -103,6 +125,14 @@ export class AuthTokenService {
       `${this.config.auth.jwtAccessTtlSeconds}s`,
     );
 
-    return { accessToken, refreshToken, csrfToken, sessionId };
+    return {
+      accessToken,
+      refreshToken,
+      csrfToken,
+      sessionId,
+      rememberMe,
+      accessExpiresInSeconds: this.config.auth.jwtAccessTtlSeconds,
+      sessionExpiresAt: expiresAt,
+    };
   }
 }

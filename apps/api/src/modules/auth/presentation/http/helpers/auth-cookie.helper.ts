@@ -14,6 +14,7 @@ export function setAuthCookies(
   const domain = authCfg?.cookieDomain;
   const accessMaxAge = (authCfg?.jwtAccessTtlSeconds ?? 900) * 1000;
   const refreshMaxAge = (authCfg?.jwtRefreshTtlSeconds ?? 30 * 24 * 60 * 60) * 1000;
+  const persistent = tokens.rememberMe !== false;
 
   res.cookie(accessName, tokens.accessToken, {
     httpOnly: true,
@@ -29,7 +30,7 @@ export function setAuthCookies(
     sameSite,
     ...(domain ? { domain } : {}),
     path: '/',
-    maxAge: refreshMaxAge,
+    ...(persistent ? { maxAge: refreshMaxAge } : {}),
   });
   res.cookie('slotly_csrf', tokens.csrfToken, {
     httpOnly: false,
@@ -37,7 +38,7 @@ export function setAuthCookies(
     sameSite,
     ...(domain ? { domain } : {}),
     path: '/',
-    maxAge: refreshMaxAge,
+    ...(persistent ? { maxAge: refreshMaxAge } : {}),
   });
 }
 

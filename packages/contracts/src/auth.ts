@@ -29,6 +29,7 @@ export const LoginRequestSchema = z
     email: z.string().trim().email().toLowerCase(),
     password: z.string().min(1),
     totpCode: z.string().trim().length(6).optional(),
+    rememberMe: z.boolean().optional().default(true),
   })
   .strict();
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
@@ -129,6 +130,8 @@ export const MeResponseSchema = z.object({
   activeInstitutionId: z.string().nullable(),
   activeRole: RoleSchema.nullable(),
   memberships: z.array(MembershipSummarySchema),
+  sessionExpiresAt: z.string().datetime().optional(),
+  accessExpiresInSeconds: z.number().int().positive().optional(),
 });
 export type MeResponse = z.infer<typeof MeResponseSchema>;
 

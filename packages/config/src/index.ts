@@ -351,6 +351,10 @@ function mapRawEnvToSections(rawEnv: Record<string, string | undefined>) {
       jwtRefreshTtlSeconds:
         env.JWT_REFRESH_TTL_SECONDS ??
         (env.JWT_REFRESH_TTL_DAYS ? Number(env.JWT_REFRESH_TTL_DAYS) * 86400 : undefined),
+      jwtRefreshMaxTtlSeconds:
+        env.JWT_REFRESH_MAX_TTL_SECONDS ??
+        (env.JWT_REFRESH_MAX_TTL_DAYS ? Number(env.JWT_REFRESH_MAX_TTL_DAYS) * 86400 : undefined),
+      jwtRefreshGraceSeconds: env.JWT_REFRESH_GRACE_SECONDS,
       cookieName: env.COOKIE_NAME,
       cookieDomain: env.COOKIE_DOMAIN,
       cookieSameSite: env.COOKIE_SAME_SITE,

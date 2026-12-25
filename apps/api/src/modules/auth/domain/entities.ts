@@ -37,7 +37,10 @@ export interface SessionEntity {
   userAgent: string;
   ip: string;
   expiresAt: Date;
+  absoluteExpiresAt?: Date;
+  rememberMe?: boolean;
   revokedAt: Date | null;
+  rotatedAt?: Date | null;
   replacedBySessionId?: string | null;
   createdAt: Date;
   lastSeenAt: Date;

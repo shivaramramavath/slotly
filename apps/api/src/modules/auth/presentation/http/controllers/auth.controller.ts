@@ -52,7 +52,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.auth.signUp(body, clientMeta(req));
-    setAuthCookies(res, result.tokens, this.config.auth.cookieSecure);
+    setAuthCookies(res, result.tokens, this.config.auth.cookieSecure, this.config.auth);
     return {
       userId: result.userId,
       institutionId: result.institutionId,
@@ -69,7 +69,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.auth.login(body, clientMeta(req));
-    setAuthCookies(res, result.tokens, this.config.auth.cookieSecure);
+    setAuthCookies(res, result.tokens, this.config.auth.cookieSecure, this.config.auth);
     return {
       needsInstitutionChoice: result.needsInstitutionChoice,
       needsVerification: result.needsVerification,
@@ -138,8 +138,13 @@ export class AuthController {
       });
     }
     const tokens = await this.auth.refreshSession(rawRefresh, clientMeta(req));
-    setAuthCookies(res, tokens, this.config.auth.cookieSecure);
-    return { ok: true, csrfToken: tokens.csrfToken };
+    setAuthCookies(res, tokens, this.config.auth.cookieSecure, this.config.auth);
+    return {
+      ok: true,
+      csrfToken: tokens.csrfToken,
+      accessExpiresInSeconds: tokens.accessExpiresInSeconds,
+      sessionExpiresAt: tokens.sessionExpiresAt.toISOString(),
+    };
   }
 
   @AllowUnverified()
@@ -150,7 +155,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.auth.logout(principal.sessionId, principal.userId);
-    clearAuthCookies(res);
+    clearAuthCookies(res, this.config.auth);
     return { ok: true };
   }
 
@@ -213,7 +218,7 @@ export class AuthController {
       body.institutionId,
       clientMeta(req),
     );
-    setAuthCookies(res, tokens, this.config.auth.cookieSecure);
+    setAuthCookies(res, tokens, this.config.auth.cookieSecure, this.config.auth);
     return { ok: true, csrfToken: tokens.csrfToken };
   }
 
@@ -234,7 +239,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.auth.acceptInvitation(body, clientMeta(req));
-    setAuthCookies(res, result.tokens, this.config.auth.cookieSecure);
+    setAuthCookies(res, result.tokens, this.config.auth.cookieSecure, this.config.auth);
     return {
       institutionId: result.institutionId,
       role: result.role,
